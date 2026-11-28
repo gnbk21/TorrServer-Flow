@@ -23,6 +23,7 @@ export interface FlowSettings {
   RequireTorrentInterface?: boolean;
   MSXAllowLAN?: boolean;
   PlaybackWaitDiagnostics?: boolean;
+  PublicTorrentImportsOnly?: boolean;
   Enabled: boolean;
   AdaptiveStartup: boolean;
   BootstrapHeadMB: number;

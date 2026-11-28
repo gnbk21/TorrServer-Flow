@@ -192,6 +192,7 @@ func NeedsEngineRestart(old, next *BTSets) bool {
 		b.Flow.RecentPlaybackHistory = a.Flow.RecentPlaybackHistory
 		b.Flow.PrometheusEnabled = a.Flow.PrometheusEnabled
 		b.Flow.PlaybackWaitDiagnostics = a.Flow.PlaybackWaitDiagnostics
+		b.Flow.PublicTorrentImportsOnly = a.Flow.PublicTorrentImportsOnly
 		b.Flow.AdaptiveUrgentHorizon = a.Flow.AdaptiveUrgentHorizon
 		b.Flow.MaxGStreamerProbes = a.Flow.MaxGStreamerProbes
 		b.Flow.ContainerBurstHints = a.Flow.ContainerBurstHints

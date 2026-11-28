@@ -61,6 +61,7 @@ type FlowSettings struct {
 	RequireTorrentInterface  bool
 	MSXAllowLAN              bool // explicit approval of literal private/loopback proxy targets
 	MaxGStreamerProbes       int  // concurrent distinct probes in the gst build; zero is unlimited
+	PublicTorrentImportsOnly bool // restrict direct HTTP(S) torrent imports to public destinations
 }
 
 // Zero custom values leave libtorrent's own setting unchanged.
