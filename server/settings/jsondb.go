@@ -29,7 +29,14 @@ var jsonDbLocksMutex sync.Mutex
 
 func NewJsonDB() TorrServerDB {
 	if globalJsonDB != nil {
-		return globalJsonDB
+		if existing, ok := globalJsonDB.(*JsonDB); ok {
+			if existing.Path == Path {
+				return existing
+			}
+			globalJsonDB = nil
+		} else {
+			return globalJsonDB
+		}
 	}
 	// NB: assign to the package-level singleton, not `:=` — a `:=` here shadows
 	// globalJsonDB with a local, so every call returned a fresh JsonDB (each with
