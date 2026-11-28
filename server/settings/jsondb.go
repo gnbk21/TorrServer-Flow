@@ -45,7 +45,9 @@ func NewJsonDB() TorrServerDB {
 }
 
 func (v *JsonDB) CloseDB() {
-	// Not necessary
+	if globalJsonDB == v {
+		globalJsonDB = nil
+	}
 }
 
 func (v *JsonDB) Set(xPath, name string, value []byte) {
