@@ -65,6 +65,23 @@ var (
 
 //	@securityDefinitions.basic	BasicAuth
 
+func corsConfig() cors.Config {
+	corsCfg := cors.DefaultConfig()
+	corsCfg.AllowAllOrigins = true
+	corsCfg.AllowPrivateNetwork = true
+	corsCfg.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "HEAD", "OPTIONS", "DELETE"}
+	corsCfg.AllowHeaders = []string{
+		"Origin", "Content-Length", "Content-Type", "X-Requested-With", "Accept", "Authorization", "If-Match",
+		// Range: cross-origin browser media players send a preflight for Range before byte-range playback.
+		"Range",
+		// MCP Streamable HTTP (browser-based agents)
+		"Mcp-Protocol-Version", "Mcp-Session-Id", "Last-Event-ID", "Mcp-Method", "Mcp-Name",
+	}
+	// Expose byte-range metadata so Fetch/XHR media players can inspect sizes and offsets cross-origin.
+	corsCfg.ExposeHeaders = []string{"Content-Range", "Accept-Ranges", "Content-Length"}
+	return corsCfg
+}
+
 // @externalDocs.description	OpenAPI
 // @externalDocs.url			https://swagger.io/resources/open-api/
 func Start() {
@@ -78,22 +95,8 @@ func Start() {
 	}
 	gin.SetMode(gin.ReleaseMode)
 
-	// corsCfg := cors.DefaultConfig()
-	// corsCfg.AllowAllOrigins = true
-	// corsCfg.AllowHeaders = []string{"*"}
-	// corsCfg.AllowMethods = []string{"*"}
-	corsCfg := cors.DefaultConfig()
-	corsCfg.AllowAllOrigins = true
-	corsCfg.AllowPrivateNetwork = true
-	corsCfg.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "HEAD", "OPTIONS", "DELETE"}
-	corsCfg.AllowHeaders = []string{
-		"Origin", "Content-Length", "Content-Type", "X-Requested-With", "Accept", "Authorization", "If-Match",
-		// MCP Streamable HTTP (browser-based agents)
-		"Mcp-Protocol-Version", "Mcp-Session-Id", "Last-Event-ID", "Mcp-Method", "Mcp-Name",
-	}
-
 	route := gin.New()
-	route.Use(log.WebLogger(), auth.PreserveRejectedBody(), waf.WAF(), gin.Recovery(), api.ManagementPolicy(), cors.New(corsCfg), location.Default())
+	route.Use(log.WebLogger(), auth.PreserveRejectedBody(), waf.WAF(), gin.Recovery(), api.ManagementPolicy(), cors.New(corsConfig()), location.Default())
 	engineReady.Store(false)
 	diagnostics.MarkEngineReady(false)
 	route.Use(func(c *gin.Context) {
