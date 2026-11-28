@@ -15,7 +15,13 @@ func recent(c *gin.Context) {
 		abortWithErrorCode(c, 500, "RECENT_HISTORY_UNAVAILABLE", err, 1)
 		return
 	}
-	items := []gin.H{}
+	type recentCandidate struct {
+		row   config.RecentItem
+		file  string
+		title string
+	}
+	candidates := make([]recentCandidate, 0, len(rows))
+	hashes := make([]string, 0, len(rows))
 	for _, row := range rows {
 		torrent := torr.GetTorrentInfo(row.Hash)
 		if torrent == nil {
@@ -25,12 +31,37 @@ func recent(c *gin.Context) {
 		if file == "" {
 			continue
 		}
-		item := gin.H{"hash": row.Hash, "file_index": row.FileIndex, "last_opened_at": row.LastOpenedAt, "file_path": file, "title": torrent.LibrarySummary().Title}
-		for _, viewed := range config.ListViewed(row.Hash) {
-			if viewed.FileIndex == row.FileIndex {
-				item["viewed"] = viewed
-				break
+		candidates = append(candidates, recentCandidate{
+			row:   row,
+			file:  file,
+			title: torrent.LibrarySummary().Title,
+		})
+		hashes = append(hashes, row.Hash)
+	}
+	type viewedLookupKey struct {
+		hash  string
+		index int
+	}
+	viewedByHash := config.ListViewedBatch(hashes)
+	viewedIndex := make(map[viewedLookupKey]*config.Viewed)
+	for h, entries := range viewedByHash {
+		for _, v := range entries {
+			if v != nil {
+				viewedIndex[viewedLookupKey{hash: h, index: v.FileIndex}] = v
 			}
+		}
+	}
+	items := make([]gin.H, 0, len(candidates))
+	for _, cand := range candidates {
+		item := gin.H{
+			"hash":           cand.row.Hash,
+			"file_index":     cand.row.FileIndex,
+			"last_opened_at": cand.row.LastOpenedAt,
+			"file_path":      cand.file,
+			"title":          cand.title,
+		}
+		if viewed, ok := viewedIndex[viewedLookupKey{hash: cand.row.Hash, index: cand.row.FileIndex}]; ok {
+			item["viewed"] = viewed
 		}
 		items = append(items, item)
 	}
