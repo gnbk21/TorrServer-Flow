@@ -5,12 +5,14 @@ import (
 	"server/cachefs"
 	"server/flow"
 	"strconv"
+	"strings"
 
 	"server/tgbot"
 
 	"server/log"
 	"server/netbind"
 	"server/settings"
+	"server/torr"
 	"server/web"
 )
 
@@ -99,38 +101,52 @@ func cleanCache() {
 	}
 
 	torrs := settings.ListTorrent()
+	protected, retainAll := torr.PreparationCleanupRetention(config.TorrentsSavePath)
+	if retainAll {
+		log.TLogln("Cache cleanup retained root due to unreadable preparation manifest:", config.TorrentsSavePath)
+		return
+	}
 
-	log.TLogln("Remove unused cache in dir:", settings.BTsets().TorrentsSavePath)
+	log.TLogln("Remove unused cache in dir:", config.TorrentsSavePath)
 	keep := map[string]bool{}
+	for h, ok := range protected {
+		if ok {
+			keep[h] = true
+		}
+	}
+	if !config.RemoveCacheOnDrop {
+		for _, t := range torrs {
+			if t.TorrentSpec == nil {
+				continue
+			}
+			if h := torr.NewHashFromHex(t.TorrentSpec.InfoHash); !h.IsZero() {
+				keep[h.HexString()] = true
+			}
+			if v1 := torr.NewHashFromHex(t.TorrentSpec.InfoHashV1); !v1.IsZero() {
+				keep[v1.HexString()] = true
+			}
+			if v2 := torr.NewHashFromHex(t.TorrentSpec.InfoHashV2); !v2.IsZero() {
+				keep[v2.HexString()] = true
+			}
+		}
+	}
 	for _, d := range dirs {
-		if !flow.ValidInfoHash(d.Name()) {
-			// Not a hash
+		if !d.IsDir() || !flow.ValidInfoHash(d.Name()) {
 			continue
 		}
-
-		if !config.RemoveCacheOnDrop {
-			keep[d.Name()] = true
-			for _, t := range torrs {
-				if d.IsDir() && t.TorrentSpec != nil && d.Name() == t.TorrentSpec.InfoHash {
-					keep[d.Name()] = false
-					break
-				}
-			}
-			for hash, del := range keep {
-				if del && hash == d.Name() {
-					log.TLogln("Remove unused cache:", d.Name())
-					if err := cachefs.RemoveFlat(root, d.Name()); err != nil {
-						log.TLogln("Cache cleanup retained unsafe or busy entry:", d.Name(), err)
-					}
-				}
-			}
-		} else {
-			if d.IsDir() {
-				log.TLogln("Remove unused cache:", d.Name())
-				if err := cachefs.RemoveFlat(root, d.Name()); err != nil {
-					log.TLogln("Cache cleanup retained unsafe or busy entry:", d.Name(), err)
-				}
-			}
+		name := strings.ToLower(d.Name())
+		if keep[name] {
+			continue
+		}
+		// Recheck live preparation ownership before removing so startup cleanup
+		// cannot race engine startup or newly queued preparation jobs.
+		liveProtected, liveRetain := torr.PreparationCleanupRetention(config.TorrentsSavePath)
+		if liveRetain || liveProtected[name] {
+			continue
+		}
+		log.TLogln("Remove unused cache:", d.Name())
+		if err := cachefs.RemoveFlat(root, d.Name()); err != nil {
+			log.TLogln("Cache cleanup retained unsafe or busy entry:", d.Name(), err)
 		}
 	}
 }
