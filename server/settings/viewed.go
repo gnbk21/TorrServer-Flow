@@ -28,8 +28,12 @@ type Viewed struct {
 func readIndexes(buf []byte) map[int]float64 {
 	m := map[int]float64{}
 	if json.Unmarshal(buf, &m) == nil {
+		if m == nil {
+			return map[int]float64{}
+		}
 		return m
 	}
+	m = map[int]float64{}
 	var old map[int]struct{}
 	if json.Unmarshal(buf, &old) == nil {
 		for k := range old {
