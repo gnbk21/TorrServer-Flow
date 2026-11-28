@@ -85,8 +85,18 @@ func samePreparationRoot(a, b string) bool {
 	if a == b {
 		return true
 	}
-	infoA, errA := os.Stat(a)
-	infoB, errB := os.Stat(b)
+	rootA, errA := cachefs.Open(a, false)
+	if errA != nil {
+		return false
+	}
+	defer rootA.Close()
+	rootB, errB := cachefs.Open(b, false)
+	if errB != nil {
+		return false
+	}
+	defer rootB.Close()
+	infoA, errA := rootA.Stat(".")
+	infoB, errB := rootB.Stat(".")
 	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
 }
 
