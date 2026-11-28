@@ -39,6 +39,9 @@ func (v *TDB) CloseDB() {
 		v.db.Close()
 		v.db = nil
 	}
+	if globalBboltDB == v {
+		globalBboltDB = nil
+	}
 }
 
 func (v *TDB) Get(xpath, name string) []byte {

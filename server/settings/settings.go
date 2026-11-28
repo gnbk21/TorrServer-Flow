@@ -368,5 +368,8 @@ func GetStoragePreferences() map[string]interface{} {
 func CloseDB() {
 	if tdb != nil {
 		tdb.CloseDB()
+		tdb = nil
 	}
+	globalBboltDB = nil
+	globalJsonDB = nil
 }
