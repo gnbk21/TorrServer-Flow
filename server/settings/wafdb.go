@@ -116,7 +116,7 @@ func writeWAFSettings(db *JsonDB, filename string, root map[string]json.RawMessa
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(filepath.Join(Path, filename), data, db.fileMode)
+	return db.writeBytesAtomicTo(Path, filename, data)
 }
 
 func normalizeWAFConfig(cfg WAFConfig) WAFConfig {
