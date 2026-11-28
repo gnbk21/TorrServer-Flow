@@ -116,3 +116,36 @@ func TestRemViewed(t *testing.T) {
 		t.Fatalf("after rem all = %v", got)
 	}
 }
+
+func TestViewedHandlesNullRecordAndPreservesFormat(t *testing.T) {
+	db := withViewedDB(t, true)
+	db.Set("Viewed", "null-mark", []byte("null"))
+	db.Set("Viewed", "null-set", []byte("null"))
+	db.Set("Viewed", "null-rem", []byte("null"))
+
+	if got := ListViewed("null-mark"); len(got) != 0 {
+		t.Fatalf("ListViewed(null) = %+v, want empty", got)
+	}
+
+	MarkViewed("null-mark", 1)
+	if got := timecodes("null-mark"); len(got) != 1 || got[1] != 0 {
+		t.Fatalf("MarkViewed after null = %v", got)
+	}
+
+	completed := true
+	SetViewed(&Viewed{Hash: "null-set", FileIndex: 2, TimeCode: 42.5, Completed: &completed})
+	SetViewed(&Viewed{Hash: "null-set", FileIndex: 3, TimeCode: 12.0})
+	if got := timecodes("null-set"); got[2] != 42.5 || got[3] != 12.0 {
+		t.Fatalf("SetViewed sibling positions after null = %v", got)
+	}
+	done := false
+	SetViewed(&Viewed{Hash: "null-set", FileIndex: 2, Completed: &done})
+	if got := timecodes("null-set"); got[2] != 42.5 || got[3] != 12.0 {
+		t.Fatalf("explicit completion changed position = %v", got)
+	}
+
+	RemViewed(&Viewed{Hash: "null-rem", FileIndex: 1})
+	if raw := string(db.Get("Viewed", "null-rem")); raw != "{}" {
+		t.Fatalf("RemViewed after null wrote %q, want {}", raw)
+	}
+}
