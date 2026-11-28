@@ -29,7 +29,14 @@ var jsonDbLocksMutex sync.Mutex
 
 func NewJsonDB() TorrServerDB {
 	if globalJsonDB != nil {
-		return globalJsonDB
+		if existing, ok := globalJsonDB.(*JsonDB); ok {
+			if existing.Path == Path {
+				return existing
+			}
+			globalJsonDB = nil
+		} else {
+			return globalJsonDB
+		}
 	}
 	// NB: assign to the package-level singleton, not `:=` — a `:=` here shadows
 	// globalJsonDB with a local, so every call returned a fresh JsonDB (each with
@@ -38,14 +45,16 @@ func NewJsonDB() TorrServerDB {
 		Path:              Path,
 		filenameDelimiter: ".",
 		filenameExtension: ".json",
-		fileMode:          fs.FileMode(0o666),
+		fileMode:          fs.FileMode(0o600),
 		xPathDelimeter:    "/",
 	}
 	return globalJsonDB
 }
 
 func (v *JsonDB) CloseDB() {
-	// Not necessary
+	if globalJsonDB == v {
+		globalJsonDB = nil
+	}
 }
 
 func (v *JsonDB) Set(xPath, name string, value []byte) {
@@ -201,18 +210,29 @@ func (v *JsonDB) readJsonFileAsMap(filename string) (map[string]interface{}, err
 	return jsonData, nil
 }
 
-func (v *JsonDB) writeMapAsJsonFile(filename string, o map[string]interface{}) error {
-	data, err := json.MarshalIndent(o, "", "  ")
-	if err != nil {
-		return err
+func (v *JsonDB) effectiveFileMode() fs.FileMode {
+	mode := v.fileMode & fs.FileMode(0o600)
+	if mode == 0 {
+		return fs.FileMode(0o600)
 	}
-	temporary, err := os.CreateTemp(v.Path, ".flow-json-*")
+	return mode
+}
+
+func (v *JsonDB) writeBytesAtomicTo(dir, filename string, data []byte) error {
+	mode := v.effectiveFileMode()
+	dest := filepath.Join(dir, filename)
+	if info, err := os.Stat(dest); err == nil {
+		if existing := info.Mode().Perm() & fs.FileMode(0o600); existing != 0 && existing < mode {
+			mode = existing
+		}
+	}
+	temporary, err := os.CreateTemp(dir, ".flow-json-*")
 	if err != nil {
 		return err
 	}
 	name := temporary.Name()
 	defer os.Remove(name)
-	if err = temporary.Chmod(v.fileMode); err == nil {
+	if err = temporary.Chmod(mode); err == nil {
 		_, err = temporary.Write(data)
 	}
 	if err == nil {
@@ -225,7 +245,15 @@ func (v *JsonDB) writeMapAsJsonFile(filename string, o map[string]interface{}) e
 	if err != nil {
 		return err
 	}
-	return os.Rename(name, filepath.Join(v.Path, filename))
+	return os.Rename(name, dest)
+}
+
+func (v *JsonDB) writeMapAsJsonFile(filename string, o map[string]interface{}) error {
+	data, err := json.MarshalIndent(o, "", "  ")
+	if err != nil {
+		return err
+	}
+	return v.writeBytesAtomicTo(v.Path, filename, data)
 }
 
 func (v *JsonDB) log(s string, params ...interface{}) {

@@ -37,6 +37,7 @@ type BTServer struct {
 	torrents        map[Hash]*Torrent
 	stopAlert       chan struct{}
 	alertDone       chan struct{}
+	expireDone      chan struct{}
 	networkMu       sync.Mutex
 	networkStatus   FlowNetworkStatus
 	networkDone     chan struct{}
@@ -137,7 +138,8 @@ func (bt *BTServer) Connect() error {
 	bt.stopAlert = make(chan struct{})
 	bt.alertDone = make(chan struct{})
 	go bt.alertPump(bt.stopAlert, bt.alertDone)
-	go bt.expireWatch(bt.stopAlert)
+	bt.expireDone = make(chan struct{})
+	go bt.expireWatch(bt.stopAlert, bt.expireDone, settings.Path, settings.ReadOnly)
 	bt.networkDone = make(chan struct{})
 	go bt.networkLifecycle(bt.stopAlert, bt.networkDone)
 	bt.dhtDone = make(chan struct{})
@@ -159,12 +161,15 @@ func (bt *BTServer) Disconnect() {
 	// alertDone deadlocks whenever the pump is mid-batch — observed as
 	// /shutdown hanging forever under steady alert traffic (DHT churn).
 	bt.mu.Lock()
-	stop, done, networkDone, dhtDone := bt.stopAlert, bt.alertDone, bt.networkDone, bt.dhtDone
+	stop, done, expireDone, networkDone, dhtDone := bt.stopAlert, bt.alertDone, bt.expireDone, bt.networkDone, bt.dhtDone
 	bt.stopAlert = nil
 	bt.mu.Unlock()
 	if stop != nil {
 		close(stop)
 		<-done
+		if expireDone != nil {
+			<-expireDone
+		}
 		<-networkDone
 		<-dhtDone
 		if bt.preparationDone != nil {
@@ -327,17 +332,18 @@ func (bt *BTServer) alertPump(stop <-chan struct{}, done chan<- struct{}) {
 // since nothing else consumes expiredTime. Mirrors upstream TorrServer's
 // inactivity drop; the DB record is kept, so the torrent is re-promoted on next
 // access. Stops when the session's stopAlert channel is closed (Disconnect).
-func (bt *BTServer) expireWatch(stop <-chan struct{}) {
+func (bt *BTServer) expireWatch(stop <-chan struct{}, done chan<- struct{}, statePath string, readOnly bool) {
+	defer close(done)
 	tick := time.NewTicker(5 * time.Second)
 	defer tick.Stop()
-	defer diagnostics.Incidents.Configure(settings.Path, false, false)
-	diagnostics.Incidents.Configure(settings.Path, settings.CurrentFlow().IncidentFlightRecorder && !settings.ReadOnly, diagnostics.Memory().Pressure)
+	defer diagnostics.Incidents.Configure(statePath, false, false)
+	diagnostics.Incidents.Configure(statePath, settings.CurrentFlow().IncidentFlightRecorder && !readOnly, diagnostics.Memory().Pressure)
 	for {
 		select {
 		case <-stop:
 			return
 		case <-tick.C:
-			diagnostics.Incidents.Configure(settings.Path, settings.CurrentFlow().IncidentFlightRecorder && !settings.ReadOnly, diagnostics.Memory().Pressure)
+			diagnostics.Incidents.Configure(statePath, settings.CurrentFlow().IncidentFlightRecorder && !readOnly, diagnostics.Memory().Pressure)
 			now := time.Now()
 			for _, t := range bt.ListTorrents() {
 				if t == nil || !t.expired(now) {

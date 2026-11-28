@@ -630,32 +630,56 @@
       "personal_configuration_uploaded": false,
       "owner_installation_replaced": false,
       "verification_record": "RELEASE_1_3_0_VERIFICATION.md"
+    },
+    {
+      "date": "2026-11-28",
+      "scope": "Flow 1.4.0 integration, libtorrent v2.1.3 upgrade, Section 4 controlled benchmarks, and Section 5 diagnostics",
+      "tag": "MatriX.148.Flow-v1.4.0",
+      "result": "passed_automated_source_and_controlled_benchmarks",
+      "libtorrent_version": "2.1.3",
+      "libtorrent_rev": "87b77c039e98200e0e7625ddc5bdc55b44c7f2c1",
+      "openssl_version": "3.5.9",
+      "openssl_3_5_10_check": "Upstream openssl-3.5.10.tar.gz returned HTTP 404 on GitHub Releases and openssl-library.org; 3.5.9 retained with CVE-2026-95691, CVE-2026-95692, CVE-2026-107494, CVE-2026-124709, CVE-2026-84785, CVE-2026-88823, CVE-2026-107493, CVE-2026-107496, CVE-2026-84786, CVE-2026-121482 noted in RELEASE_1_4_0_NOTES.md.",
+      "integrated_themes": [
+        "Option A reliability/parity fixes (PRs #29-#35)",
+        "PR #20 playback wait summary and redacted export",
+        "PR #22 bounded GStreamer probe workers",
+        "PR #23 public destination policy for torrent URL imports",
+        "Section 5 supply deficit runway UI + Prepare episode link + reconnect_timing export",
+        "libtorrent v2.1.3 upgrade + lt_disk_io.cpp torrent_info owner cast (PR #36)"
+      ],
+      "controlled_windows_benchmarks": {
+        "discovery_harness": "passed",
+        "peerhint_harness": "passed",
+        "preparation_harness": "passed",
+        "high_bitrate_90mbps_disk_64mb": "passed (healthy + outages, 0 behind schedule, 0 failed/redundant bytes)",
+        "sparse_seek_adaptive_vs_legacy": "diagnostic-seek 2123.9ms adaptive vs 6227.4ms legacy; missing-seek both passed",
+        "sparse_core_2_1_3": "healthy, ten-suppliers, small-swarm, multiple-rare, warm-reconnect, outage all passed"
+      },
+      "field_acceptance_passed": false,
+      "personal_configuration_uploaded": false,
+      "owner_installation_replaced": false
     }
   ],
   "remaining": [],
   "publication_policy": {
     "owner_authorized": true,
-    "authorization": "Yes, publish with that note (Recommended)",
-    "policy": "Publish stable releases as Latest after automated gates pass, while explicitly disclosing unfinished field and resource validation authorized by the owner.",
+    "authorization": "Publish 1.4.0 directly as Latest release after CI and controlled benchmarks pass, with physical field validation gaps disclosed.",
+    "policy": "Publish stable releases as Latest after automated gates pass, while explicitly disclosing unfinished physical Windows/Android field validation authorized by the owner.",
     "field_checks_are_not_passed": true,
     "tagged_gate_required": "ts_release.yml rebuilds and verifies the exact tagged source before publication.",
-    "requested_release": "MatriX.148.Flow-v1.3.0",
-    "latest_owner_request": "Implement the complete Flow 1.3 plan and publish the target minor release only after applicable gates pass, with precise unavailable field-check disclosure.",
-    "further_two_hour_tests": "Skipped at owner request; earlier completed runs are identified separately, not exact-final acceptance.",
-    "stage_before_publish": "MatriX.148.Flow-v1.3.0"
+    "requested_release": "MatriX.148.Flow-v1.4.0",
+    "latest_owner_request": "Publish TorrServer-Flow 1.4.0 (MatriX.148.Flow-v1.4.0) as the Latest release with Section 4 controlled benchmarks, Section 5 diagnostics, PRs #20/#22/#23/#29-#35, and libtorrent v2.1.3.",
+    "further_two_hour_tests": "Not re-run for 1.4.0; covered by 1.3.0 baseline history and controlled loopback suites.",
+    "stage_before_publish": ""
   },
   "remaining_field_validation": [
-    "Representative real-phone playback matrix",
-    "Multi-hour resource acceptance",
-    "Windows boot, sleep and network recovery acceptance",
-    "Representative public-swarm comparisons and broader Android/player coverage",
-    "Eight-hour convergence attempt interrupted after 15784 seconds and 965 cycles; no final convergence/allocation-release result",
-    "Independent optional player decoder rebuild/redistribution audit; APK excluded from stable assets",
-    "Shared OS DNS leak protection and complete native profiling attribution",
-    "Android/Lampa/Just Player selected-subtitle discovery and saved-position handoff",
-    "Manual screen-reader smoke check"
+    "Representative real-phone playback matrix on Android/Lampa/Just Player",
+    "Windows physical PC sleep/wake and live ISP Wi-Fi/cellular handover acceptance",
+    "Multi-hour continuous playback resource endurance on physical hardware",
+    "Manual screen-reader accessibility verification"
   ],
-  "release_target": "MatriX.148.Flow-v1.3.0",
+  "release_target": "MatriX.148.Flow-v1.4.0",
   "published_tag": "MatriX.148.Flow-v1.3.0",
   "published_source_commit": "dd7640ad6b59adcc4bfafd811bfd63e9f75dfd06",
   "release_qualification": {

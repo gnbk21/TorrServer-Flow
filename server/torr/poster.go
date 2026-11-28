@@ -32,7 +32,11 @@ import (
 func (t *Torrent) fetchPosterIfMissing() {
 	// Let the add/load path finish decorating the instance: handlers fill
 	// Title and copy the DB poster right after GotInfo returns.
-	time.Sleep(2 * time.Second)
+	select {
+	case <-t.closeCh:
+		return
+	case <-time.After(2 * time.Second):
+	}
 
 	t.mu.Lock()
 	hasPoster := t.Poster != ""
@@ -48,7 +52,11 @@ func (t *Torrent) fetchPosterIfMissing() {
 		t.mu.Unlock()
 		return
 	}
-	cfg := sets.BTsets().TMDBSettings
+	btSets := sets.BTsets()
+	if btSets == nil {
+		return
+	}
+	cfg := btSets.TMDBSettings
 	if cfg.APIKey == "" {
 		return
 	}

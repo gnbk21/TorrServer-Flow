@@ -20,6 +20,7 @@ import (
 	"server/log"
 	"server/lt"
 	"server/netpolicy"
+	"server/settings"
 	"server/torrshash"
 )
 
@@ -60,10 +61,11 @@ func ParseLinkContext(ctx context.Context, link string) (*TorrentSpec, error) {
 	}
 
 	lower := strings.ToLower(link)
-	// A full v2 identity is also base62. Recognize digest lengths before the
-	// historical compact-token heuristic, preserving the old token decoder.
-	if (len(link) == 40 || len(link) == 64) && isHex(link) {
-		return ParseMagnetURI(magnetFromSpec(&TorrentSpec{InfoHash: NewHashFromHex(lower)}))
+	// A full v2 identity is also base62, and a 32-char Base32 v1 digest is a
+	// bare infohash lookup. Recognize digest formats before the historical
+	// compact-token heuristic, preserving the old token decoder.
+	if h, err := ParseLookupHash(link); err == nil {
+		return ParseMagnetURI(magnetFromSpec(&TorrentSpec{InfoHash: h}))
 	}
 
 	// 1. torrs:// or bare base62 token
@@ -184,10 +186,14 @@ type torrentFetchResult struct {
 var torrentFetches flow.FetchGroup[torrentFetchResult]
 
 func parseHTTPContext(ctx context.Context, u string) (*TorrentSpec, error) {
-	policy, _ := json.Marshal(netpolicy.Snapshot())
+	publicOnly := settings.CurrentFlow().PublicTorrentImportsOnly
+	policy, _ := json.Marshal(struct {
+		Interface  netpolicy.InterfaceStatus
+		PublicOnly bool
+	}{netpolicy.Snapshot(), publicOnly})
 	key := sha256.Sum256(append(append([]byte(u), 0), policy...))
 	result, err := torrentFetches.Do(ctx, hex.EncodeToString(key[:]), 4, func(shared context.Context) (torrentFetchResult, error) {
-		return fetchTorrentHTTP(shared, u)
+		return fetchTorrentHTTP(shared, u, publicOnly)
 	})
 	if err != nil {
 		return nil, err
@@ -200,12 +206,12 @@ func parseHTTPContext(ctx context.Context, u string) (*TorrentSpec, error) {
 	return ParseBytes(bytes.Clone(result.data))
 }
 
-func fetchTorrentHTTP(ctx context.Context, u string) (torrentFetchResult, error) {
+func fetchTorrentHTTP(ctx context.Context, u string, publicOnly bool) (torrentFetchResult, error) {
 	var (
 		magnetURL string
 		hopCount  int
 	)
-	client, err := netpolicy.FetchClient(u, true, httpFetchTimeout)
+	client, err := netpolicy.FetchClient(u, !publicOnly, httpFetchTimeout)
 	if err != nil {
 		return torrentFetchResult{}, err
 	}

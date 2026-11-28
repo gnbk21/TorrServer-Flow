@@ -1,7 +1,7 @@
 # Local native and cross-builds (no Docker)
 
-These scripts build **TorrServer-LT** for every supported target straight on a
-Linux host — no Docker, no QEMU. Each one builds a static OpenSSL, the WebRTC
+These scripts build **TorrServer-Flow** for supported targets on a Linux host
+without Docker or QEMU. Each one builds a static OpenSSL, the WebRTC
 deps (usrsctp/libjuice, via cmake) and libtorrent (plus `boost_system` straight
 from the Boost source tree, via Boost.Build/`b2`) into `_deps/<target>/`, then
 links the Go binary against it through pkg-config. Final binaries land in
@@ -13,7 +13,8 @@ binary plus the GStreamer HLS transcoding feature (pure Go; GStreamer is
 
 Native Windows development is supported through the MSYS2 UCRT64 setup below.
 
-The 1.2 release uses Go 1.27.3 from `server/go.mod`. OpenSSL 3.5.9 is pinned
+Use the Go version in `server/go.mod` for development builds. Released binaries
+retain the version in their `BUILDINFO.json`. OpenSSL 3.5.9 is pinned
 together with its archive SHA-256. A custom `OPENSSL_VERSION` must also supply
 its independently reviewed `OPENSSL_SHA256`; extraction refuses a mismatch.
 
@@ -45,7 +46,7 @@ refetch fallback; use the supplied static builds for full Flow behavior.
 
 ```
 build/
-  _common.sh         paths + pinned versions (Boost 1.85.0, libtorrent v2.1.2, OpenSSL 3.5.9)
+  _common.sh         paths + pinned versions (Boost 1.85.0, libtorrent v2.1.3, OpenSSL 3.5.9)
   _fetch_sources.sh  download Boost + OpenSSL + clone libtorrent into _src/  (idempotent)
   _deps.sh           shared engine: openssl + webrtc deps + b2 install libtorrent → go_build
   _osxcross.sh       locate OSXCross wrappers/SDK (darwin targets)
@@ -213,10 +214,9 @@ sudo apt install \
 
 ## Reviewed native fixes
 
-Libtorrent v2.1.2 is pinned to `6da363d2994f17c0b3c0450d124cf73a31a73847`.
-`native-patches/94bffc25272b-queue-time.patch` backports upstream commit
-`94bffc25272b6833108d601fc0d824c344c48bc3`, including its queue arithmetic and
-transfer simulations. That fix is not part of the release tag.
+Libtorrent v2.1.3 is pinned to `87b77c039e98200e0e7625ddc5bdc55b44c7f2c1`.
+Upstream `v2.1.3` already includes `94bffc25272b6833108d601fc0d824c344c48bc3`
+(queue-time arithmetic), so `94bffc25272b-queue-time.patch` was retired.
 `flow-private-tracker-tiers.patch` makes private torrents use native tier
 failover even when public torrents announce to all configured trackers.
 

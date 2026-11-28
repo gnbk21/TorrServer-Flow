@@ -141,6 +141,11 @@ export function PlaybackOverview({
           nativeAge >= 0 &&
           nativeAge < 5000
         }
+        prepareHref={
+          status.hash && session
+            ? `#/torrents?prepare=${encodeURIComponent(status.hash)}&file=${session.file_index}`
+            : undefined
+        }
       />
       {status.integrity && (
         <p>

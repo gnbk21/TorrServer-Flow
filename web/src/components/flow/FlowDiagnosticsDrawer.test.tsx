@@ -4,6 +4,7 @@ import { FlowDiagnosticsDrawer } from "./FlowDiagnosticsDrawer";
 import type { FlowStatusResponse } from "../../types/flow";
 vi.mock("../../hooks/queries", () => ({
   useFlowDiagnostics: () => ({}),
+  useSettings: () => ({}),
   useVisible: () => true,
 }));
 vi.mock("react-i18next", () => ({
@@ -195,5 +196,41 @@ describe("startup explanation", () => {
       screen.queryByText("flow.waitActions.WAIT_SUPPLIERS"),
     ).not.toBeInTheDocument();
     expect(screen.getByText("flow.sparseUnknown")).toBeInTheDocument();
+  });
+
+  it("links supply deficit runway to Prepare episode on Torrents page", () => {
+    const now = Date.now();
+    render(
+      <FlowDiagnosticsDrawer
+        isOpen
+        onClose={() => {}}
+        status={
+          {
+            hash: "abc123",
+            sampled_at: new Date(now).toISOString(),
+            sessions: [
+              {
+                group: "fixture",
+                file_index: 3,
+                active_readers: 1,
+                buffer_sampled_at_ms: now,
+                supply: {
+                  known: true,
+                  state: "SUPPLY_DEFICIT",
+                  delivery_rate: 500_000,
+                  demand_rate: 1_500_000,
+                  deficit_rate: 1_000_000,
+                  runway_seconds: 12,
+                },
+              },
+            ],
+          } as FlowStatusResponse
+        }
+      />,
+    );
+    const link = screen.getByRole("link", {
+      name: "flow.buffering.prepareLink",
+    });
+    expect(link).toHaveAttribute("href", "#/torrents?prepare=abc123&file=3");
   });
 });

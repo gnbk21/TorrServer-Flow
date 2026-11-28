@@ -804,6 +804,18 @@
     "observedPlayback": "Flux observé",
     "warm": "Tampon conservé",
     "serverObservation": "Observations du serveur ; la lecture du lecteur n’est pas mesurée.",
+    "sessionWait": {
+      "export": "Télécharger le récapitulatif expurgé",
+      "metadata": "En attente des métadonnées du torrent",
+      "peerDiscovery": "En attente de pairs",
+      "missingPiece": "Les pairs connectés ne possèdent pas la pièce requise",
+      "serverBuffering": "En attente du cache serveur, de l’analyse du média ou de la mise en mémoire tampon",
+      "transfer": "Réception de données depuis les pairs",
+      "serverReady": "Le tampon serveur est prêt",
+      "idle": "Aucune demande de lecture active",
+      "unknown": "La cause de l’attente est inconnue",
+      "stale": "La mesure d’attente est périmée"
+    },
     "timelineTitle": "Chronologie des incidents",
     "timelineHint": "Observations du serveur sur une même horloge du torrent. Les valeurs à côté des événements décrivent l’opération mesurée. Les événements absents restent inconnus ; ceci ne mesure pas les interruptions du lecteur.",
     "sampledAt": "Instantané à",
@@ -1023,7 +1035,9 @@
         "SUFFICIENT_SUPPLY": "Le débit moyen récent couvre le besoin du média.",
         "RECENT_GAPS": "Des interruptions récentes sont survenues malgré un débit moyen suffisant.",
         "UNKNOWN": "Les mesures de débit ne sont pas encore assez fiables."
-      }
+      },
+      "runway": "Autonomie estimée du tampon serveur : ~{{seconds}} s au déficit actuel.",
+      "prepareLink": "Préparer l’épisode"
     },
     "journey": {
       "metadata": "Découverte des métadonnées",
@@ -1270,6 +1284,8 @@
         "AdaptiveUrgentHorizon": "Horizon urgent adaptatif (expérience)",
         "ContainerBurstHints": "Indications de pics par index résident (expérience)",
         "MSXAllowLAN": "Autoriser le proxy MSX sur le réseau local",
+        "PlaybackWaitDiagnostics": "Récapitulatif de l’attente et export expurgé",
+        "PublicTorrentImportsOnly": "Exiger des destinations publiques pour importer un torrent par URL",
         "StreamTransportBufferKiB": "Tampon de transport (expérience contrôlée)",
         "NextEpisodeWarmup": "Préchauffage de l’en-tête/index du prochain épisode",
         "MetadataFallback": "Récupération automatique des métadonnées magnet",
@@ -1393,6 +1409,7 @@
       "cachePreview": "Budget partagé : {{budget}} Mio ; sessions conservées : jusqu’à {{warm}} Mio. Ce sont des budgets de cache, pas des limites de RAM."
     },
     "fieldHints": {
+      "PublicTorrentImportsOnly": "Lorsque cette option est activée, les téléchargements directs de torrents et leurs redirections HTTP doivent utiliser des destinations publiques. Laissez-la désactivée pour importer depuis votre indexeur local.",
       "IncidentFlightRecorder": "Désactivé par défaut. Fenêtre cible de trace Go de 30 s (indication de 32 Mio), suspendue sous pression mémoire. Deux captures au maximum, espacées de cinq minutes et limitées à 64 Mio chacune. Les traces brutes peuvent contenir des détails privés et sont exclues des exports ordinaires."
     },
     "storageView": {

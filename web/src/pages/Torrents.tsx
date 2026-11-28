@@ -1,5 +1,6 @@
 import { torrentMagnet } from "../lib/torrentLink";
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
   useLibraryPage,
@@ -90,6 +91,16 @@ function LiveTorrentCard(props: TorrentCardProps) {
 }
 export default function Torrents() {
   const { t } = useTranslation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const prepareHash = searchParams.get("prepare")?.trim() || "";
+  const prepareFileRaw = searchParams.get("file");
+  const prepareFileIndex =
+    prepareFileRaw !== null &&
+    prepareFileRaw !== "" &&
+    Number.isInteger(Number(prepareFileRaw)) &&
+    Number(prepareFileRaw) >= 0
+      ? Number(prepareFileRaw)
+      : undefined;
   const [filter, setFilter] = usePreference("library.filter", "", isString);
   const [category, setCategory] = usePreference(
     "library.category",
@@ -137,7 +148,30 @@ export default function Torrents() {
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const pages = Math.max(1, Math.ceil((query.data?.total || 0) / 50));
   const currentPage = query.data?.page || page;
-  const visibleRows = query.data?.items || [];
+  const visibleRows = useMemo(
+    () => query.data?.items || [],
+    [query.data?.items],
+  );
+  useEffect(() => {
+    if (!prepareHash) return;
+    setDiagnostic(undefined);
+    const matched = visibleRows.find((row) => row.hash === prepareHash);
+    if (matched) {
+      setFiles(matched);
+      return;
+    }
+    const request = new AbortController();
+    void torrentsApi
+      .get(prepareHash, request.signal)
+      .then((detail) => {
+        if (!request.signal.aborted) setFiles(detail);
+      })
+      .catch((e) => {
+        if (!(e instanceof DOMException && e.name === "AbortError"))
+          setError(e);
+      });
+    return () => request.abort();
+  }, [prepareHash, visibleRows]);
   const act = async (
     key: string,
     fn: () => Promise<unknown>,
@@ -359,7 +393,16 @@ export default function Torrents() {
         <TorrentFilesDialog
           isOpen
           torrent={files}
-          onClose={() => setFiles(undefined)}
+          focusFileIndex={files.hash === prepareHash ? prepareFileIndex : undefined}
+          onClose={() => {
+            setFiles(undefined);
+            if (prepareHash) {
+              const next = new URLSearchParams(searchParams);
+              next.delete("prepare");
+              next.delete("file");
+              setSearchParams(next, { replace: true });
+            }
+          }}
         />
       )}{" "}
       {diagnostic && (

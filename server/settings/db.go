@@ -19,9 +19,17 @@ var globalBboltDB TorrServerDB
 
 func NewTDB() TorrServerDB {
 	if globalBboltDB != nil {
-		return globalBboltDB // Return existing instance
+		if existing, ok := globalBboltDB.(*TDB); ok {
+			if existing.Path == Path && existing.db != nil {
+				return existing // Return existing instance for the active path
+			}
+			existing.CloseDB()
+			globalBboltDB = nil
+		} else {
+			return globalBboltDB
+		}
 	}
-	db, err := bolt.Open(filepath.Join(Path, "config.db"), 0o666, &bolt.Options{Timeout: 5 * time.Second})
+	db, err := bolt.Open(filepath.Join(Path, "config.db"), 0o600, &bolt.Options{Timeout: 5 * time.Second})
 	if err != nil {
 		log.TLogln(err)
 		return nil
@@ -38,6 +46,9 @@ func (v *TDB) CloseDB() {
 	if v.db != nil {
 		v.db.Close()
 		v.db = nil
+	}
+	if globalBboltDB == v {
+		globalBboltDB = nil
 	}
 }
 

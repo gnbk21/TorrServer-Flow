@@ -2,10 +2,15 @@ package settings
 
 import (
 	"encoding/json"
+	"sync"
 	"time"
 
 	"server/log"
 )
+
+// Keep each Viewed read-modify-write intact across playback and /viewed calls.
+// Take this lock after dbMigrationLock, which protects the storage backend.
+var viewedMu sync.RWMutex
 
 // Viewed marks one torrent file as watched. TimeCode is the playback position
 // in seconds; it is stored only while BTSets.TrackTimecode is on (otherwise 0).
@@ -23,8 +28,12 @@ type Viewed struct {
 func readIndexes(buf []byte) map[int]float64 {
 	m := map[int]float64{}
 	if json.Unmarshal(buf, &m) == nil {
+		if m == nil {
+			return map[int]float64{}
+		}
 		return m
 	}
+	m = map[int]float64{}
 	var old map[int]struct{}
 	if json.Unmarshal(buf, &old) == nil {
 		for k := range old {
@@ -44,6 +53,8 @@ func trackTimecode() bool {
 func SetViewed(vv *Viewed) {
 	dbMigrationLock.RLock()
 	defer dbMigrationLock.RUnlock()
+	viewedMu.Lock()
+	defer viewedMu.Unlock()
 	val := vv.TimeCode
 	m := readIndexes(tdb.Get("Viewed", vv.Hash))
 	// Explicit completion edits do not manufacture or erase a saved position.
@@ -70,6 +81,8 @@ func SetViewed(vv *Viewed) {
 func MarkViewed(hash string, fileIndex int) {
 	dbMigrationLock.RLock()
 	defer dbMigrationLock.RUnlock()
+	viewedMu.Lock()
+	defer viewedMu.Unlock()
 	m := readIndexes(tdb.Get("Viewed", hash))
 	if _, ok := m[fileIndex]; ok {
 		return
@@ -86,6 +99,8 @@ func MarkViewed(hash string, fileIndex int) {
 func RemViewed(vv *Viewed) {
 	dbMigrationLock.RLock()
 	defer dbMigrationLock.RUnlock()
+	viewedMu.Lock()
+	defer viewedMu.Unlock()
 	removeViewedMetadataLocked(vv.Hash, vv.FileIndex)
 	if vv.FileIndex == -1 {
 		tdb.Rem("Viewed", vv.Hash)
@@ -105,37 +120,59 @@ func RemViewed(vv *Viewed) {
 	tdb.Set("Viewed", vv.Hash, buf)
 }
 
-func ListViewed(hash string) []*Viewed {
-	dbMigrationLock.RLock()
-	defer dbMigrationLock.RUnlock()
+type viewedMetadataKey struct {
+	Hash      string
+	FileIndex int
+}
+
+func indexViewedMetadataLocked() map[viewedMetadataKey]ViewedMetadata {
 	recentMu.Lock()
 	metadata := viewedMetadataLocked()
 	recentMu.Unlock()
-	makeViewed := func(hash string, index int, tc float64) *Viewed {
-		v := &Viewed{Hash: hash, FileIndex: index, TimeCode: tc}
-		for _, row := range metadata.Items {
-			if row.Hash == hash && row.FileIndex == index {
-				v.PositionSource = row.PositionSource
-				v.PositionUpdatedAt = row.PositionUpdatedAt
-				v.Completed = row.Completed
-				break
-			}
+	index := make(map[viewedMetadataKey]ViewedMetadata, len(metadata.Items))
+	for _, row := range metadata.Items {
+		key := viewedMetadataKey{Hash: row.Hash, FileIndex: row.FileIndex}
+		if _, exists := index[key]; !exists {
+			index[key] = row
 		}
-		if tc > 0 && v.PositionSource == "" {
-			v.PositionSource = "legacy_saved"
-		}
-		return v
 	}
+	return index
+}
+
+func buildViewedEntry(hash string, index int, tc float64, meta map[viewedMetadataKey]ViewedMetadata) *Viewed {
+	v := &Viewed{Hash: hash, FileIndex: index, TimeCode: tc}
+	if row, ok := meta[viewedMetadataKey{Hash: hash, FileIndex: index}]; ok {
+		v.PositionSource = row.PositionSource
+		v.PositionUpdatedAt = row.PositionUpdatedAt
+		v.Completed = row.Completed
+	}
+	if tc > 0 && v.PositionSource == "" {
+		v.PositionSource = "legacy_saved"
+	}
+	return v
+}
+
+func readViewedEntries(hash string, meta map[viewedMetadataKey]ViewedMetadata) []*Viewed {
+	buf := tdb.Get("Viewed", hash)
+	if len(buf) == 0 {
+		return []*Viewed{}
+	}
+	indexes := readIndexes(buf)
+	ret := make([]*Viewed, 0, len(indexes))
+	for i, tc := range indexes {
+		ret = append(ret, buildViewedEntry(hash, i, tc, meta))
+	}
+	return ret
+}
+
+func ListViewed(hash string) []*Viewed {
+	dbMigrationLock.RLock()
+	defer dbMigrationLock.RUnlock()
+	viewedMu.RLock()
+	defer viewedMu.RUnlock()
+	meta := indexViewedMetadataLocked()
 	if hash != "" {
-		buf := tdb.Get("Viewed", hash)
-		if len(buf) == 0 {
-			return []*Viewed{}
-		}
-		var ret []*Viewed
-		for i, tc := range readIndexes(buf) {
-			ret = append(ret, makeViewed(hash, i, tc))
-		}
-		return ret
+		return readViewedEntries(hash, meta)
 	}
 
 	var ret []*Viewed
@@ -145,8 +182,33 @@ func ListViewed(hash string) []*Viewed {
 			continue
 		}
 		for i, tc := range readIndexes(buf) {
-			ret = append(ret, makeViewed(key, i, tc))
+			ret = append(ret, buildViewedEntry(key, i, tc, meta))
 		}
 	}
 	return ret
+}
+
+// ListViewedBatch returns viewed entries keyed by hash for all non-empty
+// hashes while loading viewed metadata once per call and each distinct hash's
+// viewed record once.
+func ListViewedBatch(hashes []string) map[string][]*Viewed {
+	out := make(map[string][]*Viewed)
+	if len(hashes) == 0 {
+		return out
+	}
+	dbMigrationLock.RLock()
+	defer dbMigrationLock.RUnlock()
+	viewedMu.RLock()
+	defer viewedMu.RUnlock()
+	meta := indexViewedMetadataLocked()
+	for _, hash := range hashes {
+		if hash == "" {
+			continue
+		}
+		if _, seen := out[hash]; seen {
+			continue
+		}
+		out[hash] = readViewedEntries(hash, meta)
+	}
+	return out
 }

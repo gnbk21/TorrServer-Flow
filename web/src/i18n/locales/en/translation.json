@@ -622,6 +622,18 @@
     "observedPlayback": "Observed stream",
     "warm": "Warm buffer",
     "serverObservation": "Server observations; player playback is not measured.",
+    "sessionWait": {
+      "export": "Download redacted wait summary",
+      "metadata": "Waiting for torrent metadata",
+      "peerDiscovery": "Waiting for peers",
+      "missingPiece": "Connected peers lack the required piece",
+      "serverBuffering": "Waiting on the server cache, media probe, or prebuffer",
+      "transfer": "Receiving data from peers",
+      "serverReady": "Server buffer is ready",
+      "idle": "No active playback request",
+      "unknown": "Wait cause is unknown",
+      "stale": "The wait sample is out of date"
+    },
     "timelineTitle": "Incident timeline",
     "timelineHint": "Server observations on one torrent clock. Values beside events describe their measured operation. Missing events remain unknown; this does not measure player stutters.",
     "sampledAt": "Snapshot at",
@@ -841,7 +853,9 @@
         "SUFFICIENT_SUPPLY": "Recent delivery meets average media demand.",
         "RECENT_GAPS": "Recent gaps occurred despite sufficient average delivery.",
         "UNKNOWN": "Supply is not yet measured reliably."
-      }
+      },
+      "runway": "Estimated server buffer runway: ~{{seconds}} s at current deficit.",
+      "prepareLink": "Prepare episode"
     },
     "journey": {
       "metadata": "Metadata discovery",
@@ -1243,6 +1257,8 @@
         "AdaptiveUrgentHorizon": "Adaptive urgent horizon (experiment)",
         "ContainerBurstHints": "Resident container burst hints (experiment)",
         "MSXAllowLAN": "Allow MSX proxy access to LAN",
+        "PlaybackWaitDiagnostics": "Playback wait summary and redacted export",
+        "PublicTorrentImportsOnly": "Require public destinations for torrent URL imports",
         "StreamTransportBufferKiB": "Transport buffer (controlled experiment)",
         "NextEpisodeWarmup": "Next episode header/index warmup",
         "MetadataFallback": "Automatic magnet metadata recovery",
@@ -1366,7 +1382,8 @@
       "cachePreview": "Shared eviction budget: {{budget}} MiB; warm sessions: up to {{warm}} MiB. These are cache budgets, not process-RAM limits."
     },
     "fieldHints": {
-      "IncidentFlightRecorder": "Default off. Keeps a target 30-second Go trace window (32 MiB size hint), pauses under memory pressure, saves at most two raw captures with a five-minute cooldown and 64 MiB output limit each. Raw traces may contain private process details and are excluded from ordinary support exports."
+      "IncidentFlightRecorder": "Default off. Keeps a target 30-second Go trace window (32 MiB size hint), pauses under memory pressure, saves at most two raw captures with a five-minute cooldown and 64 MiB output limit each. Raw traces may contain private process details and are excluded from ordinary support exports.",
+      "PublicTorrentImportsOnly": "When enabled, direct torrent URL downloads and their HTTP redirects must use public destinations. Leave it off to import from your local indexer."
     },
     "storageView": {
       "title": "Runtime storage",

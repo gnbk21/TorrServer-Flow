@@ -4,8 +4,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -55,8 +57,7 @@ type preparationManager struct {
 	name, root, failure string
 }
 
-func newPreparationManager(bt *BTServer) *preparationManager {
-	torrstor.Global().ResetPreparationPlans()
+func defaultPreparationRoot() string {
 	root := filepath.Join(settings.Path, "flow-pieces")
 	if s := settings.BTsets(); s != nil && s.UseDisk && s.TorrentsSavePath != "" {
 		root = s.TorrentsSavePath
@@ -64,58 +65,81 @@ func newPreparationManager(bt *BTServer) *preparationManager {
 	if absolute, err := filepath.Abs(root); err == nil {
 		root = absolute
 	}
-	p := &preparationManager{bt: bt, jobs: make(map[string]*preparationRecord), name: filepath.Join(settings.Path, "flow-preparation.json"), root: root}
-	if settings.ReadOnly {
-		p.failure = "READ_ONLY"
-		return p
+	return root
+}
+
+func samePreparationRoot(a, b string) bool {
+	if a == "" || b == "" {
+		return false
 	}
+	if absA, err := filepath.Abs(a); err == nil {
+		a = absA
+	}
+	if absB, err := filepath.Abs(b); err == nil {
+		b = absB
+	}
+	a, b = filepath.Clean(a), filepath.Clean(b)
+	if runtime.GOOS == "windows" && strings.EqualFold(a, b) {
+		return true
+	}
+	if a == b {
+		return true
+	}
+	rootA, errA := cachefs.Open(a, false)
+	if errA != nil {
+		return false
+	}
+	defer rootA.Close()
+	rootB, errB := cachefs.Open(b, false)
+	if errB != nil {
+		return false
+	}
+	defer rootB.Close()
+	infoA, errA := rootA.Stat(".")
+	infoB, errB := rootB.Stat(".")
+	return errA == nil && errB == nil && os.SameFile(infoA, infoB)
+}
+
+func loadPreparationManifest(name, defaultRoot string) (map[string]*preparationRecord, string, string) {
+	jobs := make(map[string]*preparationRecord)
+	root := defaultRoot
 	var saved []*preparationRecord
-	if err := flow.ReadPreparationState(p.name, &saved); err != nil && !os.IsNotExist(err) {
-		p.failure = "STATE_READ"
-		return p
+	if err := flow.ReadPreparationState(name, &saved); err != nil {
+		if os.IsNotExist(err) {
+			return jobs, root, ""
+		}
+		return jobs, root, "STATE_READ"
 	}
 	if len(saved) > maxPreparationJobs {
-		p.failure = "STATE_READ"
-		return p
+		return jobs, root, "STATE_READ"
 	}
 	for _, j := range saved {
-		if j != nil && p.jobs[j.ID] != nil {
-			p.failure = "STATE_READ"
-			p.jobs = make(map[string]*preparationRecord)
-			return p
+		if j != nil && jobs[j.ID] != nil {
+			return make(map[string]*preparationRecord), root, "STATE_READ"
 		}
 		if j == nil || j.PieceLength <= 0 || j.TotalSize <= 0 || j.FileIndex < 1 || j.Spec.InfoHash.IsZero() || j.ID != preparationID(j.Spec.InfoHash, j.FileIndex) || j.Hash != j.Spec.InfoHash.HexString() || j.Length <= 0 || j.Offset < 0 || j.Offset > j.TotalSize-j.Length || j.First != int(j.Offset/j.PieceLength) || j.Last != int((j.Offset+j.Length-1)/j.PieceLength) {
-			p.failure = "STATE_READ"
-			p.jobs = make(map[string]*preparationRecord)
-			return p
+			return make(map[string]*preparationRecord), root, "STATE_READ"
 		}
 		metadata, e := lt.ParseTorrentBytes(j.Spec.InfoBytes)
 		if e != nil || (metadata.InfoHash != j.Hash && metadata.InfoHashV2 != j.Hash) || metadata.TotalSize != j.TotalSize || metadata.PieceLength != j.PieceLength || (len(metadata.PieceHashes) != metadata.NumPieces*40 && len(metadata.V2Files) == 0) {
-			p.failure = "STATE_READ"
-			p.jobs = make(map[string]*preparationRecord)
-			return p
+			return make(map[string]*preparationRecord), root, "STATE_READ"
 		}
 		j.Spec.InfoHashV1 = metadata.InfoHashV1
 		j.Spec.InfoHashV2 = metadata.InfoHashV2
 		if j.StorageRoot != "" {
 			if !filepath.IsAbs(j.StorageRoot) || filepath.Clean(j.StorageRoot) != j.StorageRoot {
-				p.failure = "STATE_READ"
-				p.jobs = make(map[string]*preparationRecord)
-				return p
+				return make(map[string]*preparationRecord), root, "STATE_READ"
 			}
-			if len(p.jobs) > 0 && p.root != j.StorageRoot {
-				p.failure = "STATE_READ"
-				p.jobs = make(map[string]*preparationRecord)
-				return p
+			if len(jobs) > 0 && root != j.StorageRoot {
+				return make(map[string]*preparationRecord), root, "STATE_READ"
 			}
-			p.root = j.StorageRoot
+			root = j.StorageRoot
 		}
-		j.StorageRoot = p.root
+		j.StorageRoot = root
 		switch j.State {
 		case "downloading", "ready", "paused", "cancelled", "error", "cleaning":
 		default:
-			p.failure = "STATE_READ"
-			return p
+			return make(map[string]*preparationRecord), root, "STATE_READ"
 		}
 		j.VerifiedBytes = 0
 		j.SchedulingReason = "QUEUED"
@@ -124,13 +148,75 @@ func newPreparationManager(bt *BTServer) *preparationManager {
 		if j.State == "ready" {
 			j.State = "downloading"
 		} // readiness must be reverified
-		p.jobs[j.ID] = j
+		jobs[j.ID] = j
 	}
-	if _, err := p.reserved(); err != nil {
-		p.failure = "STATE_READ"
-		p.jobs = make(map[string]*preparationRecord)
+	var rs []flow.PieceReservation
+	for _, j := range jobs {
+		rs = append(rs, flow.PieceReservation{Hash: j.Hash, First: j.First, Last: j.Last, PieceLength: j.PieceLength, TotalSize: j.TotalSize})
+	}
+	if _, err := flow.PreparationReserved(rs); err != nil {
+		return make(map[string]*preparationRecord), root, "STATE_READ"
+	}
+	return jobs, root, ""
+}
+
+// PreparationCleanupRetention returns the lowercase storage hashes owned by
+// preparation jobs inside candidateRoot. If the preparation manifest for that
+// root is unreadable, retainAll is true so startup cleanup does not delete
+// potentially owned offline episodes.
+func PreparationCleanupRetention(candidateRoot string) (map[string]bool, bool) {
+	defaultRoot := defaultPreparationRoot()
+	manifest := filepath.Join(settings.Path, "flow-preparation.json")
+	if engine := helperEngine(); engine != nil && engine.Session() != nil && engine.preparation != nil {
+		p := engine.preparation
+		p.mu.Lock()
+		sameState := filepath.Clean(p.name) == filepath.Clean(manifest)
+		if sameState && p.failure == "STATE_READ" {
+			retainAll := samePreparationRoot(p.root, candidateRoot) || samePreparationRoot(defaultRoot, candidateRoot)
+			p.mu.Unlock()
+			return nil, retainAll
+		}
+		if sameState && p.failure != "READ_ONLY" {
+			retained := make(map[string]bool)
+			if samePreparationRoot(p.root, candidateRoot) {
+				for _, j := range p.jobs {
+					retained[strings.ToLower(j.Spec.StorageHash().HexString())] = true
+				}
+			}
+			p.mu.Unlock()
+			return retained, false
+		}
+		p.mu.Unlock()
+	}
+
+	jobs, root, failure := loadPreparationManifest(manifest, defaultRoot)
+	if failure != "" {
+		return nil, samePreparationRoot(root, candidateRoot) || samePreparationRoot(defaultRoot, candidateRoot)
+	}
+	retained := make(map[string]bool)
+	if samePreparationRoot(root, candidateRoot) {
+		for _, j := range jobs {
+			retained[strings.ToLower(j.Spec.StorageHash().HexString())] = true
+		}
+	}
+	return retained, false
+}
+
+func newPreparationManager(bt *BTServer) *preparationManager {
+	torrstor.Global().ResetPreparationPlans()
+	root := defaultPreparationRoot()
+	p := &preparationManager{bt: bt, jobs: make(map[string]*preparationRecord), name: filepath.Join(settings.Path, "flow-preparation.json"), root: root}
+	if settings.ReadOnly {
+		p.failure = "READ_ONLY"
 		return p
 	}
+	jobs, resolvedRoot, failure := loadPreparationManifest(p.name, root)
+	p.root = resolvedRoot
+	if failure != "" {
+		p.failure = failure
+		return p
+	}
+	p.jobs = jobs
 	for _, j := range p.jobs {
 		if reserved, _ := p.reserved(); reserved > int64(settings.CurrentFlow().PreparationQuotaMB)<<20 && j.State == "downloading" {
 			j.State = "paused"
@@ -248,10 +334,11 @@ func PreparationSnapshot() PreparationStatus {
 // Explicit actions return promptly. Downloads run on the engine lifecycle,
 // independently of a preload request, player connection or metadata timeout.
 func PrepareEpisode(hashText string, index int, action string) error {
-	var hash Hash
-	if err := hash.UnmarshalText([]byte(hashText)); err != nil || hash.IsZero() || index < 1 {
+	hash, err := ParseLookupHash(hashText)
+	if err != nil || hash.IsZero() || index < 1 {
 		return errors.New("invalid episode")
 	}
+	hashText = hash.HexString()
 	if existing := GetTorrentInfo(hashText); existing != nil {
 		hash = existing.Hash()
 		hashText = hash.HexString()

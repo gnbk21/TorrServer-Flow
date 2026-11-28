@@ -5,6 +5,7 @@ import (
 	"math"
 	"net/http"
 
+	"server/flow"
 	sets "server/settings"
 
 	"github.com/gin-gonic/gin"
@@ -78,17 +79,27 @@ func viewed(c *gin.Context) {
 }
 
 func setViewed(req viewedReqJS, c *gin.Context) {
+	if norm, ok := flow.NormalizeLookupInfoHash(req.Hash); ok {
+		req.Hash = norm
+	}
 	sets.SetViewed(req.Viewed)
 	c.Status(200)
 }
 
 func remViewed(req viewedReqJS, c *gin.Context) {
+	if norm, ok := flow.NormalizeLookupInfoHash(req.Hash); ok {
+		req.Hash = norm
+	}
 	sets.RemViewed(req.Viewed)
 	c.Status(200)
 }
 
 func listViewed(req viewedReqJS, c *gin.Context) {
-	list := sets.ListViewed(req.Hash)
+	hash := req.Hash
+	if norm, ok := flow.NormalizeLookupInfoHash(hash); ok {
+		hash = norm
+	}
+	list := sets.ListViewed(hash)
 	if list == nil {
 		list = []*sets.Viewed{}
 	}

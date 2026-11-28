@@ -149,21 +149,27 @@ func SaveTorrentToDB(torr *Torrent) {
 // cache map) rather than 404. Only actual playback (an active reader) keeps a
 // torrent alive. nil only when the hash is unknown to both session and DB.
 func GetTorrentInfo(hashHex string) *Torrent {
+	hash := NewLookupHash(hashHex)
+	canonical := hashHex
+	if h, err := ParseLookupHash(hashHex); err == nil {
+		hash = h
+		canonical = h.HexString()
+	}
 	if helperEngine() != nil {
-		if t := helperEngine().GetTorrent(NewHashFromHex(hashHex)); t != nil {
+		if t := helperEngine().GetTorrent(hash); t != nil {
 			return t
 		}
 	}
-	if dbt := sets.GetTorrent(hashHex); dbt != nil {
+	if dbt := sets.GetTorrent(canonical); dbt != nil {
 		return torrentFromDB(dbt)
 	}
-	return GetTorrentDB(NewHashFromHex(hashHex))
+	return GetTorrentDB(hash)
 }
 
 // GetTorrent returns the in-memory torrent if present, or revives a
 // DB-only one (asynchronously promoted to a live session torrent).
 func GetTorrent(hashHex string) *Torrent {
-	hash := NewHashFromHex(hashHex)
+	hash := NewLookupHash(hashHex)
 	timeout := torrentExpireTimeout()
 
 	tor := helperEngine().GetTorrent(hash)
@@ -201,12 +207,12 @@ func GetTorrent(hashHex string) *Torrent {
 
 // SetTorrent updates the in-memory and DB-side metadata of a torrent.
 func SetTorrent(hashHex, title, poster, category, data string) *Torrent {
-	hash := NewHashFromHex(hashHex)
+	hash := NewLookupHash(hashHex)
 	tor := helperEngine().GetTorrent(hash)
 	dbt := GetTorrentDB(hash)
 
 	if title == "" && tor == nil && dbt != nil {
-		tor = GetTorrent(hashHex)
+		tor = GetTorrent(hash.HexString())
 		if tor != nil {
 			tor.GotInfo()
 			if tor.LTHandle() != nil {
@@ -246,8 +252,8 @@ func SetTorrent(hashHex, title, poster, category, data string) *Torrent {
 // RemTorrent removes a torrent from memory, the DB and (when configured)
 // the on-disk cache directory.
 func RemTorrent(hashHex string) error {
-	var hash Hash
-	if err := hash.UnmarshalText([]byte(hashHex)); err != nil {
+	hash, err := ParseLookupHash(hashHex)
+	if err != nil {
 		return err
 	}
 	// Only a canonical digest may become a cache path component.
@@ -332,7 +338,7 @@ func ListTorrent() []*Torrent {
 
 // DropTorrent removes from the running session without touching the DB.
 func DropTorrent(hashHex string) {
-	helperEngine().RemoveTorrent(NewHashFromHex(hashHex))
+	helperEngine().RemoveTorrent(NewLookupHash(hashHex))
 }
 
 // SetSettings applies a new settings_pack and bounces the session.

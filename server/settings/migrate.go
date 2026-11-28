@@ -34,7 +34,7 @@ func MigrateTorrents() {
 		return
 	}
 
-	db, err := bolt.Open(filepath.Join(Path, "torrserver.db"), 0o666, &bolt.Options{Timeout: 5 * time.Second})
+	db, err := bolt.Open(filepath.Join(Path, "torrserver.db"), 0o600, &bolt.Options{Timeout: 5 * time.Second})
 	if err != nil {
 		log.TLogln("MigrateTorrents", err)
 		return

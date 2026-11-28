@@ -124,7 +124,8 @@ func browserManagementHost(host, origins string) bool {
 func PlaybackPolicy() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		p := c.Request.URL.Path
-		legacy := strings.HasPrefix(p, "/stream") || strings.HasPrefix(p, "/play/") || strings.HasPrefix(p, "/playlist")
+		legacy := strings.HasPrefix(p, "/stream") || strings.HasPrefix(p, "/play/") || strings.HasPrefix(p, "/playlist") ||
+			strings.HasPrefix(c.FullPath(), "/gst/:hash/")
 		if legacy && sets.CurrentFlow().RequirePlaybackToken && c.GetString(gin.AuthUserKey) == "" && !torr.IsInternalProbe(c.Request) {
 			c.AbortWithStatusJSON(401, gin.H{"error": "a playback capability or authentication is required"})
 			return
@@ -179,7 +180,11 @@ func playbackLink(c *gin.Context) {
 			return
 		}
 	}
-	token, err := playbackSigner.Mint(flow.PlaybackClaim{Hash: strings.ToLower(req.Hash), Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
+	claimHash := strings.ToLower(req.Hash)
+	if normalized, ok := flow.NormalizeLookupInfoHash(req.Hash); ok {
+		claimHash = normalized
+	}
+	token, err := playbackSigner.Mint(flow.PlaybackClaim{Hash: claimHash, Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
 	if err != nil {
 		c.AbortWithStatus(400)
 		return

@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"server/web/auth"
 	"strconv"
 	"strings"
 	"time"
@@ -17,7 +18,7 @@ import (
 )
 
 func (s *Service) SetupRoute(route gin.IRouter) {
-	route.GET("/gst/remove", s.remove)
+	route.GET("/gst/remove", auth.CheckAuth(), s.remove)
 	route.GET("/gst/echo", s.echo)
 	route.GET("/gst/:hash/heartbeat", s.heartbeat)
 	route.GET("/gst/:hash/probe", s.probe)
@@ -580,6 +581,10 @@ func startSegmentIndex(seconds int, segmentSeconds int, count int) int {
 }
 
 func abortWithSourceError(c *gin.Context, err error) {
+	if errors.Is(err, ErrProbeBusy) {
+		c.String(http.StatusServiceUnavailable, err.Error())
+		return
+	}
 	if errors.Is(err, context.DeadlineExceeded) {
 		c.String(http.StatusGatewayTimeout, err.Error())
 		return

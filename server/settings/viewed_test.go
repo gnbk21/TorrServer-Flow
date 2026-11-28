@@ -1,8 +1,12 @@
 package settings
 
 import (
+	"path/filepath"
 	"sort"
+	"sync"
 	"testing"
+
+	bolt "go.etcd.io/bbolt"
 )
 
 // memDB is an in-memory TorrServerDB for tests.
@@ -80,6 +84,50 @@ func TestMarkViewedKeepsSavedTimecode(t *testing.T) {
 	}
 }
 
+func TestConcurrentViewedUpdatesKeepEveryFile(t *testing.T) {
+	db, err := bolt.Open(filepath.Join(t.TempDir(), "config.db"), 0o600, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = db.Close() })
+	withViewedDB(t, true)
+	tdb = &TDB{db: db}
+
+	const files = 24
+	for file := 1; file <= files; file++ {
+		MarkViewed("h", files+file)
+	}
+
+	var writers sync.WaitGroup
+	start := make(chan struct{})
+	for file := 1; file <= files; file++ {
+		writers.Go(func() {
+			<-start
+			MarkViewed("h", file)
+		})
+		writers.Go(func() {
+			<-start
+			SetViewed(&Viewed{Hash: "h", FileIndex: file, TimeCode: float64(file)})
+		})
+		writers.Go(func() {
+			<-start
+			RemViewed(&Viewed{Hash: "h", FileIndex: files + file})
+		})
+	}
+	close(start)
+	writers.Wait()
+
+	got := timecodes("h")
+	if len(got) != files {
+		t.Errorf("viewed records = %d, want %d", len(got), files)
+	}
+	for file := 1; file <= files; file++ {
+		if got[file] != float64(file) {
+			t.Errorf("file %d timecode = %v, want %d", file, got[file], file)
+		}
+	}
+}
+
 func TestViewedReadsLegacyRecords(t *testing.T) {
 	db := withViewedDB(t, true)
 	db.Set("Viewed", "old", []byte(`{"1":{},"4":{}}`))
@@ -114,5 +162,38 @@ func TestRemViewed(t *testing.T) {
 	RemViewed(&Viewed{Hash: "h", FileIndex: -1})
 	if got := ListViewed("h"); len(got) != 0 {
 		t.Fatalf("after rem all = %v", got)
+	}
+}
+
+func TestViewedHandlesNullRecordAndPreservesFormat(t *testing.T) {
+	db := withViewedDB(t, true)
+	db.Set("Viewed", "null-mark", []byte("null"))
+	db.Set("Viewed", "null-set", []byte("null"))
+	db.Set("Viewed", "null-rem", []byte("null"))
+
+	if got := ListViewed("null-mark"); len(got) != 0 {
+		t.Fatalf("ListViewed(null) = %+v, want empty", got)
+	}
+
+	MarkViewed("null-mark", 1)
+	if got := timecodes("null-mark"); len(got) != 1 || got[1] != 0 {
+		t.Fatalf("MarkViewed after null = %v", got)
+	}
+
+	completed := true
+	SetViewed(&Viewed{Hash: "null-set", FileIndex: 2, TimeCode: 42.5, Completed: &completed})
+	SetViewed(&Viewed{Hash: "null-set", FileIndex: 3, TimeCode: 12.0})
+	if got := timecodes("null-set"); got[2] != 42.5 || got[3] != 12.0 {
+		t.Fatalf("SetViewed sibling positions after null = %v", got)
+	}
+	done := false
+	SetViewed(&Viewed{Hash: "null-set", FileIndex: 2, Completed: &done})
+	if got := timecodes("null-set"); got[2] != 42.5 || got[3] != 12.0 {
+		t.Fatalf("explicit completion changed position = %v", got)
+	}
+
+	RemViewed(&Viewed{Hash: "null-rem", FileIndex: 1})
+	if raw := string(db.Get("Viewed", "null-rem")); raw != "{}" {
+		t.Fatalf("RemViewed after null wrote %q, want {}", raw)
 	}
 }
