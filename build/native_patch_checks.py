@@ -14,7 +14,7 @@ class NativePatchTest(unittest.TestCase):
     def fixture(self, root):
         patches = sorted(PATCH_DIR.glob("*.patch"))
         # A later patch may refine a header introduced by an earlier patch.
-        # Such files have no upstream v2.1.2 version to restore into the fixture.
+        # Such files have no upstream v2.1.3 version to restore into the fixture.
         introduced = set()
         for patch in patches:
             added = False
@@ -37,7 +37,7 @@ class NativePatchTest(unittest.TestCase):
                     path = root / name
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(subprocess.check_output(
-                        ["git", "-C", str(SOURCE), "show", f"v2.1.2:{name}"]))
+                        ["git", "-C", str(SOURCE), "show", f"v2.1.3:{name}"]))
         subprocess.run(["git", "init", "-q", str(root)], check=True)
 
     def test_apply_repeat_and_shared_source_isolation(self):
@@ -61,7 +61,9 @@ class NativePatchTest(unittest.TestCase):
             root = Path(directory)
             self.fixture(root)
             source = root / "src/peer_connection.cpp"
-            source.write_text(source.read_text().replace("return milliseconds(", "return changed("))
+            updated = source.read_text().replace("m_socket.async_connect(", "m_socket.async_changed(")
+            self.assertNotEqual(updated, source.read_text())
+            source.write_text(updated)
             with self.assertRaises(RuntimeError):
                 apply(root)
 
