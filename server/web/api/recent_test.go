@@ -38,10 +38,11 @@ func TestRecentEndpointBatchesViewedAndPreservesShape(t *testing.T) {
 	})
 
 	now := time.Now().UTC()
-	sets.RecordRecentOpen(seasonHash, 1, "sess-1", now.Add(-4*time.Minute))
-	sets.RecordRecentOpen(missingHash, 1, "sess-missing", now.Add(-3*time.Minute))
-	sets.RecordRecentOpen(seasonHash, 2, "sess-2", now.Add(-2*time.Minute))
-	sets.RecordRecentOpen(seasonHash, 99, "sess-bad-index", now.Add(-1*time.Minute))
+	prefix := fmt.Sprintf("sess-%d", now.UnixNano())
+	sets.RecordRecentOpen(seasonHash, 1, prefix+"-1", now.Add(-4*time.Minute))
+	sets.RecordRecentOpen(missingHash, 1, prefix+"-missing", now.Add(-3*time.Minute))
+	sets.RecordRecentOpen(seasonHash, 2, prefix+"-2", now.Add(-2*time.Minute))
+	sets.RecordRecentOpen(seasonHash, 99, prefix+"-bad-index", now.Add(-1*time.Minute))
 
 	completed := true
 	sets.SetViewed(&sets.Viewed{
