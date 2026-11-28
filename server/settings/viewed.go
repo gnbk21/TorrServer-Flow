@@ -120,39 +120,59 @@ func RemViewed(vv *Viewed) {
 	tdb.Set("Viewed", vv.Hash, buf)
 }
 
+type viewedMetadataKey struct {
+	Hash      string
+	FileIndex int
+}
+
+func indexViewedMetadataLocked() map[viewedMetadataKey]ViewedMetadata {
+	recentMu.Lock()
+	metadata := viewedMetadataLocked()
+	recentMu.Unlock()
+	index := make(map[viewedMetadataKey]ViewedMetadata, len(metadata.Items))
+	for _, row := range metadata.Items {
+		key := viewedMetadataKey{Hash: row.Hash, FileIndex: row.FileIndex}
+		if _, exists := index[key]; !exists {
+			index[key] = row
+		}
+	}
+	return index
+}
+
+func buildViewedEntry(hash string, index int, tc float64, meta map[viewedMetadataKey]ViewedMetadata) *Viewed {
+	v := &Viewed{Hash: hash, FileIndex: index, TimeCode: tc}
+	if row, ok := meta[viewedMetadataKey{Hash: hash, FileIndex: index}]; ok {
+		v.PositionSource = row.PositionSource
+		v.PositionUpdatedAt = row.PositionUpdatedAt
+		v.Completed = row.Completed
+	}
+	if tc > 0 && v.PositionSource == "" {
+		v.PositionSource = "legacy_saved"
+	}
+	return v
+}
+
+func readViewedEntries(hash string, meta map[viewedMetadataKey]ViewedMetadata) []*Viewed {
+	buf := tdb.Get("Viewed", hash)
+	if len(buf) == 0 {
+		return []*Viewed{}
+	}
+	indexes := readIndexes(buf)
+	ret := make([]*Viewed, 0, len(indexes))
+	for i, tc := range indexes {
+		ret = append(ret, buildViewedEntry(hash, i, tc, meta))
+	}
+	return ret
+}
+
 func ListViewed(hash string) []*Viewed {
 	dbMigrationLock.RLock()
 	defer dbMigrationLock.RUnlock()
 	viewedMu.RLock()
 	defer viewedMu.RUnlock()
-	recentMu.Lock()
-	metadata := viewedMetadataLocked()
-	recentMu.Unlock()
-	makeViewed := func(hash string, index int, tc float64) *Viewed {
-		v := &Viewed{Hash: hash, FileIndex: index, TimeCode: tc}
-		for _, row := range metadata.Items {
-			if row.Hash == hash && row.FileIndex == index {
-				v.PositionSource = row.PositionSource
-				v.PositionUpdatedAt = row.PositionUpdatedAt
-				v.Completed = row.Completed
-				break
-			}
-		}
-		if tc > 0 && v.PositionSource == "" {
-			v.PositionSource = "legacy_saved"
-		}
-		return v
-	}
+	meta := indexViewedMetadataLocked()
 	if hash != "" {
-		buf := tdb.Get("Viewed", hash)
-		if len(buf) == 0 {
-			return []*Viewed{}
-		}
-		var ret []*Viewed
-		for i, tc := range readIndexes(buf) {
-			ret = append(ret, makeViewed(hash, i, tc))
-		}
-		return ret
+		return readViewedEntries(hash, meta)
 	}
 
 	var ret []*Viewed
@@ -162,8 +182,33 @@ func ListViewed(hash string) []*Viewed {
 			continue
 		}
 		for i, tc := range readIndexes(buf) {
-			ret = append(ret, makeViewed(key, i, tc))
+			ret = append(ret, buildViewedEntry(key, i, tc, meta))
 		}
 	}
 	return ret
+}
+
+// ListViewedBatch returns viewed entries keyed by hash for all non-empty
+// hashes while loading viewed metadata once per call and each distinct hash's
+// viewed record once.
+func ListViewedBatch(hashes []string) map[string][]*Viewed {
+	out := make(map[string][]*Viewed)
+	if len(hashes) == 0 {
+		return out
+	}
+	dbMigrationLock.RLock()
+	defer dbMigrationLock.RUnlock()
+	viewedMu.RLock()
+	defer viewedMu.RUnlock()
+	meta := indexViewedMetadataLocked()
+	for _, hash := range hashes {
+		if hash == "" {
+			continue
+		}
+		if _, seen := out[hash]; seen {
+			continue
+		}
+		out[hash] = readViewedEntries(hash, meta)
+	}
+	return out
 }
