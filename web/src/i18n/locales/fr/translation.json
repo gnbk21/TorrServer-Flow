@@ -1035,7 +1035,9 @@
         "SUFFICIENT_SUPPLY": "Le débit moyen récent couvre le besoin du média.",
         "RECENT_GAPS": "Des interruptions récentes sont survenues malgré un débit moyen suffisant.",
         "UNKNOWN": "Les mesures de débit ne sont pas encore assez fiables."
-      }
+      },
+      "runway": "Autonomie estimée du tampon serveur : ~{{seconds}} s au déficit actuel.",
+      "prepareLink": "Préparer l’épisode"
     },
     "journey": {
       "metadata": "Découverte des métadonnées",

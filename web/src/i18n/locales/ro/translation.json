@@ -1029,7 +1029,9 @@
         "SUFFICIENT_SUPPLY": "Viteza medie recentă acoperă necesarul video.",
         "RECENT_GAPS": "Au existat întreruperi recente, deși viteza medie este suficientă.",
         "UNKNOWN": "Nu există încă suficiente măsurători fiabile ale livrării."
-      }
+      },
+      "runway": "Rezervă estimată a bufferului serverului: ~{{seconds}} s la deficitul curent.",
+      "prepareLink": "Pregătește episodul"
     },
     "journey": {
       "metadata": "Descoperirea metadatelor",

@@ -853,7 +853,9 @@
         "SUFFICIENT_SUPPLY": "Recent delivery meets average media demand.",
         "RECENT_GAPS": "Recent gaps occurred despite sufficient average delivery.",
         "UNKNOWN": "Supply is not yet measured reliably."
-      }
+      },
+      "runway": "Estimated server buffer runway: ~{{seconds}} s at current deficit.",
+      "prepareLink": "Prepare episode"
     },
     "journey": {
       "metadata": "Metadata discovery",

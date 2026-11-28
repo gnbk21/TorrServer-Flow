@@ -1035,7 +1035,9 @@
         "SUFFICIENT_SUPPLY": "近期平均供给速度足以满足媒体需求。",
         "RECENT_GAPS": "虽然平均供给充足，但近期出现过中断。",
         "UNKNOWN": "目前还没有足够可靠的供给测量。"
-      }
+      },
+      "runway": "按当前缺口估算的服务器缓冲余量：约 {{seconds}} 秒。",
+      "prepareLink": "准备剧集"
     },
     "journey": {
       "metadata": "发现元数据",
