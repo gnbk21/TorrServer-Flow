@@ -25,7 +25,9 @@
 #include <libtorrent/storage_defs.hpp>
 #include <libtorrent/units.hpp>
 #include <libtorrent/version.hpp>
-#if LIBTORRENT_VERSION_NUM >= 20100
+#if LIBTORRENT_VERSION_NUM >= 20103
+#include <libtorrent/torrent_info.hpp>
+#elif LIBTORRENT_VERSION_NUM >= 20100
 #include <libtorrent/aux_/torrent.hpp>
 #else
 #include <libtorrent/torrent.hpp>
@@ -280,12 +282,16 @@ public:
 
         auto raw = sha1_raw_from(p.info_hash);
         if (cb_.open_full && owner) {
-#if LIBTORRENT_VERSION_NUM >= 20100
+#if LIBTORRENT_VERSION_NUM >= 20103
+            auto ti = std::static_pointer_cast<lt::torrent_info>(owner);
+            auto const& hashes = ti->info_hashes();
+#elif LIBTORRENT_VERSION_NUM >= 20100
             auto tor = std::static_pointer_cast<lt::aux::torrent>(owner);
+            auto const& hashes = tor->info_hash();
 #else
             auto tor = std::static_pointer_cast<lt::torrent>(owner);
-#endif
             auto const& hashes = tor->info_hash();
+#endif
             std::array<uint8_t,33> identity{};
             if (hashes.has_v1()) std::memcpy(identity.data(), hashes.v1.data(), 20);
             else { std::memcpy(identity.data(), hashes.v2.data(), 32); identity[32]=2; }
