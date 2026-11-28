@@ -79,3 +79,60 @@ describe("buffering evidence", () => {
     expect(screen.getByText("flow.buffering.verifying")).toBeInTheDocument();
   });
 });
+
+describe("supply runway and prepare episode link", () => {
+  it("shows runway and Prepare episode link only during a fresh supply deficit", () => {
+    const supply = {
+      known: true as const,
+      state: "SUPPLY_DEFICIT" as const,
+      delivery_rate: 500_000,
+      demand_rate: 1_500_000,
+      deficit_rate: 1_000_000,
+      runway_seconds: 18.4,
+    };
+    const deficit = {
+      active_readers: 1,
+      file_index: 2,
+      supply,
+    };
+    const { rerender } = render(
+      <BufferingEvidence
+        session={deficit as never}
+        fresh
+        prepareHref="#/torrents?prepare=abc&file=2"
+      />,
+    );
+    expect(screen.getByText(/flow\.buffering\.runway/)).toBeInTheDocument();
+    const link = screen.getByRole("link", {
+      name: "flow.buffering.prepareLink",
+    });
+    expect(link).toHaveAttribute("href", "#/torrents?prepare=abc&file=2");
+
+    rerender(
+      <BufferingEvidence
+        session={deficit as never}
+        fresh={false}
+        prepareHref="#/torrents?prepare=abc&file=2"
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "flow.buffering.prepareLink" }),
+    ).not.toBeInTheDocument();
+
+    rerender(
+      <BufferingEvidence
+        session={
+          {
+            ...deficit,
+            supply: { ...supply, state: "SUFFICIENT_SUPPLY" },
+          } as never
+        }
+        fresh
+        prepareHref="#/torrents?prepare=abc&file=2"
+      />,
+    );
+    expect(
+      screen.queryByRole("link", { name: "flow.buffering.prepareLink" }),
+    ).not.toBeInTheDocument();
+  });
+});

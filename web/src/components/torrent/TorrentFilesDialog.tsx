@@ -26,11 +26,13 @@ export interface TorrentFilesDialogProps {
   isOpen: boolean;
   onClose: () => void;
   torrent: Torrent;
+  focusFileIndex?: number;
 }
 export function TorrentFilesDialog({
   isOpen,
   onClose,
   torrent,
+  focusFileIndex,
 }: TorrentFilesDialogProps) {
   const { t } = useTranslation();
   const [cacheOpen, setCacheOpen] = useState(false);
@@ -72,10 +74,14 @@ export function TorrentFilesDialog({
     setError(undefined);
     setPlayer(undefined);
     setFileFilter("");
-    setVisibleLimit(100);
+    setVisibleLimit(
+      typeof focusFileIndex === "number" && focusFileIndex >= 0
+        ? Math.max(100, focusFileIndex + 20)
+        : 100,
+    );
     setSubtitles({});
     setResumeFile(undefined);
-  }, [torrent.hash]);
+  }, [torrent.hash, focusFileIndex]);
   const files = info.data?.file_stats || torrent.file_stats || [];
   const matches = files.filter((file) =>
     file.path.normalize("NFKC").toLocaleLowerCase().includes(deferredFilter),

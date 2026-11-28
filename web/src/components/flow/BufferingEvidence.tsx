@@ -6,10 +6,12 @@ export function BufferingEvidence({
   session,
   fresh,
   blockerFresh = false,
+  prepareHref,
 }: {
   session?: FlowSession;
   fresh: boolean;
   blockerFresh?: boolean;
+  prepareHref?: string;
 }) {
   const { t } = useTranslation();
   if (
@@ -37,6 +39,28 @@ export function BufferingEvidence({
                   deficit: ((supply.deficit_rate * 8) / 1e6).toFixed(1),
                 })}
               </p>
+              {fresh &&
+                supply.state === "SUPPLY_DEFICIT" &&
+                typeof supply.runway_seconds === "number" &&
+                Number.isFinite(supply.runway_seconds) &&
+                supply.runway_seconds >= 0 && (
+                  <p className="text-amber-300">
+                    {t("flow.buffering.runway", {
+                      seconds: Math.round(supply.runway_seconds),
+                    })}
+                    {prepareHref && (
+                      <>
+                        {" "}
+                        <a
+                          className="underline hover:text-amber-200"
+                          href={prepareHref}
+                        >
+                          {t("flow.buffering.prepareLink")}
+                        </a>
+                      </>
+                    )}
+                  </p>
+                )}
             </>
           ) : (
             <p>{t("flow.buffering.unknown")}</p>

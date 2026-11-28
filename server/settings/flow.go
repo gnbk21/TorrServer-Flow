@@ -10,6 +10,7 @@ import (
 type FlowSettings struct {
 	RecentPlaybackHistory    bool // bounded local recent opens; no decoded-player inference
 	PrometheusEnabled        bool // opt-in protected aggregate exporter
+	PlaybackWaitDiagnostics  bool // offer a redacted session export and count startup wait transitions
 	SchemaVersion            int
 	Enabled                  bool
 	AdaptiveStartup          bool
@@ -59,6 +60,8 @@ type FlowSettings struct {
 	TorrentInterface         string // adapter name; empty retains OS routing
 	RequireTorrentInterface  bool
 	MSXAllowLAN              bool // explicit approval of literal private/loopback proxy targets
+	MaxGStreamerProbes       int  // concurrent distinct probes in the gst build; zero is unlimited
+	PublicTorrentImportsOnly bool // restrict direct HTTP(S) torrent imports to public destinations
 }
 
 // Zero custom values leave libtorrent's own setting unchanged.

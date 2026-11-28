@@ -804,6 +804,18 @@
     "observedPlayback": "观察到的流",
     "warm": "保留缓冲",
     "serverObservation": "服务器观察结果；未测量播放器的实际播放情况。",
+    "sessionWait": {
+      "export": "下载脱敏摘要",
+      "metadata": "正在等待种子元数据",
+      "peerDiscovery": "正在等待对等节点",
+      "missingPiece": "已连接的节点缺少所需分片",
+      "serverBuffering": "正在等待服务器缓存、媒体探测或预缓冲",
+      "transfer": "正在从对等节点接收数据",
+      "serverReady": "服务器缓冲已就绪",
+      "idle": "没有活动的播放请求",
+      "unknown": "等待原因未知",
+      "stale": "等待状态采样已过期"
+    },
     "timelineTitle": "事件时间线",
     "timelineHint": "服务器观察结果使用同一条种子时间轴。事件旁的数值表示测得的操作耗时。缺失事件仍视为未知；此处并未测量播放器卡顿。",
     "sampledAt": "快照时间",
@@ -1023,7 +1035,9 @@
         "SUFFICIENT_SUPPLY": "近期平均供给速度足以满足媒体需求。",
         "RECENT_GAPS": "虽然平均供给充足，但近期出现过中断。",
         "UNKNOWN": "目前还没有足够可靠的供给测量。"
-      }
+      },
+      "runway": "按当前缺口估算的服务器缓冲余量：约 {{seconds}} 秒。",
+      "prepareLink": "准备剧集"
     },
     "journey": {
       "metadata": "发现元数据",
@@ -1270,6 +1284,8 @@
         "AdaptiveUrgentHorizon": "自适应紧急分片范围（实验）",
         "ContainerBurstHints": "已缓存容器索引的峰值提示（实验）",
         "MSXAllowLAN": "允许 MSX 代理访问局域网",
+        "PlaybackWaitDiagnostics": "播放等待摘要和脱敏导出",
+        "PublicTorrentImportsOnly": "通过 URL 导入种子时仅允许公网地址",
         "StreamTransportBufferKiB": "传输缓冲区（受控实验）",
         "NextEpisodeWarmup": "预热下一集文件头/索引",
         "MetadataFallback": "自动恢复磁力链接元数据",
@@ -1393,6 +1409,7 @@
       "cachePreview": "共享驱逐预算：{{budget}} MiB；保留会话最多 {{warm}} MiB。这是缓存预算，并非进程内存上限。"
     },
     "fieldHints": {
+      "PublicTorrentImportsOnly": "启用后，直接下载种子及其 HTTP 重定向都必须使用公网地址。如需从本地索引器导入，请保持关闭。",
       "IncidentFlightRecorder": "默认关闭。目标保留 30 秒 Go 跟踪窗口（32 MiB 为大小提示），内存压力下暂停。最多保留两个原始记录，间隔至少五分钟，每个输出硬限制为 64 MiB。原始跟踪可能包含进程隐私信息，不包含在普通支持导出中。"
     },
     "storageView": {

@@ -798,6 +798,18 @@
     "observedPlayback": "Flux observat",
     "warm": "Buffer păstrat",
     "serverObservation": "Observații ale serverului; redarea în player nu este măsurată.",
+    "sessionWait": {
+      "export": "Descarcă rezumatul fără date sensibile",
+      "metadata": "Se așteaptă metadatele torrentului",
+      "peerDiscovery": "Se așteaptă parteneri",
+      "missingPiece": "Partenerii conectați nu au piesa necesară",
+      "serverBuffering": "Se așteaptă memoria cache, analiza media sau umplerea bufferului serverului",
+      "transfer": "Se primesc date de la parteneri",
+      "serverReady": "Bufferul serverului este pregătit",
+      "idle": "Nicio cerere de redare activă",
+      "unknown": "Cauza așteptării este necunoscută",
+      "stale": "Observația despre așteptare este învechită"
+    },
     "timelineTitle": "Cronologia incidentelor",
     "timelineHint": "Observații ale serverului pe aceeași scară de timp a torrentului. Valorile de lângă evenimente descriu operația măsurată. Evenimentele absente rămân necunoscute; aceasta nu măsoară întreruperile playerului.",
     "sampledAt": "Instantaneu la",
@@ -1017,7 +1029,9 @@
         "SUFFICIENT_SUPPLY": "Viteza medie recentă acoperă necesarul video.",
         "RECENT_GAPS": "Au existat întreruperi recente, deși viteza medie este suficientă.",
         "UNKNOWN": "Nu există încă suficiente măsurători fiabile ale livrării."
-      }
+      },
+      "runway": "Rezervă estimată a bufferului serverului: ~{{seconds}} s la deficitul curent.",
+      "prepareLink": "Pregătește episodul"
     },
     "journey": {
       "metadata": "Descoperirea metadatelor",
@@ -1264,6 +1278,8 @@
         "AdaptiveUrgentHorizon": "Orizont urgent adaptiv (experiment)",
         "ContainerBurstHints": "Indicii de vârf din indexul rezident (experiment)",
         "MSXAllowLAN": "Permite accesul proxy-ului MSX la rețeaua locală",
+        "PlaybackWaitDiagnostics": "Rezumatul așteptării și export fără date sensibile",
+        "PublicTorrentImportsOnly": "Solicită destinații publice la importul de torrente prin URL",
         "StreamTransportBufferKiB": "Buffer de transport (experiment controlat)",
         "NextEpisodeWarmup": "Încălzirea antetului/indexului episodului următor",
         "MetadataFallback": "Recuperare automată a metadatelor magnet",
@@ -1387,6 +1403,7 @@
       "cachePreview": "Buget comun: {{budget}} MiB; sesiuni păstrate: până la {{warm}} MiB. Sunt bugete de cache, nu limite de RAM."
     },
     "fieldHints": {
+      "PublicTorrentImportsOnly": "Când este activată, opțiunea impune destinații publice pentru descărcările directe de torrente și redirecționările HTTP. Las-o dezactivată pentru a importa din indexerul local.",
       "IncidentFlightRecorder": "Implicit oprit. Fereastră țintă de trasare Go de 30 s (indiciu de 32 MiB), suspendată la presiune pe memorie. Păstrează maximum două capturi, la cinci minute distanță, fiecare limitată la 64 MiB. Trasele brute pot conține detalii private și sunt excluse din exporturile obișnuite."
     },
     "storageView": {

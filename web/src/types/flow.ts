@@ -214,6 +214,8 @@ export interface FlowNetworkStatus {
   reannounce_count: number;
   last_tracker_reply?: string;
   last_tracker_error?: string;
+  last_address_recovery_ms?: number;
+  last_tracker_recovery_ms?: number;
   last_error?: string;
 }
 
