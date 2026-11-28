@@ -1,7 +1,10 @@
 package mcp
 
 import (
+	"encoding/base32"
+	"encoding/hex"
 	"net/http"
+	"strings"
 	"testing"
 
 	"server/settings"
@@ -87,9 +90,20 @@ func TestFilePlayURLs(t *testing.T) {
 
 func TestValidInfoHash(t *testing.T) {
 	if !validInfoHash("0123456789abcdef0123456789ABCDEF01234567") {
-		t.Fatal("expected valid")
+		t.Fatal("expected valid hex v1")
 	}
-	if validInfoHash("short") || validInfoHash("") || validInfoHash("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz") {
+	const wantHex = "d8a666b76d4362ec853abab2f1554939a6e1831b"
+	raw, err := hex.DecodeString(wantHex)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b32 := base32.StdEncoding.WithPadding(base32.NoPadding).EncodeToString(raw)
+	for _, candidate := range []string{b32, strings.ToLower(b32)} {
+		if norm, ok := normalizeInfoHash(candidate); !ok || norm != wantHex {
+			t.Fatalf("expected base32 %q to normalize to %s, got (%q, %v)", candidate, wantHex, norm, ok)
+		}
+	}
+	if validInfoHash("short") || validInfoHash("") || validInfoHash("zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz") || validInfoHash("not-a-valid-base32-hash-0000000!") {
 		t.Fatal("expected invalid")
 	}
 }

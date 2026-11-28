@@ -25,6 +25,18 @@ func NewHashFromHex(s string) Hash {
 	return h
 }
 
+// ParseLookupHash parses a 40/64-character hex digest or 32-character Base32
+// v1 digest from external lookup boundaries.
+func ParseLookupHash(s string) (Hash, error) {
+	return flow.ParseLookupInfoHash(s)
+}
+
+// NewLookupHash parses a lookup hash and returns zero Hash when malformed.
+func NewLookupHash(s string) Hash {
+	h, _ := flow.ParseLookupInfoHash(s)
+	return h
+}
+
 // MustParseHash is the panicking variant of NewHashFromHex.
 func MustParseHash(s string) Hash {
 	var h Hash

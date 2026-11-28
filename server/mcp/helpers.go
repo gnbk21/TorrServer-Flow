@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"server/dlna"
+	"server/flow"
 	gstreamer "server/gstreamer/bridge"
 	"server/log"
 	set "server/settings"
@@ -14,16 +15,13 @@ import (
 	apiutils "server/web/api/utils"
 )
 
+func normalizeInfoHash(h string) (string, bool) {
+	return flow.NormalizeLookupInfoHash(h)
+}
+
 func validInfoHash(h string) bool {
-	if len(h) != 40 && len(h) != 64 {
-		return false
-	}
-	for _, c := range h {
-		if (c < '0' || c > '9') && (c < 'a' || c > 'f') && (c < 'A' || c > 'F') {
-			return false
-		}
-	}
-	return true
+	_, ok := normalizeInfoHash(h)
+	return ok
 }
 
 func parseTorrentLink(link string) (*torr.TorrentSpec, string, string, string, error) {

@@ -179,7 +179,11 @@ func playbackLink(c *gin.Context) {
 			return
 		}
 	}
-	token, err := playbackSigner.Mint(flow.PlaybackClaim{Hash: strings.ToLower(req.Hash), Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
+	claimHash := strings.ToLower(req.Hash)
+	if normalized, ok := flow.NormalizeLookupInfoHash(req.Hash); ok {
+		claimHash = normalized
+	}
+	token, err := playbackSigner.Mint(flow.PlaybackClaim{Hash: claimHash, Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
 	if err != nil {
 		c.AbortWithStatus(400)
 		return
