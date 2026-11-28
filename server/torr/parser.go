@@ -60,10 +60,11 @@ func ParseLinkContext(ctx context.Context, link string) (*TorrentSpec, error) {
 	}
 
 	lower := strings.ToLower(link)
-	// A full v2 identity is also base62. Recognize digest lengths before the
-	// historical compact-token heuristic, preserving the old token decoder.
-	if (len(link) == 40 || len(link) == 64) && isHex(link) {
-		return ParseMagnetURI(magnetFromSpec(&TorrentSpec{InfoHash: NewHashFromHex(lower)}))
+	// A full v2 identity is also base62, and a 32-char Base32 v1 digest is a
+	// bare infohash lookup. Recognize digest formats before the historical
+	// compact-token heuristic, preserving the old token decoder.
+	if h, err := ParseLookupHash(link); err == nil {
+		return ParseMagnetURI(magnetFromSpec(&TorrentSpec{InfoHash: h}))
 	}
 
 	// 1. torrs:// or bare base62 token

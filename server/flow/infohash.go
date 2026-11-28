@@ -1,8 +1,10 @@
 package flow
 
 import (
+	"encoding/base32"
 	"encoding/hex"
 	"fmt"
+	"strings"
 )
 
 // InfoHash retains the complete digest. The last byte distinguishes SHA-256
@@ -66,4 +68,37 @@ func ParseInfoHash(text string) InfoHash {
 func ValidInfoHash(text string) bool {
 	var h InfoHash
 	return h.UnmarshalText([]byte(text)) == nil
+}
+
+// ParseLookupInfoHash accepts a canonical 40/64-char hex digest or an unpadded
+// 32-char Base32 v1 infohash (case-insensitive) from external lookup boundaries.
+// On-disk storage keys and cache directory checks still use ValidInfoHash.
+func ParseLookupInfoHash(text string) (InfoHash, error) {
+	var h InfoHash
+	if err := h.UnmarshalText([]byte(text)); err == nil {
+		return h, nil
+	}
+	if len(text) == 32 {
+		dec, err := base32.StdEncoding.WithPadding(base32.NoPadding).DecodeString(strings.ToUpper(text))
+		if err != nil {
+			return InfoHash{}, fmt.Errorf("info hash: bad base32: %w", err)
+		}
+		if len(dec) != 20 {
+			return InfoHash{}, fmt.Errorf("info hash: bad base32 length %d", len(dec))
+		}
+		var raw [20]byte
+		copy(raw[:], dec)
+		return V1Hash(raw), nil
+	}
+	return InfoHash{}, fmt.Errorf("info hash: bad digest length %d", len(text))
+}
+
+// NormalizeLookupInfoHash converts a valid hex or Base32 lookup digest to its
+// canonical lowercase hex representation.
+func NormalizeLookupInfoHash(text string) (string, bool) {
+	h, err := ParseLookupInfoHash(text)
+	if err != nil {
+		return "", false
+	}
+	return h.HexString(), true
 }

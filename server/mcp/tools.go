@@ -399,9 +399,11 @@ func updateTorrent(ctx context.Context, req *mcpsdk.CallToolRequest, in updateTo
 	if set.ReadOnly {
 		return nil, getTorrentOut{}, fmt.Errorf("server is in read-only mode")
 	}
-	if !validInfoHash(in.Hash) {
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
 		return nil, getTorrentOut{}, fmt.Errorf("invalid torrent hash")
 	}
+	in.Hash = norm
 	tor := torr.GetTorrent(in.Hash)
 	if tor == nil {
 		return nil, getTorrentOut{}, fmt.Errorf("torrent not found")
@@ -436,9 +438,11 @@ func removeTorrent(ctx context.Context, req *mcpsdk.CallToolRequest, in hashIn) 
 	if set.ReadOnly {
 		return nil, okOut{}, fmt.Errorf("server is in read-only mode")
 	}
-	if !validInfoHash(in.Hash) {
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
 		return nil, okOut{}, fmt.Errorf("invalid torrent hash")
 	}
+	in.Hash = norm
 	if torr.GetTorrent(in.Hash) == nil {
 		return nil, okOut{}, fmt.Errorf("torrent not found")
 	}
@@ -450,9 +454,11 @@ func removeTorrent(ctx context.Context, req *mcpsdk.CallToolRequest, in hashIn) 
 func dropTorrent(ctx context.Context, req *mcpsdk.CallToolRequest, in hashIn) (*mcpsdk.CallToolResult, okOut, error) {
 	_ = ctx
 	_ = req
-	if !validInfoHash(in.Hash) {
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
 		return nil, okOut{}, fmt.Errorf("invalid torrent hash")
 	}
+	in.Hash = norm
 	if torr.GetTorrent(in.Hash) == nil {
 		return nil, okOut{}, fmt.Errorf("torrent not found")
 	}
@@ -490,6 +496,9 @@ func getPlayURL(ctx context.Context, req *mcpsdk.CallToolRequest, in playURLIn) 
 
 func getPlaylistURL(ctx context.Context, req *mcpsdk.CallToolRequest, in playlistURLIn) (*mcpsdk.CallToolResult, playlistURLOut, error) {
 	_ = ctx
+	if norm, ok := normalizeInfoHash(in.Hash); ok {
+		in.Hash = norm
+	}
 	base := baseURL(req)
 	u := playlistURL(base, in.Hash)
 	if in.Hash == "" && in.Category != "" {
@@ -501,8 +510,12 @@ func getPlaylistURL(ctx context.Context, req *mcpsdk.CallToolRequest, in playlis
 func listViewed(ctx context.Context, req *mcpsdk.CallToolRequest, in listViewedIn) (*mcpsdk.CallToolResult, listViewedOut, error) {
 	_ = ctx
 	_ = req
-	if in.Hash != "" && !validInfoHash(in.Hash) {
-		return nil, listViewedOut{}, fmt.Errorf("invalid torrent hash")
+	if in.Hash != "" {
+		norm, ok := normalizeInfoHash(in.Hash)
+		if !ok {
+			return nil, listViewedOut{}, fmt.Errorf("invalid torrent hash")
+		}
+		in.Hash = norm
 	}
 	list := set.ListViewed(in.Hash)
 	if list == nil {
@@ -523,9 +536,11 @@ func markViewed(ctx context.Context, req *mcpsdk.CallToolRequest, in markViewedI
 	if set.ReadOnly {
 		return nil, okOut{}, fmt.Errorf("server is in read-only mode")
 	}
-	if !validInfoHash(in.Hash) {
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
 		return nil, okOut{}, fmt.Errorf("invalid torrent hash")
 	}
+	in.Hash = norm
 	if in.FileIndex < 1 {
 		return nil, okOut{}, fmt.Errorf("file_index must be >= 1")
 	}
@@ -539,9 +554,11 @@ func unmarkViewed(ctx context.Context, req *mcpsdk.CallToolRequest, in unmarkVie
 	if set.ReadOnly {
 		return nil, okOut{}, fmt.Errorf("server is in read-only mode")
 	}
-	if !validInfoHash(in.Hash) {
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
 		return nil, okOut{}, fmt.Errorf("invalid torrent hash")
 	}
+	in.Hash = norm
 	idx := -1
 	if in.FileIndex != nil {
 		idx = *in.FileIndex
@@ -552,6 +569,9 @@ func unmarkViewed(ctx context.Context, req *mcpsdk.CallToolRequest, in unmarkVie
 
 func getNextUnwatched(ctx context.Context, req *mcpsdk.CallToolRequest, in nextUnwatchedIn) (*mcpsdk.CallToolResult, NextUnwatched, error) {
 	_ = ctx
+	if norm, ok := normalizeInfoHash(in.Hash); ok {
+		in.Hash = norm
+	}
 	category := strings.TrimSpace(in.Category)
 	if category == "" {
 		category = "tv"

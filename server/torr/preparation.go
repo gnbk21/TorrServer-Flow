@@ -324,10 +324,11 @@ func PreparationSnapshot() PreparationStatus {
 // Explicit actions return promptly. Downloads run on the engine lifecycle,
 // independently of a preload request, player connection or metadata timeout.
 func PrepareEpisode(hashText string, index int, action string) error {
-	var hash Hash
-	if err := hash.UnmarshalText([]byte(hashText)); err != nil || hash.IsZero() || index < 1 {
+	hash, err := ParseLookupHash(hashText)
+	if err != nil || hash.IsZero() || index < 1 {
 		return errors.New("invalid episode")
 	}
+	hashText = hash.HexString()
 	if existing := GetTorrentInfo(hashText); existing != nil {
 		hash = existing.Hash()
 		hashText = hash.HexString()
