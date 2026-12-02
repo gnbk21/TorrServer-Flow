@@ -20,7 +20,7 @@ def component(name, version, ecosystem, license_name=None, properties=()):
 
 def generate(root, binaries, tag, commit, timestamp, native_root, guard=None):
     components, dependencies = {}, {}
-    app_ref = f'pkg:github/gnbk21/TorrServer-LT-Flow@{commit}'
+    app_ref = f'pkg:github/gnbk21/TorrServer-Flow@{commit}'
     app_dependencies = set()
     for binary in binaries:
         info = subprocess.check_output(['go', 'version', '-m', str(binary)], text=True)

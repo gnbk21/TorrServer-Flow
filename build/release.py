@@ -12,7 +12,7 @@ import subprocess
 import zipfile
 from sbom import generate as generate_sbom
 
-REPOSITORY = "gnbk21/TorrServer-LT-Flow"
+REPOSITORY = "gnbk21/TorrServer-Flow"
 PLATFORMS = ("windows-amd64", "linux-amd64", "linux-arm64", "linux-armv7",
              "android-arm64", "android-armv7", "darwin-amd64", "darwin-arm64")
 GST = {"windows-amd64", "linux-amd64", "linux-arm64", "darwin-amd64", "darwin-arm64"}

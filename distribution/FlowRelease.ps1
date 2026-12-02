@@ -23,8 +23,8 @@ function Get-FlowRelease {
     $headers = @{ 'User-Agent' = 'TorrServer-Flow'; Accept = 'application/vnd.github+json' }
     # Invoke-RestMethod emits a JSON array as one pipeline object. Normalize
     # after assignment so selection receives each release on both PS 5.1/7.
-    $endpoint = 'https://api.github.com/repos/gnbk21/TorrServer-LT-Flow/releases/latest'
-    if ($Channel -eq 'preview') { $endpoint = 'https://api.github.com/repos/gnbk21/TorrServer-LT-Flow/releases?per_page=100' }
+    $endpoint = 'https://api.github.com/repos/gnbk21/TorrServer-Flow/releases/latest'
+    if ($Channel -eq 'preview') { $endpoint = 'https://api.github.com/repos/gnbk21/TorrServer-Flow/releases?per_page=100' }
     $releaseResponse = Invoke-RestMethod -Uri $endpoint -Headers $headers -TimeoutSec 30
     $releases = @($releaseResponse)
     $tagPattern = '^MatriX\.(?:145|148)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+$'
@@ -39,10 +39,10 @@ function Get-FlowRelease {
     if (-not $release) { throw "No published Flow $Channel release is available." }
     $asset = $release.assets | Where-Object { $_.name -eq 'release.json' } | Select-Object -First 1
     if (-not $asset) { throw 'This release has no verified update manifest. Download and install its package manually.' }
-    $manifestUrl = 'https://github.com/gnbk21/TorrServer-LT-Flow/releases/download/' + $release.tag_name + '/release.json'
+    $manifestUrl = 'https://github.com/gnbk21/TorrServer-Flow/releases/download/' + $release.tag_name + '/release.json'
     if ($asset.browser_download_url -ne $manifestUrl) { throw 'Unexpected manifest asset URL.' }
     $manifest = Invoke-RestMethod -Uri $asset.browser_download_url -Headers $headers -TimeoutSec 30
-    if ($manifest.schema_version -ne 1 -or $manifest.repository -ne 'gnbk21/TorrServer-LT-Flow' -or $manifest.channel -ne $Channel -or $manifest.Version -ne $release.tag_name -or $manifest.commit -notmatch '^[a-f0-9]{40}$') {
+    if ($manifest.schema_version -ne 1 -or $manifest.repository -ne 'gnbk21/TorrServer-Flow' -or $manifest.channel -ne $Channel -or $manifest.Version -ne $release.tag_name -or $manifest.commit -notmatch '^[a-f0-9]{40}$') {
         throw 'Invalid Flow release identity or channel.'
     }
     return $manifest
@@ -52,7 +52,7 @@ function Save-FlowBinary {
     param($Manifest, [string]$Destination, [switch]$RequireAttestation)
     $name = 'TorrServer-LT-windows-amd64.exe'
     $file = $Manifest.files.$name
-    $expectedUrl = 'https://github.com/gnbk21/TorrServer-LT-Flow/releases/download/' + $Manifest.Version + '/' + $name
+    $expectedUrl = 'https://github.com/gnbk21/TorrServer-Flow/releases/download/' + $Manifest.Version + '/' + $name
     if (-not $file -or $file.url -ne $expectedUrl -or $file.sha256 -notmatch '^[a-f0-9]{64}$' -or [long]$file.size -le 0 -or [long]$file.size -gt 256MB) {
         throw 'Invalid executable manifest entry.'
     }
@@ -77,7 +77,7 @@ function Save-FlowBinary {
             if ($proof.workflow -notin @('ts_release.yml','release-recovery.yml') -or $proof.source_commit -cne $source -or $proof.source_ref -cne $sourceRef) { throw 'Invalid release provenance policy.' }
             $workflow = [string]$proof.workflow
         }
-        & $gh.Source attestation verify $Destination --repo gnbk21/TorrServer-LT-Flow --source-digest $source --source-ref $sourceRef --signer-workflow ('gnbk21/TorrServer-LT-Flow/.github/workflows/' + $workflow) --deny-self-hosted-runners
+        & $gh.Source attestation verify $Destination --repo gnbk21/TorrServer-Flow --source-digest $source --source-ref $sourceRef --signer-workflow ('gnbk21/TorrServer-Flow/.github/workflows/' + $workflow) --deny-self-hosted-runners
         if ($LASTEXITCODE -ne 0) { throw 'GitHub build provenance verification failed.' }
     }
     $version = (& $Destination --version | Out-String).Trim()

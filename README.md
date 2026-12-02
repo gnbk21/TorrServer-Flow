@@ -1,8 +1,8 @@
 # TorrServer-Flow
 
-TorrServer-Flow is a fork of [TorrServer-LT](https://github.com/trinity-aml/TorrServer-LT) focused on streaming torrents from a Windows PC to an Android player over a local network. Its primary use case is direct playback in Just Player, including playback launched through Lampa. It keeps the libtorrent engine, existing media cache and HTTP API, and adds a modern embedded web interface.
+TorrServer-Flow is a GitHub fork of [TorrServer](https://github.com/YouROK/TorrServer) carrying forward the [TorrServer-LT](https://github.com/trinity-aml/TorrServer-LT) libtorrent engine, focused on streaming torrents from a Windows PC to an Android player over a local network. Its primary use case is direct playback in Just Player, including playback launched through Lampa. It keeps the libtorrent engine, existing media cache and HTTP API, and adds a modern embedded web interface.
 
-> **Flow 1.3.0:** Material 3 Expressive, clearer playback evidence, smarter search, selected torrent subtitles, shared Recent history and optional Prometheus monitoring. Built with Go 1.27.3 and OpenSSL 3.5.9. [Downloads](https://github.com/gnbk21/TorrServer-LT-Flow/releases/tag/MatriX.148.Flow-v1.3.0), [notes](RELEASE_1_3_0_NOTES.md), [verification](RELEASE_1_3_0_VERIFICATION.md). Legacy remains the default; streaming experiments remain opt-in.
+> **Flow 1.4.0:** Playback-wait diagnostics export, `libtorrent` v2.1.3 upgrade, weak-swarm controlled benchmarks, bounded GStreamer probing, and import/storage reliability fixes. [Downloads](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.148.Flow-v1.4.0), [notes](RELEASE_1_4_0_NOTES.md). Legacy remains the default; streaming experiments remain opt-in.
 
 Check the [security policy](SECURITY.md) and release notes for the update status of
 your installed build. The [documentation index](docs/README.md) links to
@@ -15,7 +15,7 @@ explicit selection; Prometheus and conversion are disabled by default. See the
 [acceptance ledger and field-testing limits](docs/development/FLOW_13.md) and
 [API and privacy details](FLOW.md#flow-13-additions).
 
-1. Open [Flow 1.3.0](https://github.com/gnbk21/TorrServer-LT-Flow/releases/tag/MatriX.148.Flow-v1.3.0), download **`TorrServer-Flow-windows-amd64-MatriX.148.Flow-v1.3.0.zip`**, and extract it. This contains the modern interface, tray and managed install/update scripts. The standard Windows executable is also available separately.
+1. Open [Flow 1.4.0](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.148.Flow-v1.4.0) (or [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest)), download **`TorrServer-Flow-windows-amd64-MatriX.148.Flow-v1.4.0.zip`**, and extract it. This contains the modern interface, tray and managed install/update scripts. The standard Windows executable is also available separately.
 2. In PowerShell, run the standard executable from the extracted folder, using a separate data directory for Flow:
 
    ```powershell

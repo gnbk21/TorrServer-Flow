@@ -1,7 +1,8 @@
 # TorrServer-Flow development state
 
-This checkout tracks `trinity-aml/TorrServer-LT` on the `upstream` remote and
-`gnbk21/TorrServer-LT-Flow` on `origin`. The `develop` branch contains Flow work.
+This fork tracks `YouROK/TorrServer` on `upstream`, `gnbk21/TorrServer-Flow` on
+`origin`, and preserves the archived legacy fork `gnbk21/TorrServer-LT-Flow` on
+`legacy-origin`. The `develop` branch contains Flow work.
 
 ## Current release
 
