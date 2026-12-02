@@ -4,7 +4,7 @@ $ErrorActionPreference = 'Stop'
 $fixtureCommit = 'a' * 40
 $fixtureLatestTag = 'MatriX.145.Flow-v0.1.0'
 function Release([string]$Tag, [bool]$Preview, [bool]$Draft = $false) {
-    [pscustomobject]@{tag_name=$Tag;prerelease=$Preview;draft=$Draft;assets=@([pscustomobject]@{name='release.json';browser_download_url="https://github.com/gnbk21/TorrServer-LT-Flow/releases/download/$Tag/release.json"})}
+    [pscustomobject]@{tag_name=$Tag;prerelease=$Preview;draft=$Draft;assets=@([pscustomobject]@{name='release.json';browser_download_url="https://github.com/gnbk21/TorrServer-Flow/releases/download/$Tag/release.json"})}
 }
 $fixtureReleases = @(
     (Release 'MatriX.145.Flow-dev-unknown' $false),
@@ -26,7 +26,7 @@ function Invoke-RestMethod {
     $tag = ($Uri -split '/')[-2]
     $channel = 'stable'
     if ($tag -match 'preview|alpha|beta|rc') { $channel = 'preview' }
-    [pscustomobject]@{schema_version=1;repository='gnbk21/TorrServer-LT-Flow';channel=$channel;Version=$tag;commit=$fixtureCommit}
+    [pscustomobject]@{schema_version=1;repository='gnbk21/TorrServer-Flow';channel=$channel;Version=$tag;commit=$fixtureCommit}
 }
 if ((Get-FlowRelease stable).Version -ne 'MatriX.145.Flow-v0.1.0') { throw 'Stable selection accepted a draft, preview or development tag.' }
 if ((Get-FlowRelease preview).Version -ne 'MatriX.145.Flow-preview.2') { throw 'Preview selection accepted a stable tag.' }

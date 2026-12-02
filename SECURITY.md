@@ -1,6 +1,6 @@
 # Security and supported versions
 
-Use this fork's [current stable release](https://github.com/gnbk21/TorrServer-LT-Flow/releases/latest)
+Use this fork's [current stable release](https://github.com/gnbk21/TorrServer-Flow/releases/latest)
 and check its build information. Flow 1.3.0 shipped with Go 1.27.3. The Go
 project fixed a standard-library HTTP server crash in Go 1.27.4.
 [Go advisory GO-2026-6859](https://pkg.go.dev/vuln/GO-2026-6859)

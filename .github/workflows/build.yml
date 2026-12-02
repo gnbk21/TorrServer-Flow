@@ -873,9 +873,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASELINE_SHA256: f234d9d6934543480b41f4f11810499dc66bd5d7d8a7540b28416eceba7371c2
         run: |
-          gh release download MatriX.148.Flow-v1.2.0 --repo "$GITHUB_REPOSITORY" --pattern TorrServer-LT-linux-amd64 --dir _baseline
+          # v1.2.0 was published and attested in the archived TorrServer-LT-Flow repo.
+          gh release download MatriX.148.Flow-v1.2.0 --repo gnbk21/TorrServer-LT-Flow --pattern TorrServer-LT-linux-amd64 --dir _baseline
           python3 -c 'import hashlib,os,pathlib; p=pathlib.Path("_baseline/TorrServer-LT-linux-amd64"); assert hashlib.file_digest(p.open("rb"),"sha256").hexdigest()==os.environ["BASELINE_SHA256"], "Stable baseline digest mismatch"'
-          gh attestation verify _baseline/TorrServer-LT-linux-amd64 --repo "$GITHUB_REPOSITORY" --source-digest aaf2bc583d196d376751dccf265242273eaad89d --source-ref refs/tags/MatriX.148.Flow-v1.2.0 --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/ts_release.yml" --deny-self-hosted-runners
+          gh attestation verify _baseline/TorrServer-LT-linux-amd64 --repo gnbk21/TorrServer-LT-Flow --source-digest aaf2bc583d196d376751dccf265242273eaad89d --source-ref refs/tags/MatriX.148.Flow-v1.2.0 --signer-workflow gnbk21/TorrServer-LT-Flow/.github/workflows/ts_release.yml --deny-self-hosted-runners
           chmod +x _baseline/TorrServer-LT-linux-amd64
           _baseline/TorrServer-LT-linux-amd64 --version
       - name: Rotated original-quality byte transport comparisons

@@ -2,7 +2,10 @@
 
 Diagnostics export, `libtorrent` v2.1.3 runtime update, weak-swarm controlled
 validation, bounded GStreamer probe concurrency, and import/storage reliability
-fixes.
+fixes. Published from [`gnbk21/TorrServer-Flow`](https://github.com/gnbk21/TorrServer-Flow)
+(forked from `YouROK/TorrServer`; standard assets retain the `libtorrent` engine
+and `TorrServer-LT-*` filenames for updater compatibility, and earlier Flow PR
+references `#20`–`#35` come from the archived `gnbk21/TorrServer-LT-Flow` repo).
 
 ## Highlights
 

@@ -1,6 +1,7 @@
 # Flow distribution and upgrades
 
-Flow is a fork of TorrServer-LT. Standard binaries keep libtorrent and the
+Flow is a GitHub fork of `YouROK/TorrServer` carrying forward the `TorrServer-LT`
+`libtorrent` engine. Standard binaries keep `libtorrent` and the
 existing HTTP API; `-gst` binaries additionally require GStreamer libraries.
 The included license and original Go, native and frontend notices accompany
 every platform package. Dependencies are pinned in `build/_common.sh`,
@@ -72,7 +73,7 @@ install and update. For Flow on Linux or macOS, use this fork's platform ZIP or
 build this checkout using [the native build guide](build/README.md).
 
 GitHub build attestations bind artifact digests to the build workflow. Verify
-with `gh attestation verify <downloaded-file> --repo gnbk21/TorrServer-LT-Flow`.
+with `gh attestation verify <downloaded-file> --repo gnbk21/TorrServer-Flow`.
 These attestations are separate from Windows Authenticode publisher signing.
 No publisher signing certificate is bundled or implied.
 

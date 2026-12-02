@@ -34,7 +34,7 @@ function Manifest([string]$Path) {
     $channel = 'stable'
     if ($version -cmatch '^MatriX\.(?:145|148)\.Flow-(v[0-9]+\.[0-9]+\.[0-9]+-(preview|alpha|beta|rc)\.[0-9]+|preview\.[0-9]+)\z') { $channel = 'preview' }
     elseif ($version -cnotmatch '^MatriX\.(?:145|148)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+\z') { throw 'Update transport fixtures require valid stable or prerelease identities; development artifacts are deliberately not releases.' }
-    [pscustomobject]@{schema_version=1;repository='gnbk21/TorrServer-LT-Flow';channel=$channel;Version=$version;commit=$identity;files=[pscustomobject]@{'TorrServer-LT-windows-amd64.exe'=[pscustomobject]@{url="https://github.com/gnbk21/TorrServer-LT-Flow/releases/download/$version/TorrServer-LT-windows-amd64.exe";sha256=(Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant();size=(Get-Item -LiteralPath $Path).Length}}}
+    [pscustomobject]@{schema_version=1;repository='gnbk21/TorrServer-Flow';channel=$channel;Version=$version;commit=$identity;files=[pscustomobject]@{'TorrServer-LT-windows-amd64.exe'=[pscustomobject]@{url="https://github.com/gnbk21/TorrServer-Flow/releases/download/$version/TorrServer-LT-windows-amd64.exe";sha256=(Get-FileHash -LiteralPath $Path).Hash.ToLowerInvariant();size=(Get-Item -LiteralPath $Path).Length}}}
 }
 $oldManifest = Manifest $baselinePath
 $newManifest = Manifest $candidatePath
@@ -50,12 +50,12 @@ $global:flowUpdateTeststartArguments=@()
 # the production scripts unchanged. This is not a live GitHub release test.
 function Invoke-RestMethod {
     [CmdletBinding()]param([string]$Uri,[hashtable]$Headers,[int]$TimeoutSec,[string]$Method,[string]$ContentType,$Body)
-    if ($Uri -in @('https://api.github.com/repos/gnbk21/TorrServer-LT-Flow/releases?per_page=100','https://api.github.com/repos/gnbk21/TorrServer-LT-Flow/releases/latest')) {
-        $fixtureRelease=[pscustomobject]@{draft=$false;prerelease=($global:flowUpdateTestfixtureManifest.channel -eq 'preview');tag_name=$global:flowUpdateTestfixtureManifest.Version;assets=@([pscustomobject]@{name='release.json';browser_download_url="https://github.com/gnbk21/TorrServer-LT-Flow/releases/download/$($global:flowUpdateTestfixtureManifest.Version)/release.json"})}
+    if ($Uri -in @('https://api.github.com/repos/gnbk21/TorrServer-Flow/releases?per_page=100','https://api.github.com/repos/gnbk21/TorrServer-Flow/releases/latest')) {
+        $fixtureRelease=[pscustomobject]@{draft=$false;prerelease=($global:flowUpdateTestfixtureManifest.channel -eq 'preview');tag_name=$global:flowUpdateTestfixtureManifest.Version;assets=@([pscustomobject]@{name='release.json';browser_download_url="https://github.com/gnbk21/TorrServer-Flow/releases/download/$($global:flowUpdateTestfixtureManifest.Version)/release.json"})}
         if ($Uri.EndsWith('/latest')) { return $fixtureRelease }; Write-Output -NoEnumerate @($fixtureRelease)
         return
     }
-    if ($Uri -eq "https://github.com/gnbk21/TorrServer-LT-Flow/releases/download/$($global:flowUpdateTestfixtureManifest.Version)/release.json") { return $global:flowUpdateTestfixtureManifest }
+    if ($Uri -eq "https://github.com/gnbk21/TorrServer-Flow/releases/download/$($global:flowUpdateTestfixtureManifest.Version)/release.json") { return $global:flowUpdateTestfixtureManifest }
     Microsoft.PowerShell.Utility\Invoke-RestMethod @PSBoundParameters
 }
 function Invoke-WebRequest {
