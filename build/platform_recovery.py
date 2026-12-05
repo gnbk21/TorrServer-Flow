@@ -71,7 +71,9 @@ if __name__ == '__main__':
     if any(path not in allowed and not path.endswith('.md') for path in changed):
         raise ValueError('Recovery checkout contains non-packaging changes from binary source')
     run=api(f'actions/runs/{args.run}')[0]; security=api(f'actions/runs/{args.security_run}')[0]
-    jobs=[job for page in api(f'actions/runs/{args.run}/jobs?filter=all&per_page=100') for job in page['jobs']]
+    # Use filter=latest: GitHub returns HTTP 502 paginating filter=all across many rerun attempts,
+    # while filter=latest returns the effective latest state for every job in the run.
+    jobs=[job for page in api(f'actions/runs/{args.run}/jobs?filter=latest&per_page=100') for job in page['jobs']]
     count,missing=validate(run,security,jobs,args.tag,args.source,args.allow_missing_macos)
     annotations={}
     latest={row["name"]:row for row in sorted(jobs,key=lambda row:row["id"])}
