@@ -134,7 +134,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FLOW_SCOPE: ${{ needs.classify.outputs.validation_scope }}
         run: |
-          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=all&per_page=100" > verified-jobs.json
+          # Use filter=latest: GitHub returns HTTP 502 paginating filter=all across many rerun attempts,
+          # while filter=latest returns the effective latest state for every job in the run.
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" > verified-jobs.json
           python3 build/release_gates.py verified-jobs.json --scope "$FLOW_SCOPE"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

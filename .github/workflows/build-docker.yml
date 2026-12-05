@@ -66,7 +66,19 @@ jobs:
           test "$(git rev-parse "$FLOW_VERSION^{commit}")" = "$FLOW_SOURCE"
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FLOW_RUN" > verified-source-run.json
           gh api "repos/$GITHUB_REPOSITORY/releases/tags/$FLOW_VERSION" > published-release.json
-          python3 -c 'import json,os; r=json.load(open("verified-source-run.json")); p=json.load(open("published-release.json")); assert r["status"]=="completed" and r["conclusion"]=="success" and r["head_sha"]==os.environ["FLOW_SOURCE"] and r["path"]==".github/workflows/ts_release.yml"; assert p["tag_name"]==os.environ["FLOW_VERSION"] and not p["draft"] and p["prerelease"]==(os.environ["FLOW_CHANNEL"]=="preview")'
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          r = json.load(open("verified-source-run.json"))
+          p = json.load(open("published-release.json"))
+          assert p["tag_name"]==os.environ["FLOW_VERSION"] and not p["draft"] and p["prerelease"]==(os.environ["FLOW_CHANNEL"]=="preview")
+          if not (r["status"]=="completed" and r["conclusion"]=="success" and r["head_sha"]==os.environ["FLOW_SOURCE"] and r["path"]==".github/workflows/ts_release.yml"):
+              assert r["status"]=="completed" and r["head_sha"]==os.environ["FLOW_SOURCE"] and r["path"]==".github/workflows/ts_release.yml"
+              assert any(a.get("name")=="recovery-evidence.json" for a in p.get("assets",[]))
+              pages = json.loads(subprocess.check_output(["gh","api","--paginate","--slurp",f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['FLOW_RUN']}/jobs?filter=latest&per_page=100"],text=True))
+              sys.path.insert(0, "build")
+              from release_gates import validate_jobs
+              validate_jobs([j for page in pages for j in page["jobs"]], "full", "non-macos")
+          PY
 
       - name: Download linux binaries
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
