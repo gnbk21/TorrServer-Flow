@@ -1,10 +1,29 @@
 package main
 
 import (
+	"runtime/debug"
+	"strings"
 	"testing"
 
 	"github.com/alexflint/go-arg"
 )
+
+func TestMPTCPDisabledByDefault(t *testing.T) {
+	info, ok := debug.ReadBuildInfo()
+	if !ok {
+		t.Fatal("debug.ReadBuildInfo unavailable")
+	}
+	var godebug string
+	for _, s := range info.Settings {
+		if s.Key == "DefaultGODEBUG" {
+			godebug = s.Value
+			break
+		}
+	}
+	if !strings.Contains(godebug, "multipathtcp=0") {
+		t.Fatalf("DefaultGODEBUG = %q, want multipathtcp=0", godebug)
+	}
+}
 
 func TestIPsSeparateFlag(t *testing.T) {
 	var params args

@@ -76,9 +76,6 @@ jobs:
           yarn lint
           yarn test
           yarn build
-      - name: Bound hosted-runner package downloads
-        if: env.FLOW_WEB_BUILD == '1'
-        run: bash build/ci-apt.sh
       - name: Cache pinned Playwright browser
         if: env.FLOW_WEB_BUILD == '1'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

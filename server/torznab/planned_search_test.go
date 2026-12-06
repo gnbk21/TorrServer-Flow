@@ -72,7 +72,7 @@ func TestColdSearchDoesNotAwaitCapabilitiesAndCancellationStopsFallback(t *testi
 	}
 	settings.StoreBTsets(config)
 	defer settings.StoreBTsets(old)
-	_, outcomes := SearchDetailedQuery(ctx, Query{Text: "Fixture", Type: "movie"}, -1, "", 0, 10)
+	_, outcomes := SearchDetailedQuery(ctx, Query{Text: "Fixture", Type: "movie"}, -1, nil, 0, 10)
 	if len(outcomes) != 4 || generic.Load() != 4 || prematureDiscovery.Load() {
 		t.Fatal(outcomes, generic.Load(), prematureDiscovery.Load())
 	}

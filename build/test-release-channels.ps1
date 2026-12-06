@@ -53,3 +53,39 @@ if ((Get-FlowRelease preview).Version -ne 'MatriX.148.Flow-v1.2.0-rc.1') { throw
 if ((Compare-FlowVersions 'MatriX.148.Flow-v1.2.0' 'MatriX.145.Flow-v1.1.9') -le 0) { throw 'Cross-prefix upgrade failed.' }
 if ((Compare-FlowVersions 'MatriX.148.Flow-v1.2.0' 'MatriX.145.Flow-v1.10.0') -ge 0) { throw 'Prefix overrode Flow semantic version ordering.' }
 Write-Output 'Legacy/current prefix compatibility passed.'
+
+# Rate-limit fallback and bearer header scoping checks
+$seenApiAuth = $null
+$seenAssetAuth = $null
+$directChannel = 'stable'
+function Invoke-RestMethod {
+    param([string]$Uri, $Headers, $TimeoutSec)
+    if ($Uri -like 'https://api.github.com/*') {
+        $script:seenApiAuth = $Headers['Authorization']
+        throw 'The remote server returned an error: (403) Forbidden.'
+    }
+    $script:seenAssetAuth = $Headers['Authorization']
+    if ($Uri -ne 'https://github.com/gnbk21/TorrServer-Flow/releases/latest/download/release.json') {
+        throw "Unexpected fallback URL: $Uri"
+    }
+    [pscustomobject]@{schema_version=1;repository='gnbk21/TorrServer-Flow';channel=$script:directChannel;Version='MatriX.148.Flow-v1.4.0';commit=$fixtureCommit}
+}
+$prevFlowTok = $env:FLOW_GITHUB_TOKEN
+$prevGhTok = $env:GITHUB_TOKEN
+try {
+    $env:FLOW_GITHUB_TOKEN = 'test-token-value'
+    $env:GITHUB_TOKEN = $null
+    $fallback = Get-FlowRelease stable
+    if ($fallback.Version -ne 'MatriX.148.Flow-v1.4.0') { throw 'Direct stable fallback failed.' }
+    if ($seenApiAuth -ne 'Bearer test-token-value') { throw 'Bearer token was not attached to api.github.com call.' }
+    if ($null -ne $seenAssetAuth) { throw 'Authorization header leaked to release asset CDN URL.' }
+
+    $directChannel = 'preview'
+    $rejectedTamper = $false
+    try { [void](Get-FlowRelease stable) } catch { $rejectedTamper = $_.Exception.Message -eq 'Invalid Flow release identity or channel.' }
+    if (-not $rejectedTamper) { throw 'Tampered/preview manifest from fallback URL was not rejected.' }
+} finally {
+    $env:FLOW_GITHUB_TOKEN = $prevFlowTok
+    $env:GITHUB_TOKEN = $prevGhTok
+}
+Write-Output 'Rate-limit fallback and bearer header isolation passed.'

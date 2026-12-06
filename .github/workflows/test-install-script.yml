@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - master
+      - develop
     paths:
       - "installTorrServerLinux.sh"
       - ".github/workflows/test-install-script.yml"
@@ -11,6 +12,7 @@ on:
   pull_request:
     branches:
       - master
+      - develop
     paths:
       - "installTorrServerLinux.sh"
       - ".github/workflows/test-install-script.yml"

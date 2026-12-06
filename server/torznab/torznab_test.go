@@ -83,7 +83,7 @@ func TestDetailedSearchBoundsParallelRequestsAndKeepsSourceOutcomes(t *testing.T
 	var rows int
 	var states []string
 	go func() {
-		result, statuses := SearchDetailed(ctx, "generated", -1, "", 0, 100)
+		result, statuses := SearchDetailed(ctx, "generated", -1, nil, 0, 100)
 		rows = len(result)
 		for _, status := range statuses {
 			states = append(states, status.State)
@@ -233,5 +233,79 @@ func TestSearchOneTakesTrackerFromIndexerTags(t *testing.T) {
 		if got[i].Tracker != w {
 			t.Errorf("result %d tracker = %q, want %q", i, got[i].Tracker, w)
 		}
+	}
+}
+
+func TestSearchCategoriesResolution(t *testing.T) {
+	manual := "1000,8000"
+	empty := ""
+	tests := []struct {
+		name     string
+		config   settings.TorznabConfig
+		override *string
+		want     string
+	}{
+		{name: "unset config searches movies and tv", want: "5000,2000"},
+		{
+			name:   "explicit default searches movies and tv",
+			config: settings.TorznabConfig{CatType: settings.CategoryDefault},
+			want:   "5000,2000",
+		},
+		{
+			name:   "all sends no categories",
+			config: settings.TorznabConfig{CatType: settings.CategoryAll, Categories: "1000"},
+			want:   "",
+		},
+		{
+			name:   "manual sends the configured list",
+			config: settings.TorznabConfig{CatType: settings.CategoryManual, Categories: " 1000,8000 "},
+			want:   "1000,8000",
+		},
+		{
+			name:   "manual without a list sends nothing",
+			config: settings.TorznabConfig{CatType: settings.CategoryManual},
+			want:   "",
+		},
+		{
+			name:     "request override wins over the config",
+			config:   settings.TorznabConfig{CatType: settings.CategoryManual, Categories: "1000"},
+			override: &manual,
+			want:     "1000,8000",
+		},
+		{
+			name:     "empty override searches all categories",
+			config:   settings.TorznabConfig{CatType: settings.CategoryDefault},
+			override: &empty,
+			want:     "",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := searchCategories(tc.config, tc.override); got != tc.want {
+				t.Errorf("searchCategories() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSearchOneSendsTheResolvedCategories(t *testing.T) {
+	previous := settings.BTsets()
+	settings.StoreBTsets(&settings.BTSets{Flow: settings.DefaultFlowSettings()})
+	t.Cleanup(func() { settings.StoreBTsets(previous) })
+
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = r.URL.Query()["cat"]
+		_, _ = w.Write([]byte(`<rss><channel></channel></rss>`))
+	}))
+	defer srv.Close()
+
+	searchOne(context.Background(), srv.URL, "key", "q", "label", "5000,2000", 0, 0)
+	if len(got) != 1 || got[0] != "5000,2000" {
+		t.Errorf("cat sent = %v, want [5000,2000]", got)
+	}
+	searchOne(context.Background(), srv.URL, "key", "q", "label", "", 0, 0)
+	if len(got) != 0 {
+		t.Errorf("cat sent = %v, want none", got)
 	}
 }

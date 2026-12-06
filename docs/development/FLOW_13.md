@@ -250,7 +250,9 @@ and long-duration field acceptance. Missing acceptance is never called passed.
   Boost, CMake and final-link deployment flags now preserve that minimum.
   Native receipt identity includes those compiler/recipe changes, and the Mac
   gate checks both produced binaries' minimum OS versions before upload.
-  Native ARM unit tests and execution probes remain mandatory. The alternative
+  Native ARM unit tests and execution probes remain mandatory. Subsequent CI
+  runs use `macos-15` (matching `MACOSX_DEPLOYMENT_TARGET=15.0`) to avoid hosted
+  `macos-26` runner capacity starvation while preserving identical ARM output. The alternative
   image is [generally available](https://github.blog/changelog/2026-02-26-macos-26-is-now-generally-available-for-github-hosted-runners/);
   this is not permission to omit the ARM platform or reuse an older binary.
   The first alternate Intel attempt rejected Boost 1.85's unsupported

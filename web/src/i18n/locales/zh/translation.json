@@ -1232,7 +1232,12 @@
     "indexer": {
       "Host": "服务器 URL",
       "Key": "API 密钥",
-      "Name": "名称"
+      "Name": "名称",
+      "CatType": "分类模式",
+      "CatDefault": "默认（剧集 + 电影）",
+      "CatManual": "手动",
+      "CatAll": "全部分类",
+      "Categories": "分类"
     },
     "fields": {
       "Flow": {

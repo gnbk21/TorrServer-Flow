@@ -1232,7 +1232,12 @@
     "indexer": {
       "Host": "URL сервера",
       "Key": "Ключ API",
-      "Name": "Назва"
+      "Name": "Назва",
+      "CatType": "Режим категорій",
+      "CatDefault": "За замовчуванням (ТБ + Фільми)",
+      "CatManual": "Вручну",
+      "CatAll": "Усі категорії",
+      "Categories": "Категорії"
     },
     "fields": {
       "Flow": {

@@ -17,8 +17,8 @@ LIBTORRENT_REV=${LIBTORRENT_REV:-87b77c039e98200e0e7625ddc5bdc55b44c7f2c1}
 # Static OpenSSL per target: required by webtorrent=on (DTLS + wss:// trackers)
 # and gives libtorrent https tracker/web-seed support (crypto=openssl).
 # 3.5 is the LTS branch (EOL 2030-04).
-OPENSSL_VERSION=${OPENSSL_VERSION:-3.5.9}
-OPENSSL_SHA256=${OPENSSL_SHA256:-603f5602e2eef00d77fbd429d34dcd5822bb301757a1bc9cdb24c670f1eb859a}
+OPENSSL_VERSION=${OPENSSL_VERSION:-3.5.10}
+OPENSSL_SHA256=${OPENSSL_SHA256:-809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03}
 # First number must stay >= 132: the Android client gates its settings UI on the
 # leading digit run (>131 shows PreloadCache, hides the legacy PreloadBuffer).
 TS_VERSION=${TS_VERSION:-MatriX.148.Flow-dev}

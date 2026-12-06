@@ -14,7 +14,7 @@ binary plus the GStreamer HLS transcoding feature (pure Go; GStreamer is
 Native Windows development is supported through the MSYS2 UCRT64 setup below.
 
 Use the Go version in `server/go.mod` for development builds. Released binaries
-retain the version in their `BUILDINFO.json`. OpenSSL 3.5.9 is pinned
+retain the version in their `BUILDINFO.json`. OpenSSL 3.5.10 is pinned
 together with its archive SHA-256. A custom `OPENSSL_VERSION` must also supply
 its independently reviewed `OPENSSL_SHA256`; extraction refuses a mismatch.
 
@@ -46,7 +46,7 @@ refetch fallback; use the supplied static builds for full Flow behavior.
 
 ```
 build/
-  _common.sh         paths + pinned versions (Boost 1.85.0, libtorrent v2.1.3, OpenSSL 3.5.9)
+  _common.sh         paths + pinned versions (Boost 1.85.0, libtorrent v2.1.3, OpenSSL 3.5.10)
   _fetch_sources.sh  download Boost + OpenSSL + clone libtorrent into _src/  (idempotent)
   _deps.sh           shared engine: openssl + webrtc deps + b2 install libtorrent → go_build
   _osxcross.sh       locate OSXCross wrappers/SDK (darwin targets)

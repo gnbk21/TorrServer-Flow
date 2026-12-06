@@ -1187,7 +1187,12 @@
     "indexer": {
       "Host": "Host URL",
       "Key": "API key",
-      "Name": "Name"
+      "Name": "Name",
+      "CatType": "Categories mode",
+      "CatDefault": "Default (TV + Movies)",
+      "CatManual": "Manual",
+      "CatAll": "All categories",
+      "Categories": "Categories"
     },
     "addIndexer": "Add Torznab indexer",
     "profiles": {

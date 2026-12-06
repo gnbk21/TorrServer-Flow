@@ -1226,7 +1226,12 @@
     "indexer": {
       "Host": "URL server",
       "Key": "Cheie API",
-      "Name": "Nume"
+      "Name": "Nume",
+      "CatType": "Mod categorii",
+      "CatDefault": "Implicit (TV + Filme)",
+      "CatManual": "Manual",
+      "CatAll": "Toate categoriile",
+      "Categories": "Categorii"
     },
     "fields": {
       "Flow": {

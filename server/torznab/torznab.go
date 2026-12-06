@@ -114,16 +114,16 @@ func normalizeHost(host string) (*url.URL, error) {
 	return u, nil
 }
 
-func Search(ctx context.Context, query string, index int, cat string, offset, limit int) []*models.TorrentDetails {
+func Search(ctx context.Context, query string, index int, cat *string, offset, limit int) []*models.TorrentDetails {
 	rows, _ := SearchDetailed(ctx, query, index, cat, offset, limit)
 	return rows
 }
 
-func SearchDetailed(ctx context.Context, query string, index int, cat string, offset, limit int) ([]*models.TorrentDetails, []searchstatus.Status) {
+func SearchDetailed(ctx context.Context, query string, index int, cat *string, offset, limit int) ([]*models.TorrentDetails, []searchstatus.Status) {
 	return SearchDetailedQuery(ctx, Query{Text: query}, index, cat, offset, limit)
 }
 
-func SearchDetailedQuery(ctx context.Context, query Query, index int, cat string, offset, limit int) ([]*models.TorrentDetails, []searchstatus.Status) {
+func SearchDetailedQuery(ctx context.Context, query Query, index int, cat *string, offset, limit int) ([]*models.TorrentDetails, []searchstatus.Status) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -167,7 +167,7 @@ func SearchDetailedQuery(ctx context.Context, query Query, index int, cat string
 				var err error
 
 				var mode string
-				rows[slot], mode, err = searchPlanned(ctx, c.Host, c.Key, query, indexerLabel(c), cat, searchOffset, limit)
+				rows[slot], mode, err = searchPlanned(ctx, c.Host, c.Key, query, indexerLabel(c), searchCategories(c, cat), searchOffset, limit)
 				statuses[slot] = searchstatus.Outcome("torznab", i, len(rows[slot]), started, err)
 				if errors.Is(err, errUnsupported) {
 					statuses[slot].State = "unsupported_query"
@@ -206,6 +206,15 @@ func itemTracker(item TorznabItem, label string) string {
 		return name
 	}
 	return label
+}
+
+// searchCategories resolves the categories one search sends to one indexer:
+// the caller's override when provided, otherwise the indexer's own setting.
+func searchCategories(config settings.TorznabConfig, override *string) string {
+	if override != nil {
+		return strings.TrimSpace(*override)
+	}
+	return config.SearchCategories()
 }
 
 // indexerLabel picks a short, human-readable source name for a configured indexer — the

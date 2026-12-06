@@ -2153,7 +2153,7 @@ func (c *Cache) evictPass() (evictedAny bool) {
 		if !evictable(p) || pieceInRanges(p.Id, protect) {
 			continue
 		}
-		sz := p.SizeBytes()
+		sz := p.CacheBytes()
 		if evict(p) {
 			needFree -= sz
 		}
@@ -2504,7 +2504,7 @@ func (c *Cache) Filled() int64 {
 		if c.retainsLocked(p.Id) {
 			continue
 		}
-		sum += p.SizeBytes()
+		sum += p.CacheBytes()
 	}
 	return sum
 }

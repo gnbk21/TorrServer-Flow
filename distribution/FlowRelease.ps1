@@ -20,17 +20,66 @@ function Move-FlowExecutable {
 
 function Get-FlowRelease {
     param([ValidateSet('stable', 'preview')][string]$Channel)
-    $headers = @{ 'User-Agent' = 'TorrServer-Flow'; Accept = 'application/vnd.github+json' }
+    $assetHeaders = @{ 'User-Agent' = 'TorrServer-Flow'; Accept = 'application/vnd.github+json' }
+    $apiHeaders = @{ 'User-Agent' = 'TorrServer-Flow'; Accept = 'application/vnd.github+json' }
+    foreach ($tokenName in @('FLOW_GITHUB_TOKEN', 'GITHUB_TOKEN', 'GH_TOKEN')) {
+        $token = [Environment]::GetEnvironmentVariable($tokenName)
+        if (-not [string]::IsNullOrWhiteSpace($token)) {
+            $apiHeaders['Authorization'] = 'Bearer ' + $token.Trim()
+            break
+        }
+    }
     # Invoke-RestMethod emits a JSON array as one pipeline object. Normalize
     # after assignment so selection receives each release on both PS 5.1/7.
     $endpoint = 'https://api.github.com/repos/gnbk21/TorrServer-Flow/releases/latest'
     if ($Channel -eq 'preview') { $endpoint = 'https://api.github.com/repos/gnbk21/TorrServer-Flow/releases?per_page=100' }
-    $releaseResponse = Invoke-RestMethod -Uri $endpoint -Headers $headers -TimeoutSec 30
-    $releases = @($releaseResponse)
     $tagPattern = '^MatriX\.(?:145|148)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+$'
     if ($Channel -eq 'preview') {
         $tagPattern = '^MatriX\.(?:145|148)\.Flow-(v[0-9]+\.[0-9]+\.[0-9]+-(preview|alpha|beta|rc)\.[0-9]+|preview\.[0-9]+)$'
     }
+    $releaseResponse = $null
+    $apiError = $null
+    try {
+        $releaseResponse = Invoke-RestMethod -Uri $endpoint -Headers $apiHeaders -TimeoutSec 30
+    } catch {
+        $apiError = $_
+    }
+    if (-not $releaseResponse) {
+        if ($Channel -eq 'stable') {
+            $directManifest = $null
+            $directFetched = $false
+            try {
+                $directUrl = 'https://github.com/gnbk21/TorrServer-Flow/releases/latest/download/release.json'
+                $directManifest = Invoke-RestMethod -Uri $directUrl -Headers $assetHeaders -TimeoutSec 30
+                $directFetched = $true
+            } catch {
+                if (-not $apiError) { $apiError = $_ }
+            }
+            if ($directFetched) {
+                if (-not $directManifest -or $directManifest.schema_version -ne 1 -or $directManifest.repository -ne 'gnbk21/TorrServer-Flow' -or $directManifest.channel -ne 'stable' -or $directManifest.Version -cnotmatch $tagPattern -or $directManifest.commit -notmatch '^[a-f0-9]{40}$') {
+                    throw 'Invalid Flow release identity or channel.'
+                }
+                return $directManifest
+            }
+        }
+        $ghCmd = Get-Command gh -ErrorAction SilentlyContinue
+        if ($ghCmd) {
+            try {
+                $ghPath = 'repos/gnbk21/TorrServer-Flow/releases/latest'
+                if ($Channel -eq 'preview') { $ghPath = 'repos/gnbk21/TorrServer-Flow/releases?per_page=100' }
+                $raw = (& $ghCmd.Source api $ghPath 2>$null | Out-String)
+                if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace($raw)) {
+                    $releaseResponse = $raw | ConvertFrom-Json
+                }
+            } catch {
+            }
+        }
+        if (-not $releaseResponse) {
+            if ($apiError) { throw $apiError }
+            throw "No published Flow $Channel release is available."
+        }
+    }
+    $releases = @($releaseResponse)
     $eligible = @($releases | Where-Object { -not $_.draft -and ([bool]$_.prerelease -eq ($Channel -eq 'preview')) -and $_.tag_name -cmatch $tagPattern })
     $release = $null
     foreach ($candidate in $eligible) {
@@ -41,7 +90,7 @@ function Get-FlowRelease {
     if (-not $asset) { throw 'This release has no verified update manifest. Download and install its package manually.' }
     $manifestUrl = 'https://github.com/gnbk21/TorrServer-Flow/releases/download/' + $release.tag_name + '/release.json'
     if ($asset.browser_download_url -ne $manifestUrl) { throw 'Unexpected manifest asset URL.' }
-    $manifest = Invoke-RestMethod -Uri $asset.browser_download_url -Headers $headers -TimeoutSec 30
+    $manifest = Invoke-RestMethod -Uri $asset.browser_download_url -Headers $assetHeaders -TimeoutSec 30
     if ($manifest.schema_version -ne 1 -or $manifest.repository -ne 'gnbk21/TorrServer-Flow' -or $manifest.channel -ne $Channel -or $manifest.Version -ne $release.tag_name -or $manifest.commit -notmatch '^[a-f0-9]{40}$') {
         throw 'Invalid Flow release identity or channel.'
     }
