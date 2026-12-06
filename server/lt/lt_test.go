@@ -491,6 +491,15 @@ func TestSetPieceDeadline_AndClear(t *testing.T) {
 	if err := tor.ResetPieceDeadline(0); err != nil {
 		t.Fatalf("ResetPieceDeadline: %v", err)
 	}
+	if err := tor.SetPieceDeadlines([]int{0}, []int{250}, false); err != nil {
+		t.Fatalf("SetPieceDeadlines: %v", err)
+	}
+	if err := tor.ResetPieceDeadlines([]int{0}); err != nil {
+		t.Fatalf("ResetPieceDeadlines: %v", err)
+	}
+	if err := tor.SetPieceDeadlines([]int{0}, []int{100, 200}, false); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("SetPieceDeadlines mismatch: got %v, want ErrInvalid", err)
+	}
 	if err := tor.ClearPieceDeadlines(); err != nil {
 		t.Fatalf("ClearPieceDeadlines: %v", err)
 	}
@@ -619,6 +628,13 @@ func TestCacheRefetchLeavesSeedingState(t *testing.T) {
 		}
 		wait(func(st *Status) bool { return !st.IsFinished && st.State == "downloading" })
 	}
+	if err := tor.WeDontHaveBatch([]int{0}, []int{8}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("WeDontHaveBatch bad prio: got %v, want ErrInvalid", err)
+	}
+	if err := tor.WeDontHaveBatch([]int{0}, []int{7}); err != nil {
+		t.Fatalf("WeDontHaveBatch: %v", err)
+	}
+	wait(func(st *Status) bool { return !st.IsFinished && st.State == "downloading" && !tor.HasPiece(0) })
 }
 
 // ---------- alerts ----------

@@ -125,6 +125,66 @@ func (f *FlowSettings) Normalize() {
 	}
 }
 
+// FlowPresetNames enumerates supported one-click scheduling presets that group
+// swarm tuning and experimental scheduler toggles cleanly.
+var FlowPresetNames = []string{"conservative", "adaptive", "high-bitrate-4k"}
+
+// ApplyFlowPreset updates a FlowSettings instance to a named scheduling preset
+// without breaking backward-compatible raw field storage or JSON migration.
+func ApplyFlowPreset(f *FlowSettings, preset string) bool {
+	if f == nil {
+		return false
+	}
+	switch strings.ToLower(strings.TrimSpace(preset)) {
+	case "conservative":
+		f.Enabled = true
+		f.SwarmProfile = "conservative"
+		f.ScarcePieceHints = false
+		f.RateAwareDeadlines = false
+		f.CapacityAwareRequests = false
+		f.FrontierRecovery = false
+		f.AdaptivePeerRequests = false
+		f.AdaptiveUrgentHorizon = false
+		f.ContainerBurstHints = false
+		f.StartupBufferSeconds = 8
+		f.TargetBufferSeconds = 45
+		f.MaxBufferSeconds = 180
+		return true
+	case "adaptive":
+		f.Enabled = true
+		f.SwarmProfile = "adaptive"
+		f.CapacityAwareRequests = true
+		f.FrontierRecovery = true
+		f.AdaptivePeerRequests = true
+		f.ContainerBurstHints = true
+		f.ScarcePieceHints = false
+		f.RateAwareDeadlines = false
+		f.AdaptiveUrgentHorizon = false
+		f.StartupBufferSeconds = 6
+		f.TargetBufferSeconds = 45
+		f.MaxBufferSeconds = 180
+		return true
+	case "high-bitrate-4k":
+		f.Enabled = true
+		f.SwarmProfile = "adaptive"
+		f.CapacityAwareRequests = true
+		f.FrontierRecovery = true
+		f.AdaptivePeerRequests = true
+		f.AdaptiveUrgentHorizon = true
+		f.ContainerBurstHints = true
+		f.RateAwareDeadlines = true
+		f.ScarcePieceHints = false
+		f.BootstrapHeadMB = 32
+		f.StartupBufferMinMB = 64
+		f.StartupBufferMaxMB = 256
+		f.TargetBufferSeconds = 60
+		f.MaxBufferSeconds = 240
+		return true
+	default:
+		return false
+	}
+}
+
 func CurrentFlow() *FlowSettings {
 	if s := BTsets(); s != nil && s.Flow != nil {
 		return s.Flow

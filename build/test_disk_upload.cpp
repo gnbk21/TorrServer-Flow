@@ -254,5 +254,22 @@ int main() {
     }
     // The queued completion frees its read buffer after replacement destruction.
     run(late_read);
+    // Exercise 16 KiB pooled completion_allocator recycling across >kMaxPooledBlocks allocations.
+    {
+        std::vector<char*> pooled;
+        pooled.reserve(300);
+        for (int i = 0; i < 300; ++i) {
+            auto* ptr = g_completion_allocator.allocate(completion_allocator::kStandardBlockSize);
+            if (!ptr) throw std::runtime_error("pooled 16 KiB block allocation failed");
+            std::memset(ptr, 0x2b, completion_allocator::kStandardBlockSize);
+            pooled.push_back(ptr);
+        }
+        for (auto* ptr : pooled) g_completion_allocator.free_disk_buffer(ptr);
+        for (int i = 0; i < 64; ++i) {
+            auto* ptr = g_completion_allocator.allocate(completion_allocator::kStandardBlockSize);
+            if (!ptr) throw std::runtime_error("reused 16 KiB block allocation failed");
+            g_completion_allocator.free_disk_buffer(ptr);
+        }
+    }
     std::cout << "Short I/O, owned buffers, write/hash/clear/delete/remove/abort ordering passed\n";
 }

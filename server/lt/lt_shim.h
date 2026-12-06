@@ -208,12 +208,14 @@ int lt_torrent_set_all_pieces_priority(lt_torrent t, int prio);
  * num_pieces). Drives streaming declaratively so no stale priority>0 survives. */
 int lt_torrent_prioritize_pieces(lt_torrent t, const int* prios, int count);
 int lt_torrent_set_piece_deadline(lt_torrent t, int piece_idx, int deadline_ms, int alert_when_ready);
+int lt_torrent_set_piece_deadlines_batch(lt_torrent t, const int32_t* pieces, const int32_t* deadlines_ms, int count, int alert_when_ready);
 /* Remove a single piece from the time-critical (deadline) list. Setting its
  * priority to 0 does NOT do this — a deadlined piece stays time-critical and is
  * re-requested with top urgency regardless of priority. The streaming reader
  * calls this when a piece scrolls out of its window so libtorrent stops pulling
  * the abandoned region after a seek. */
 int lt_torrent_reset_piece_deadline(lt_torrent t, int piece_idx);
+int lt_torrent_reset_piece_deadlines_batch(lt_torrent t, const int32_t* pieces, int count);
 int lt_torrent_clear_piece_deadlines(lt_torrent t);
 /* Immediate blocked reader pieces, at most eight. Expires after three seconds. */
 int lt_torrent_stream_frontiers(lt_torrent t, const char* pieces_json);
@@ -230,6 +232,7 @@ int lt_torrent_set_file_priority(lt_torrent t, int file_idx, int prio);
  * public torrent_handle equivalent — this pokes the internal picker on the
  * session network thread). Also clears any deadline on the piece. */
 int lt_torrent_we_dont_have(lt_torrent t, int piece_idx, int prio);
+int lt_torrent_we_dont_have_batch(lt_torrent t, const int32_t* pieces, const uint8_t* restore_prios, int count);
 int lt_torrent_prune_partial(lt_torrent t, int piece_idx);
 int lt_torrent_evict_complete(lt_torrent t, int piece_idx);
 

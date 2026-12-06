@@ -166,3 +166,31 @@ func TestMetadataRecoveryDefaultsAndHotApplication(t *testing.T) {
 		t.Fatal("portable backup silently enables hash disclosure on another host")
 	}
 }
+
+func TestApplyFlowPreset(t *testing.T) {
+	f := DefaultFlowSettings()
+	if ApplyFlowPreset(f, "unknown") {
+		t.Fatal("unknown preset should return false")
+	}
+	if !ApplyFlowPreset(f, "adaptive") {
+		t.Fatal("adaptive preset should apply")
+	}
+	f.Normalize()
+	if f.SwarmProfile != "adaptive" || !f.CapacityAwareRequests || !f.FrontierRecovery || !f.AdaptivePeerRequests || !f.ContainerBurstHints {
+		t.Fatalf("adaptive preset flags unexpected: %+v", f)
+	}
+	if !ApplyFlowPreset(f, "high-bitrate-4k") {
+		t.Fatal("high-bitrate-4k preset should apply")
+	}
+	f.Normalize()
+	if f.SwarmProfile != "adaptive" || !f.AdaptiveUrgentHorizon || !f.RateAwareDeadlines || f.BootstrapHeadMB != 32 || f.StartupBufferMaxMB != 256 || f.MaxBufferSeconds != 240 {
+		t.Fatalf("high-bitrate-4k preset unexpected: %+v", f)
+	}
+	if !ApplyFlowPreset(f, "conservative") {
+		t.Fatal("conservative preset should apply")
+	}
+	f.Normalize()
+	if f.SwarmProfile != "conservative" || f.CapacityAwareRequests || f.FrontierRecovery || f.AdaptivePeerRequests || f.AdaptiveUrgentHorizon || f.RateAwareDeadlines || f.ContainerBurstHints {
+		t.Fatalf("conservative preset did not reset experiments: %+v", f)
+	}
+}
