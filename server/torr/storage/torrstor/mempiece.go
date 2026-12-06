@@ -43,6 +43,27 @@ func (m *MemPiece) ReadAt(b []byte, off int64) (int, error) {
 	return n, nil
 }
 
+// allocatedLocked returns the heap capacity held by the backing slice.
+// Caller must hold m.piece.mu.
+func (m *MemPiece) allocatedLocked() int64 {
+	if m == nil {
+		return 0
+	}
+	return int64(cap(m.buf))
+}
+
+// AllocatedBytes returns the heap capacity held by the backing slice.
+// WriteAt allocates the full PieceLength on the first block write, so RAM
+// occupancy exceeds p.size until all blocks arrive.
+func (m *MemPiece) AllocatedBytes() int64 {
+	if m == nil || m.piece == nil {
+		return 0
+	}
+	m.piece.mu.RLock()
+	defer m.piece.mu.RUnlock()
+	return m.allocatedLocked()
+}
+
 // Release drops the backing buffer (the next write re-allocates).
 func (m *MemPiece) Release() {
 	m.buf = nil

@@ -2,7 +2,8 @@ import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getSettingsMetadata } from "../api/settingsMetadata";
 import { useEffect, useState, useCallback, lazy, Suspense } from "react";
-import type { BTSettings } from "../types/settings";
+import { settingsMetadataSchema } from "../api/settingsMetadata";
+import type { BTSettings, TorznabConfig } from "../types/settings";
 import { useForm, type RegisterOptions } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -1024,7 +1025,13 @@ function IndexerRows({
   onChange: (value: string) => void;
 }) {
   const { t } = useTranslation();
-  const rows: { Host: string; Key: string; Name: string }[] = JSON.parse(value);
+  const rows: TorznabConfig[] = JSON.parse(value);
+  const updateRow = (index: number, patch: Partial<TorznabConfig>) =>
+    onChange(
+      JSON.stringify(
+        rows.map((r, i) => (i === index ? { ...r, ...patch } : r)),
+      ),
+    );
   return (
     <div className="space-y-3">
       {rows.map((row, index) => (
@@ -1035,18 +1042,40 @@ function IndexerRows({
               <input
                 type={key === "Key" ? "password" : "text"}
                 value={row[key]}
-                onChange={(e) =>
-                  onChange(
-                    JSON.stringify(
-                      rows.map((r, i) =>
-                        i === index ? { ...r, [key]: e.target.value } : r,
-                      ),
-                    ),
-                  )
-                }
+                onChange={(e) => updateRow(index, { [key]: e.target.value })}
               />
             </label>
           ))}
+          <label className="field">
+            {t("settings.indexer.CatType")}
+            <select
+              value={row.CatType || "default"}
+              onChange={(e) =>
+                updateRow(index, {
+                  CatType: e.target.value as TorznabConfig["CatType"],
+                })
+              }
+            >
+              <option value="default">
+                {t("settings.indexer.CatDefault")}
+              </option>
+              <option value="manual">{t("settings.indexer.CatManual")}</option>
+              <option value="all">{t("settings.indexer.CatAll")}</option>
+            </select>
+          </label>
+          {(row.CatType || "default") === "manual" && (
+            <label className="field">
+              {t("settings.indexer.Categories")}
+              <input
+                type="text"
+                placeholder="5000,2000"
+                value={row.Categories || ""}
+                onChange={(e) =>
+                  updateRow(index, { Categories: e.target.value })
+                }
+              />
+            </label>
+          )}
           <Button
             onClick={() =>
               onChange(JSON.stringify(rows.filter((_r, i) => i !== index)))
@@ -1058,7 +1087,12 @@ function IndexerRows({
       ))}
       <Button
         onClick={() =>
-          onChange(JSON.stringify([...rows, { Name: "", Host: "", Key: "" }]))
+          onChange(
+            JSON.stringify([
+              ...rows,
+              { Name: "", Host: "", Key: "", CatType: "default", Categories: "" },
+            ]),
+          )
         }
       >
         {t("settings.addIndexer")}

@@ -302,6 +302,17 @@ func (p *Piece) SizeBytes() int64 {
 	return p.size
 }
 
+// CacheBytes returns the bytes this piece charges against the cache capacity
+// budget: the allocated buffer capacity in RAM mode, or p.size on disk.
+func (p *Piece) CacheBytes() int64 {
+	p.mu.RLock()
+	defer p.mu.RUnlock()
+	if p.mem != nil {
+		return p.mem.allocatedLocked()
+	}
+	return p.size
+}
+
 func (p *Piece) Complete() bool {
 	p.mu.RLock()
 	defer p.mu.RUnlock()

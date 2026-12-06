@@ -679,9 +679,9 @@
     "Multi-hour continuous playback resource endurance on physical hardware",
     "Manual screen-reader accessibility verification"
   ],
-  "release_target": "MatriX.148.Flow-v1.4.0",
-  "published_tag": "MatriX.148.Flow-v1.3.0",
-  "published_source_commit": "dd7640ad6b59adcc4bfafd811bfd63e9f75dfd06",
+  "release_target": "MatriX.148.Flow-v1.4.1",
+  "published_tag": "MatriX.148.Flow-v1.4.0",
+  "published_source_commit": "60280fe2f69ebd1aafa51310214b255bb3c195f3",
   "release_qualification": {
     "tag": "MatriX.148.Flow-v1.3.0",
     "scope": "full",

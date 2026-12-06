@@ -1,3 +1,8 @@
+// Disable Multipath TCP by default on listeners to mitigate Linux/Android
+// kernel IPv4 TCP use-after-free RCE (CVE-2026-98432); GODEBUG=multipathtcp=1
+// restores it at runtime if needed.
+//go:debug multipathtcp=0
+
 package main
 
 import (

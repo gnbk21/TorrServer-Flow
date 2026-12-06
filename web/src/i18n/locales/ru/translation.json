@@ -1262,7 +1262,12 @@
     "indexer": {
       "Host": "URL сервера",
       "Key": "Ключ API",
-      "Name": "Название"
+      "Name": "Название",
+      "CatType": "Режим категорий",
+      "CatDefault": "По умолчанию (ТВ + Фильмы)",
+      "CatManual": "Вручную",
+      "CatAll": "Все категории",
+      "Categories": "Категории"
     },
     "fields": {
       "Flow": {

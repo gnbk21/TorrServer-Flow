@@ -152,13 +152,27 @@ func applySettingsInput(c tele.Context, setting, value string) {
 			_ = c.Send(tr(uid, "settings_input_torznab_usage"))
 			return
 		}
-		parts := strings.SplitN(value, "|", 3)
+		parts := strings.SplitN(value, "|", 5)
 		cfg := settings.TorznabConfig{Host: strings.TrimSpace(parts[0])}
 		if len(parts) > 1 {
 			cfg.Key = strings.TrimSpace(parts[1])
 		}
 		if len(parts) > 2 {
 			cfg.Name = strings.TrimSpace(parts[2])
+		}
+		if len(parts) > 3 {
+			cfg.Categories = strings.TrimSpace(parts[3])
+			cfg.CatType = settings.CategoryManual
+		}
+		if len(parts) > 4 {
+			switch strings.ToLower(strings.TrimSpace(parts[4])) {
+			case string(settings.CategoryAll):
+				cfg.CatType = settings.CategoryAll
+			case string(settings.CategoryManual):
+				cfg.CatType = settings.CategoryManual
+			case string(settings.CategoryDefault), "":
+				cfg.CatType = settings.CategoryDefault
+			}
 		}
 		if !strings.HasPrefix(cfg.Host, "http") {
 			cfg.Host = "https://" + cfg.Host

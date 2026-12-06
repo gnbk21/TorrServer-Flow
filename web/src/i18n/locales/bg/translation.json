@@ -1219,7 +1219,12 @@
     "indexer": {
       "Host": "URL на сървъра",
       "Key": "API ключ",
-      "Name": "Име"
+      "Name": "Име",
+      "CatType": "Режим на категориите",
+      "CatDefault": "По подразбиране (ТВ + Филми)",
+      "CatManual": "Ръчно",
+      "CatAll": "Всички категории",
+      "Categories": "Категории"
     },
     "fields": {
       "Flow": {

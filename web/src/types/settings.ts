@@ -70,10 +70,14 @@ export interface TMDBSettings {
   ImageURLRu: string;
 }
 
+export type TorznabCategoryType = "default" | "manual" | "all";
+
 export interface TorznabConfig {
   Host: string;
   Key: string;
   Name: string;
+  Categories?: string;
+  CatType?: TorznabCategoryType | "";
 }
 
 export interface BTSettings {

@@ -59,8 +59,6 @@ rutor.ls
 /web/critical*-results/
 /web/critical-report/
 /web/corrected-results/
-/web-legacy/node_modules/
-/web-legacy/build/
 # Python verification outputs
 __pycache__/
 *.pyc

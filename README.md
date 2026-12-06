@@ -92,7 +92,7 @@ See [SECURITY.md](SECURITY.md) and [SECURITY_HARDENING.md](SECURITY_HARDENING.md
 
 ### Streaming engine & swarm profiles
 
-Built on pinned **`libtorrent` v2.1.3**, **Boost 1.85.0**, static **OpenSSL 3.5.9**, and **Go 1.27.4**, with Flow's cache-refetch extension, native priority restoration after deadline removal, a lazy bounded 1 MiB HTTP read buffer, and brief warm-session data retention when a mobile player reconnects.
+Built on pinned **`libtorrent` v2.1.3**, **Boost 1.85.0**, static **OpenSSL 3.5.10**, and **Go 1.27.4**, with Flow's cache-refetch extension, native priority restoration after deadline removal, a lazy bounded 1 MiB HTTP read buffer, and brief warm-session data retention when a mobile player reconnects.
 
 Select a profile under **Settings → Flow → Swarm profile** (profile changes require an engine restart or **Apply when idle**):
 
@@ -132,7 +132,7 @@ Real-device Android (`Lampa` / `Just Player`) playback matrices, physical PC sle
 
 ## Development
 
-- **Web frontend (`web/`):** Requires Node `26.13.0` ([.node-version](.node-version)) and Yarn 1.22 (`web-legacy/` stays preserved untouched as legacy UI):
+- **Web frontend (`web/`):** Requires Node `26.13.0` ([.node-version](.node-version)) and Yarn 1.22:
 
   ```powershell
   cd web

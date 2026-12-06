@@ -1232,7 +1232,12 @@
     "indexer": {
       "Host": "URL du serveur",
       "Key": "Clé API",
-      "Name": "Nom"
+      "Name": "Nom",
+      "CatType": "Mode des catégories",
+      "CatDefault": "Par défaut (TV + Films)",
+      "CatManual": "Manuel",
+      "CatAll": "Toutes les catégories",
+      "Categories": "Catégories"
     },
     "fields": {
       "Flow": {

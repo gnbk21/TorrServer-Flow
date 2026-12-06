@@ -84,3 +84,9 @@ At that source the same 30 open findings (23 high, seven critical) remained;
 ID/rule/path comparison found no new alerts. No additional dismissals were made.
 The recovery packaging commit is distinct from the binary source.
 See [release evidence](../history/RELEASE_1_1_5_VERIFICATION.md).
+
+## Flow 1.4.0 Repository Migration & 1.4.1 Hardening Reconciliation (December 2026)
+
+- Repository ownership migrated from archived `gnbk21/TorrServer-LT-Flow` to `gnbk21/TorrServer-Flow` (forked from `YouROK/TorrServer`). CodeQL on the new repository reports the 20 retained owner-capability findings (`#41`–`#60`: 11 `go/path-injection`, 8 `go/request-forgery`, and 1 `go/reflected-xss` on `ResponseRecorder.Write`), with zero newly introduced defects and zero API dismissals; the reviewed capability boundaries in the table above remain enforced and regression-tested.
+- Static **OpenSSL** is upgraded from `3.5.9` to **`3.5.10`** (`sha256:809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03`) in `build/_common.sh`, resolving `CVE-2026-95691`, `CVE-2026-95692`, `CVE-2026-107494`, `CVE-2026-124709`, `CVE-2026-84785`, `CVE-2026-88823`, `CVE-2026-107493`, `CVE-2026-107496`, `CVE-2026-84786`, and `CVE-2026-121482`.
+- Default listener Multipath TCP (`MPTCP`) is disabled via `//go:debug multipathtcp=0` in `server/cmd/main.go` (preserving runtime opt-in via `GODEBUG=multipathtcp=1`) to mitigate Linux/Android kernel IPv4 TCP use-after-free RCE `CVE-2026-98432`.

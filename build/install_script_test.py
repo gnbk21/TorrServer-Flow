@@ -46,7 +46,7 @@ class InstallScriptTagLookupTests(unittest.TestCase):
             curl_stub = bin_dir / 'curl'
             curl_stub.write_text(
                 '#!/usr/bin/env bash\n'
-                f'printf "%s\\n" "${{@: -1}}" > "{url_log.as_posix()}"\n'
+                f'printf "%s\\n" "${{@: -1}}" >> "{url_log.as_posix()}"\n'
                 f'if [[ "{exit_code}" -ne 0 ]]; then\n'
                 f'  cat "{payload_file.as_posix()}" 2>/dev/null || true\n'
                 f'  exit {exit_code}\n'
@@ -81,7 +81,7 @@ class InstallScriptTagLookupTests(unittest.TestCase):
                 f'{script_name} exited with {proc.returncode}: stderr={proc.stderr!r}',
             )
             repo_api, _, tag = proc.stdout.rstrip('\r\n').partition('|')
-            self.assertEqual(repo_api, 'https://api.github.com/repos/trinity-aml/TorrServer-LT')
+            self.assertEqual(repo_api, 'https://api.github.com/repos/gnbk21/TorrServer-Flow')
             self.assertTrue(url_log.exists(), 'curl stub was not invoked')
             self.assertIn('/releases/tags/', url_log.read_text(encoding='utf-8'))
             return tag
@@ -114,6 +114,10 @@ class InstallScriptTagLookupTests(unittest.TestCase):
                 self.assertEqual(
                     self._run_case(script, b'', 22, 'MatriX.152.LT-1.2.5'),
                     '',
+                )
+                self.assertEqual(
+                    self._run_case(script, small_json, 0, 'MatriX.148.Flow-v1.4.0'),
+                    'MatriX.148.Flow-v1.4.0',
                 )
                 self.assertEqual(
                     self._run_case(script, oversized, 0, 'MatriX.152.LT-1.2.5'),
