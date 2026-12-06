@@ -70,7 +70,7 @@ func (c *Cache) configurePreparation(plan PreparationStorage) error {
 		if p.mem != nil {
 			dp := newDiskPiece(p, plan.Root)
 			if p.size > 0 {
-				if n, err := dp.WriteAt(p.mem.buf[:p.size], 0); err != nil || int64(n) != p.size {
+				if err := p.mem.writeToDiskLocked(dp, p.size); err != nil {
 					dp.Close()
 					p.mu.Unlock()
 					return errors.New("cannot persist preparation piece")

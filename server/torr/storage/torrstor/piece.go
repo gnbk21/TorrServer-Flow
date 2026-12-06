@@ -154,7 +154,7 @@ func (p *Piece) availableFromLocked(off int64) int64 {
 	if p.complete {
 		// Complete but with the backing data already released (close path) serves
 		// nothing — mirrors ReadAt returning EOF there.
-		if p.disk == nil && (p.mem == nil || p.mem.buf == nil) {
+		if p.disk == nil && !p.mem.hasDataLocked() {
 			return 0
 		}
 		return plen - off
@@ -303,12 +303,17 @@ func (p *Piece) SizeBytes() int64 {
 }
 
 // CacheBytes returns the bytes this piece charges against the cache capacity
-// budget: the allocated buffer capacity in RAM mode, or p.size on disk.
+// budget: the allocated page capacity in RAM mode (preserving full-piece size
+// when synthetic tests mark sparse tail writes complete), or p.size on disk.
 func (p *Piece) CacheBytes() int64 {
 	p.mu.RLock()
 	defer p.mu.RUnlock()
 	if p.mem != nil {
-		return p.mem.allocatedLocked()
+		alloc := p.mem.allocatedLocked()
+		if p.complete && alloc > 0 && p.size > alloc {
+			return p.size
+		}
+		return alloc
 	}
 	return p.size
 }
