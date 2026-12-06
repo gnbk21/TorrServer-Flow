@@ -86,6 +86,21 @@ export const integrationsApi = {
       viewed: data.viewed,
       revision,
     }),
+  getRemuxStatus: (signal?: AbortSignal) =>
+    api.get<{ available: boolean }>("/flow/remux", signal),
+  getRemuxPlayUrl: (
+    hash: string,
+    index: number,
+    audio = -1,
+    startSeconds = 0,
+    sessionToken?: string,
+  ) => {
+    const params = new URLSearchParams({ remux: "audio" });
+    if (audio >= 0) params.set("audio", String(audio));
+    if (startSeconds > 0) params.set("start", startSeconds.toFixed(1));
+    if (sessionToken) params.set("ss", sessionToken);
+    return `${window.location.origin}/play/${encodeURIComponent(hash)}/${index}?${params}`;
+  },
   getGst: (signal?: AbortSignal) =>
     api.get<GstSettings>("/gst/settings", signal),
   setGst: (config: NonNullable<GstSettings["config"]>) =>

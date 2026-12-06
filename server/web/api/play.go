@@ -97,5 +97,10 @@ func play(c *gin.Context) {
 		return
 	}
 
+	if wantsAudioRemux(c) {
+		serveAudioRemux(c, tor, index)
+		return
+	}
+
 	tor.Stream(index, c.Request, c.Writer)
 }

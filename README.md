@@ -86,8 +86,8 @@ See [SECURITY.md](SECURITY.md) and [SECURITY_HARDENING.md](SECURITY_HARDENING.md
 
 ### Modern embedded web interface
 
-- **Playback dashboard:** Real-time cache, throughput, active piece, peer reachability, and buffer telemetry graphs.
-- **Library, search & episode preparation:** Paginated library (50 cards/page), RuTracker/Jackett/Torznab search integration ([RuTracker setup guide](LAMPA_RUTRACKER.md)), pre-playback **Prepare episode**, subtitle track selection, shared Recent playback history, and 7 UI locales (`bg`, `en`, `fr`, `ro`, `ru`, `ua`, `zh`).
+- **Playback dashboard:** Real-time Server-Sent Events (`GET /flow/events`) telemetry for cache, throughput, active piece, peer reachability, and buffer graphs, plus one-click Smart TV / Lampa / VLC pairing instructions.
+- **Library, subtitles, audio remux & preparation:** Paginated library (50 cards/page), RuTracker/Jackett/Torznab search (including custom Torznab categories), **Prepare episode**, sidecar + embedded MKV/MP4 WebVTT subtitle extraction, optional lossless-video FFmpeg audio-AAC remuxing (`?remux=audio` for browser/TV AC3/EAC3/DTS playback), shared Recent history, 5 Flow MCP tools (`/mcp`), and 7 UI locales (`bg`, `en`, `fr`, `ro`, `ru`, `ua`, `zh`).
 - **Portable backups:** Export/import settings and library entries without leaking credentials, private tracker URLs, keys, or local paths; importing requires preview confirmation and creates a local recovery snapshot first.
 
 ### Streaming engine & swarm profiles

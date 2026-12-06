@@ -19,6 +19,7 @@ import (
 
 const SubtitleInputLimit = 4 << 20
 const SubtitleOutputLimit = 8 << 20
+const EmbeddedSubtitleIDOffset = 100000
 
 var ErrSubtitle = errors.New("invalid or unsupported subtitle")
 
@@ -31,6 +32,30 @@ type SubtitleCandidate struct {
 	Forced          bool   `json:"forced"`
 	HearingImpaired bool   `json:"hearing_impaired"`
 	Match           string `json:"match"`
+	Embedded        bool   `json:"embedded,omitempty"`
+	StreamIndex     *int   `json:"stream_index,omitempty"`
+	Title           string `json:"title,omitempty"`
+}
+
+// NormalizeSubtitleLanguage maps ISO 639-1/2 or BCP-47 tags (e.g. "eng", "ru-RU")
+// into compact 2-letter codes recognized by the subtitle UI.
+func NormalizeSubtitleLanguage(raw string) string {
+	cleaned := strings.ToLower(strings.TrimSpace(raw))
+	if cleaned == "" {
+		return ""
+	}
+	if mapped, ok := subtitleLanguages[cleaned]; ok {
+		return mapped
+	}
+	if idx := strings.IndexAny(cleaned, "-_"); idx > 0 {
+		if mapped, ok := subtitleLanguages[cleaned[:idx]]; ok {
+			return mapped
+		}
+	}
+	if len(cleaned) <= 16 {
+		return cleaned
+	}
+	return ""
 }
 
 var subtitleLanguages = map[string]string{

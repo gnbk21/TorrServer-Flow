@@ -484,7 +484,8 @@
       "check": "Vérifier ce navigateur",
       "possible": "Le navigateur indique une prise en charge possible de cette famille de codecs.",
       "unconfirmed": "Ce navigateur ne signale pas de prise en charge de cette combinaison.",
-      "unknown": "Informations en cache insuffisantes pour évaluer ce navigateur."
+      "unknown": "Informations en cache insuffisantes pour évaluer ce navigateur.",
+      "remuxMode": "Remux audio AAC (FFmpeg, vidéo sans perte)"
     },
     "sidecars": {
       "title": "Sous-titres du torrent",
@@ -499,7 +500,8 @@
       "copy": "Copier le lien privé du sous-titre",
       "fallback": "La détection dépend du lecteur. Utilisez le lien ou joignez le fichier téléchargé. La conversion WebVTT simplifie le style ASS.",
       "deferred": "Sous-titres indisponibles ou différés pour préserver la lecture. Réessayez ou joignez-les manuellement.",
-      "truncated": "Seuls les 100 premiers sous-titres correspondants sont affichés."
+      "truncated": "Seuls les 100 premiers sous-titres correspondants sont affichés.",
+      "embedded": "Piste intégrée"
     }
   },
   "runtime": {
@@ -611,7 +613,10 @@
       "AUTH_ACCEPTED": "Requête authentifiée acceptée.",
       "MANAGEMENT_ORIGIN_DENIED": "Origine de gestion refusée :",
       "MANAGEMENT_HOST_DENIED": "Nom d’hôte de gestion refusé :"
-    }
+    },
+    "tvTitle": "Configuration Smart TV / Lampa / VLC",
+    "lampaSteps": "Lampa : Paramètres -> TorrServer -> Lien principal -> {{url}}",
+    "vlcSteps": "VLC / Kodi : Ouvrir un flux réseau -> {{url}}"
   },
   "app": {
     "error": "Impossible d’afficher cette page.",
@@ -1449,6 +1454,12 @@
         "CAPTURE_DISCARDED": "Capture incomplète, trop grande ou échouée abandonnée",
         "CAPTURE_SAVED": "Capture privée enregistrée"
       }
+    },
+    "presets": {
+      "label": "Préréglages",
+      "conservative": "Conservateur",
+      "adaptive": "Adaptatif",
+      "highBitrate4k": "Haut débit 4K"
     }
   },
   "preparation": {

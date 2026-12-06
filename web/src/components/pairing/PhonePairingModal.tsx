@@ -172,6 +172,17 @@ export function PhonePairingModal({
                 {t("pairing.copyPlaylist")}
               </Button>
             </div>
+            <div className="panel space-y-1 text-sm">
+              <strong>{t("pairing.tvTitle")}</strong>
+              <p className="text-slate-300">
+                {t("pairing.lampaSteps", { url: safe })}
+              </p>
+              <p className="text-slate-300">
+                {t("pairing.vlcSteps", {
+                  url: `${safe}/playlistall/all.m3u`,
+                })}
+              </p>
+            </div>
           </>
         )}
         <p className="text-sm text-slate-400">{t("pairing.authHint")}</p>

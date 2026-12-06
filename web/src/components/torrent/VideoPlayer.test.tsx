@@ -47,6 +47,7 @@ vi.mock("../../api/integrations", async (importOriginal) => ({
   integrationsApi: {
     ...(await importOriginal<typeof import("../../api/integrations")>())
       .integrationsApi,
+    getRemuxStatus: vi.fn().mockResolvedValue({ available: true }),
     getGst: vi.fn(),
     getGstProbe: vi.fn().mockResolvedValue({ Tracks: [] }),
   },
@@ -244,6 +245,26 @@ it("does not silently enable position reporting", async () => {
   fireEvent.pause(video);
   view.unmount();
   expect(viewedApi.report).not.toHaveBeenCalled();
+});
+
+it("switches to FFmpeg audio-AAC remux mode when selected", async () => {
+  vi.mocked(integrationsApi.getRemuxStatus).mockResolvedValue({
+    available: true,
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VideoPlayer {...props} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "torrent.compatibility.remuxMode" }),
+  );
+  await waitFor(() =>
+    expect(document.querySelector("video")).toHaveAttribute(
+      "src",
+      expect.stringContaining("/play/abc/2?remux=audio"),
+    ),
+  );
 });
 
 it("retains the latest pause/close position behind a slow report without replaying it", async () => {

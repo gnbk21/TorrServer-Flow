@@ -98,8 +98,13 @@ Reload MCP in the active session after editing config (`/reload-mcp`).
 | `list_viewed` / `mark_viewed` / `unmark_viewed` | Per-file watch marks (optional timecode) |
 | `get_next_unwatched` | Next unwatched TV episode from filenames + viewed marks |
 | `search_torrents` | RuTor, Torznab and/or JacRed, whichever are enabled in settings (`source`: `all`, `rutor`, `torznab`, `jacred`) |
+| `flow_diagnostics` | Flow startup, buffer health, active sessions, sparse/stream stats, storage I/O, and next-episode warmup |
+| `flow_prepare_episode` | Check disk preparation queue or schedule/cancel background episode download (`status` / `prepare` / `cancel`) |
+| `flow_network_health` | Network connectivity, LAN addresses, storage I/O latencies, tray status, and active swarm profile |
+| `flow_set_swarm_profile` | Switch Flow scheduling preset (`conservative`, `adaptive`, `high-bitrate-4k`) or profile |
+| `flow_list_subtitles` | List matched sidecar and embedded container subtitle tracks with ready-to-play WebVTT URLs |
 
-Not exposed: wipe-all, shutdown, settings mutation, `.torrent` multipart upload.
+Not exposed: wipe-all, shutdown, `.torrent` multipart upload.
 
 Library categories: `movie`, `tv`, `music`, `other` (empty = uncategorized).
 

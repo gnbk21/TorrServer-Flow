@@ -33,6 +33,7 @@ import {
   useVersion,
   useNetwork,
   useVisible,
+  useFlowEvents,
 } from "./hooks/queries";
 import { DirtyProvider, useDirty } from "./hooks/dirty";
 import { flowApi } from "./api/flow";
@@ -125,6 +126,7 @@ function Shell() {
   const version = useVersion();
   const network = useNetwork();
   const visible = useVisible();
+  const sseConnected = useFlowEvents([], visible);
   useEffect(() => {
     if (!visible)
       void queryClient.cancelQueries({
@@ -145,7 +147,7 @@ function Shell() {
   const tray = useQuery({
     queryKey: ["tray"],
     queryFn: ({ signal }) => flowApi.getTray(signal),
-    refetchInterval: visible ? pollingDelay(5000) : false,
+    refetchInterval: visible && !sseConnected ? pollingDelay(5000) : false,
   });
   const [pairing, setPairing] = useState(false);
   const [controlling, setControlling] = useState(false);

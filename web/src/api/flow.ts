@@ -1,11 +1,32 @@
 import { api } from "./client";
 import { observeFlow } from "../lib/observation";
-import { flowSchema, networkSchema } from "./schemas";
+import { networkSchema } from "./networkSchema";
 import {
   FlowNetworkStatus,
   FlowStatusResponse,
   FlowTrayStatus,
 } from "../types/flow";
+
+let flowSchemaLoader: Promise<typeof import("./schemas")["flowSchema"]> | undefined;
+
+function loadFlowSchema() {
+  if (!flowSchemaLoader) {
+    flowSchemaLoader = import("./schemas").then((mod) => mod.flowSchema);
+  }
+  return flowSchemaLoader;
+}
+
+export async function parseObservedFlow(
+  data: unknown,
+  durationMs?: number,
+): Promise<FlowStatusResponse> {
+  const flowSchema = await loadFlowSchema();
+  return observeFlow(
+    flowSchema.parse(data) as FlowStatusResponse,
+    undefined,
+    durationMs,
+  );
+}
 
 export const flowApi = {
   retryMetadata: (hash: string, signal?: AbortSignal) =>
@@ -64,11 +85,7 @@ export const flowApi = {
       `/flow/status/${encodeURIComponent(hash)}${includeTraces ? "?coverage=true" : "?traces=false"}`,
       signal,
     );
-    return observeFlow(
-      flowSchema.parse(data) as FlowStatusResponse,
-      undefined,
-      performance.now() - started,
-    );
+    return parseObservedFlow(data, performance.now() - started);
   },
 
   getNetwork: (signal?: AbortSignal) =>

@@ -41,7 +41,7 @@ export default function VideoPlayer({
   const [gstConfig, setGstConfig] = useState<GstSettings["config"]>();
   const [audio, setAudio] = useState(-1);
   const resumeTime = useRef(startSeconds);
-  const [mode, setMode] = useState<"direct" | "gst">("direct");
+  const [mode, setMode] = useState<"direct" | "remux" | "gst">("direct");
   const probe = useQuery({
     queryKey: ["gst-probe", hash, index],
     queryFn: ({ signal }) => integrationsApi.getGstProbe(hash, index, signal),
@@ -148,7 +148,32 @@ export default function VideoPlayer({
     const start = async () => {
       let source = url;
       try {
-        if (mode === "gst") {
+        if (mode === "remux") {
+          const remux = await integrationsApi.getRemuxStatus(controller.signal);
+          if (stopped) return;
+          if (remux.available) {
+            let ss: string | undefined;
+            try {
+              ss =
+                new URL(url, window.location.origin).searchParams.get("ss") ||
+                undefined;
+            } catch {
+              /* ignore invalid base URL in tests */
+            }
+            const startAt = resumeTime.current;
+            resumeTime.current = 0;
+            source = integrationsApi.getRemuxPlayUrl(
+              hash,
+              index,
+              audio,
+              startAt,
+              ss,
+            );
+          } else {
+            setError(true);
+            return;
+          }
+        } else if (mode === "gst") {
           const gst = await integrationsApi.getGst(controller.signal);
           if (stopped) return;
           if (gst.built_in) {
@@ -287,6 +312,15 @@ export default function VideoPlayer({
           }}
         >
           {t("torrent.compatibility.directMode")}
+        </Button>
+        <Button
+          variant={mode === "remux" ? "primary" : "outline"}
+          onClick={() => {
+            resumeTime.current = video?.currentTime || 0;
+            setMode("remux");
+          }}
+        >
+          {t("torrent.compatibility.remuxMode")}
         </Button>
         <Button
           variant={mode === "gst" ? "primary" : "outline"}

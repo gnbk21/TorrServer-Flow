@@ -50,8 +50,13 @@ func TestMCPListTools(t *testing.T) {
 		"list_viewed":        false,
 		"mark_viewed":        false,
 		"unmark_viewed":      false,
-		"get_next_unwatched": false,
-		"search_torrents":    false,
+		"get_next_unwatched":    false,
+		"search_torrents":       false,
+		"flow_diagnostics":      false,
+		"flow_prepare_episode":  false,
+		"flow_network_health":   false,
+		"flow_set_swarm_profile": false,
+		"flow_list_subtitles":   false,
 	}
 	for _, tool := range res.Tools {
 		if _, ok := want[tool.Name]; ok {
