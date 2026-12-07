@@ -666,6 +666,8 @@ json alert_to_json(lt::alert const* a) {
         j["file"] = static_cast<int>(fa->index);
     } else if (auto const* fa = lt::alert_cast<lt::hash_failed_alert>(a)) {
         j["piece"] = static_cast<int>(fa->piece_index);
+    } else if (auto const* fa = lt::alert_cast<lt::alerts_dropped_alert>(a)) {
+        j["piece_finished_dropped"] = fa->dropped_alerts.test(lt::piece_finished_alert::alert_type);
     } else if (auto const* fa = lt::alert_cast<lt::peer_disconnected_alert>(a)) {
         j["error_code"] = fa->error.value();
         j["error_category"] = safe_error_category(fa->error);
@@ -851,6 +853,7 @@ lt_session lt_session_new_with_dht(const char* settings_json, const char* state,
         lt::session_params params;
         if (len != 0) params.dht_state = decode_dht_state(state, len).dht_state;
         params.settings.set_int(lt::settings_pack::alert_mask, LT_ALERT_DEFAULT);
+        params.settings.set_int(lt::settings_pack::alert_queue_size, 10000);
 
         // PEX (peer exchange) is libtorrent's ut_pex PLUGIN, not a settings_pack
         // toggle, so it can't ride in the settings JSON. We carry the user's choice
@@ -2241,6 +2244,11 @@ char* lt_session_pop_alerts_json_alloc(lt_session sid, size_t* out_len) {
         slot->s->pop_alerts(&alerts);
         json arr = json::array();
         for (auto* a : alerts) {
+            if (lt::alert_cast<lt::block_downloading_alert>(a)
+                || lt::alert_cast<lt::block_finished_alert>(a)
+                || lt::alert_cast<lt::block_uploaded_alert>(a)) {
+                continue;
+            }
             if (auto* ready = lt::alert_cast<lt::listen_succeeded_alert>(a)) {
                 if (ready->socket_type == lt::socket_type_t::utp
                     && !ready->address.is_loopback()

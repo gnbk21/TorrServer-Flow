@@ -423,6 +423,36 @@ func (c *Cache) SignalPieceComplete(piece int) {
 	c.signalPieceProgress(piece)
 }
 
+// ReconcileCompletedPieces promotes full pieces whose piece_finished_alert was
+// lost or delayed once libtorrent confirms ownership via HasPiece, and triggers
+// an eviction pass if any piece transitioned to complete.
+func (c *Cache) ReconcileCompletedPieces(h *lt.Torrent) bool {
+	if c == nil || h == nil {
+		return false
+	}
+	c.mu.RLock()
+	candidates := make([]*Piece, 0)
+	for _, p := range c.pieces {
+		if !p.Complete() && p.SizeBytes() >= p.expectedSize() {
+			candidates = append(candidates, p)
+		}
+	}
+	c.mu.RUnlock()
+	reconciled := false
+	for _, p := range candidates {
+		if h.HasPiece(p.Id) {
+			c.SignalPieceComplete(p.Id)
+			if p.Complete() {
+				reconciled = true
+			}
+		}
+	}
+	if reconciled {
+		go c.evictIfOverCapacity()
+	}
+	return reconciled
+}
+
 func (c *Cache) InvalidatePiece(piece int) {
 	c.mu.RLock()
 	p := c.pieces[piece]
@@ -2140,7 +2170,18 @@ func (c *Cache) evictPass() (evictedAny bool) {
 	// This pass must not wipe data before that asynchronous check has run.
 	nowU := time.Now().Unix()
 	for _, p := range pieces {
-		if p.SizeBytes() <= 0 || p.Complete() || pieceInRanges(p.Id, protect) {
+		if p.SizeBytes() <= 0 || p.Complete() {
+			continue
+		}
+		if p.SizeBytes() >= p.expectedSize() {
+			if h := c.handle.Load(); h != nil && h.HasPiece(p.Id) {
+				c.SignalPieceComplete(p.Id)
+				if p.Complete() {
+					continue
+				}
+			}
+		}
+		if pieceInRanges(p.Id, protect) {
 			continue
 		}
 		// A fully-sized incomplete piece isn't stranded: it has all its blocks and

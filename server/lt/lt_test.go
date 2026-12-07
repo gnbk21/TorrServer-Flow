@@ -698,6 +698,17 @@ func TestRequestSessionStats(t *testing.T) {
 	}
 }
 
+func TestDefaultSessionAlertQueueSize(t *testing.T) {
+	s := newSession(t)
+	got, err := s.SettingInt("alert_queue_size")
+	if err != nil {
+		t.Fatalf("SettingInt(alert_queue_size): %v", err)
+	}
+	if got != 10000 {
+		t.Fatalf("alert_queue_size = %d, want 10000", got)
+	}
+}
+
 // ---------- storage callbacks ----------
 
 func TestRegisterStorageCallbacks_Stub(t *testing.T) {

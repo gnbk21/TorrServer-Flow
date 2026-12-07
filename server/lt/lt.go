@@ -790,8 +790,9 @@ type Alert struct {
 	Message          string `json:"message"`
 	Torrent          int64  `json:"torrent,omitempty"`
 	TorrentHash      string `json:"torrent_hash,omitempty"`
-	Piece            int    `json:"piece,omitempty"`
-	Block            int    `json:"block,omitempty"`
+	Piece                int    `json:"piece,omitempty"`
+	Block                int    `json:"block,omitempty"`
+	PieceFinishedDropped bool   `json:"piece_finished_dropped,omitempty"`
 	URL              string `json:"url,omitempty"`
 	Peers            int    `json:"peers,omitempty"`
 	Error            string `json:"error,omitempty"`
@@ -823,7 +824,7 @@ func (s *Session) PopAlerts() ([]Alert, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(raw) == 0 {
+	if len(raw) == 0 || string(raw) == "[]" {
 		return nil, nil
 	}
 	var arr []Alert
