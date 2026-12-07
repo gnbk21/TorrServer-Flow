@@ -6,8 +6,9 @@ import {
   QueryClient,
 } from "@tanstack/react-query";
 import { api, ApiError, pollingDelay } from "../api/client";
+import { networkSchema } from "../api/networkSchema";
 import { torrentsApi } from "../api/torrents";
-import { flowApi } from "../api/flow";
+import { flowApi, parseObservedFlow } from "../api/flow";
 import { runtimeApi } from "../api/runtime";
 import { settingsApi } from "../api/settings";
 import { libraryApi } from "../api/library";
@@ -62,6 +63,162 @@ export function useVisibilityGate(key: readonly unknown[], enabled = true) {
       void client.cancelQueries({ queryKey: key, exact: true });
   }, [client, key, enabled, visible]);
   return visible && enabled;
+}
+
+const sseStateListeners = new Set<() => void>();
+const sseSubscriptions = new Map<symbol, string[]>();
+let sseConnected = false;
+let sseSource: EventSource | null = null;
+let sseCurrentKey = "";
+let sseDisabledUntil = 0;
+let sseReconcileTimer: ReturnType<typeof setTimeout> | undefined;
+
+function notifySSEListeners() {
+  sseStateListeners.forEach((listener) => listener());
+}
+
+function setSSEConnected(next: boolean) {
+  if (sseConnected === next) return;
+  sseConnected = next;
+  notifySSEListeners();
+}
+
+function closeSSE() {
+  if (sseReconcileTimer !== undefined) {
+    clearTimeout(sseReconcileTimer);
+    sseReconcileTimer = undefined;
+  }
+  if (sseSource) {
+    sseSource.close();
+    sseSource = null;
+    sseCurrentKey = "";
+  }
+  setSSEConnected(false);
+}
+
+function desiredSSEHashesKey(): string {
+  const unique = new Set<string>();
+  for (const hashes of sseSubscriptions.values()) {
+    for (const hash of hashes) {
+      if (hash) unique.add(hash);
+    }
+  }
+  return Array.from(unique).sort().slice(0, 32).join(",");
+}
+
+function connectSSENow() {
+  sseReconcileTimer = undefined;
+  if (
+    typeof EventSource === "undefined" ||
+    typeof document === "undefined" ||
+    document.hidden ||
+    sseSubscriptions.size === 0 ||
+    Date.now() < sseDisabledUntil
+  ) {
+    closeSSE();
+    return;
+  }
+  const key = desiredSSEHashesKey();
+  if (sseSource && key === sseCurrentKey) return;
+  if (sseSource) {
+    sseSource.close();
+    sseSource = null;
+    setSSEConnected(false);
+  }
+  sseCurrentKey = key;
+  const endpoint = key
+    ? `/flow/events?hashes=${encodeURIComponent(key)}`
+    : "/flow/events";
+  const source = new EventSource(endpoint, { withCredentials: true });
+  sseSource = source;
+  source.addEventListener("snapshot", (event) => {
+    if (sseSource !== source) return;
+    setSSEConnected(true);
+    try {
+      const payload = JSON.parse((event as MessageEvent<string>).data) as {
+        tray?: unknown;
+        network?: unknown;
+        flows?: Record<string, unknown>;
+      };
+      if (payload.tray) {
+        queryClient.setQueryData(["tray"], payload.tray);
+      }
+      if (payload.network) {
+        const net = networkSchema.safeParse(payload.network);
+        if (net.success) {
+          queryClient.setQueryData(["network"], net.data);
+        }
+      }
+      if (payload.flows) {
+        for (const [hash, snapshot] of Object.entries(payload.flows)) {
+          void parseObservedFlow(snapshot)
+            .then((observed) => {
+              queryClient.setQueryData(["flow", hash], observed);
+            })
+            .catch(() => {});
+        }
+      }
+    } catch {
+      /* ignore malformed SSE frame */
+    }
+  });
+  source.onerror = () => {
+    if (sseSource !== source) return;
+    setSSEConnected(false);
+    if (source.readyState === EventSource.CLOSED) {
+      source.close();
+      sseSource = null;
+      sseCurrentKey = "";
+      sseDisabledUntil = Date.now() + 30_000;
+    }
+  };
+}
+
+function scheduleSSEReconcile() {
+  if (
+    typeof EventSource === "undefined" ||
+    typeof document === "undefined" ||
+    document.hidden ||
+    sseSubscriptions.size === 0
+  ) {
+    closeSSE();
+    return;
+  }
+  if (sseReconcileTimer !== undefined) {
+    clearTimeout(sseReconcileTimer);
+  }
+  sseReconcileTimer = setTimeout(connectSSENow, 150);
+}
+
+function subscribeSSEStore(listener: () => void) {
+  sseStateListeners.add(listener);
+  return () => {
+    sseStateListeners.delete(listener);
+  };
+}
+
+export function useFlowEvents(hashes: readonly string[] = [], enabled = true) {
+  const visible = useVisible();
+  const connected = useSyncExternalStore(
+    subscribeSSEStore,
+    () => sseConnected,
+    () => false,
+  );
+  const hashKey = hashes.filter(Boolean).join(",");
+  useEffect(() => {
+    if (!visible || !enabled || typeof EventSource === "undefined") {
+      scheduleSSEReconcile();
+      return;
+    }
+    const token = Symbol("flow-sse");
+    sseSubscriptions.set(token, hashKey ? hashKey.split(",") : []);
+    scheduleSSEReconcile();
+    return () => {
+      sseSubscriptions.delete(token);
+      scheduleSSEReconcile();
+    };
+  }, [visible, enabled, hashKey]);
+  return visible && enabled && connected;
 }
 export function useLibrary() {
   const visible = useVisibilityGate(["torrents"]);
@@ -131,11 +288,12 @@ export function useRuntime() {
 }
 export function useNetwork() {
   const visible = useVisibilityGate(["network"]);
+  const sseConnected = useFlowEvents();
   return useQuery({
     queryKey: ["network"],
     queryFn: ({ signal }) => flowApi.getNetwork(signal),
     enabled: visible,
-    refetchInterval: visible ? pollingDelay(5000) : false,
+    refetchInterval: visible && !sseConnected ? pollingDelay(5000) : false,
   });
 }
 export function useSettings(includeDiagnostics = false) {
@@ -158,16 +316,18 @@ export function useConfiguration() {
 }
 export function useFlow(hash?: string) {
   const visible = useVisibilityGate(["flow", hash], !!hash);
+  const sseConnected = useFlowEvents(hash ? [hash] : [], visible);
   return useQuery({
     queryKey: ["flow", hash],
     queryFn: ({ signal }) => flowApi.getStatus(hash!, signal),
     enabled: visible,
-    refetchInterval: visible ? pollingDelay(1000) : false,
+    refetchInterval: visible && !sseConnected ? pollingDelay(1000) : false,
   });
 }
 export function useFlows(hashes: string[]) {
   const visible = useVisible();
   const client = useQueryClient();
+  const sseConnected = useFlowEvents(hashes, visible && hashes.length > 0);
   useEffect(() => {
     if (!visible)
       for (const hash of hashes)
@@ -179,7 +339,7 @@ export function useFlows(hashes: string[]) {
       queryFn: ({ signal }: { signal: AbortSignal }) =>
         flowApi.getStatus(hash, signal),
       enabled: visible,
-      refetchInterval: visible ? pollingDelay(1000) : false,
+      refetchInterval: visible && !sseConnected ? pollingDelay(1000) : false,
     })),
   });
 }

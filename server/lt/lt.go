@@ -617,6 +617,28 @@ func (t *Torrent) WeDontHave(piece, prio int) error {
 	return codeToErr(C.lt_torrent_we_dont_have(t.id, C.int(piece), C.int(prio)))
 }
 
+// WeDontHaveBatch clears libtorrent's have bits and restores download
+// priorities for all pieces in a single network-thread pass, rebuilding file
+// progress and refreshing peer interest once per batch.
+func (t *Torrent) WeDontHaveBatch(pieces, prios []int) error {
+	if len(pieces) != len(prios) {
+		return ErrInvalid
+	}
+	if len(pieces) == 0 {
+		return nil
+	}
+	cpieces := make([]C.int32_t, len(pieces))
+	cprios := make([]C.uint8_t, len(prios))
+	for i, piece := range pieces {
+		if prios[i] < 0 || prios[i] > 7 {
+			return ErrInvalid
+		}
+		cpieces[i] = C.int32_t(piece)
+		cprios[i] = C.uint8_t(prios[i])
+	}
+	return codeToErr(C.lt_torrent_we_dont_have_batch(t.id, &cpieces[0], &cprios[0], C.int(len(cpieces))))
+}
+
 // PrunePartial schedules pruning after native write/hash work has settled.
 func (t *Torrent) PrunePartial(piece int) error {
 	return codeToErr(C.lt_torrent_prune_partial(t.id, C.int(piece)))
@@ -638,6 +660,28 @@ func (t *Torrent) SetPieceDeadline(piece, deadlineMs int, alertWhenReady bool) e
 	return codeToErr(C.lt_torrent_set_piece_deadline(t.id, C.int(piece), C.int(deadlineMs), a))
 }
 
+// SetPieceDeadlines applies soft deadlines for multiple pieces in order inside
+// a single network-thread post.
+func (t *Torrent) SetPieceDeadlines(pieces, deadlinesMs []int, alertWhenReady bool) error {
+	if len(pieces) != len(deadlinesMs) {
+		return ErrInvalid
+	}
+	if len(pieces) == 0 {
+		return nil
+	}
+	a := C.int(0)
+	if alertWhenReady {
+		a = 1
+	}
+	cpieces := make([]C.int32_t, len(pieces))
+	cdeadlines := make([]C.int32_t, len(deadlinesMs))
+	for i, piece := range pieces {
+		cpieces[i] = C.int32_t(piece)
+		cdeadlines[i] = C.int32_t(deadlinesMs[i])
+	}
+	return codeToErr(C.lt_torrent_set_piece_deadlines_batch(t.id, &cpieces[0], &cdeadlines[0], C.int(len(cpieces)), a))
+}
+
 // ResetPieceDeadline removes a single piece from the time-critical (deadline)
 // list. Dropping a piece's priority to 0 does NOT clear its deadline — a
 // deadlined piece stays time-critical and is re-requested with top urgency
@@ -646,6 +690,19 @@ func (t *Torrent) SetPieceDeadline(piece, deadlineMs int, alertWhenReady bool) e
 // region after a seek (download-then-evict-then-redownload churn).
 func (t *Torrent) ResetPieceDeadline(piece int) error {
 	return codeToErr(C.lt_torrent_reset_piece_deadline(t.id, C.int(piece)))
+}
+
+// ResetPieceDeadlines removes multiple pieces from the time-critical list in a
+// single network-thread post.
+func (t *Torrent) ResetPieceDeadlines(pieces []int) error {
+	if len(pieces) == 0 {
+		return nil
+	}
+	cpieces := make([]C.int32_t, len(pieces))
+	for i, piece := range pieces {
+		cpieces[i] = C.int32_t(piece)
+	}
+	return codeToErr(C.lt_torrent_reset_piece_deadlines_batch(t.id, &cpieces[0], C.int(len(cpieces))))
 }
 
 // ClearPieceDeadlines drops all streaming deadlines on this torrent.
@@ -733,8 +790,9 @@ type Alert struct {
 	Message          string `json:"message"`
 	Torrent          int64  `json:"torrent,omitempty"`
 	TorrentHash      string `json:"torrent_hash,omitempty"`
-	Piece            int    `json:"piece,omitempty"`
-	Block            int    `json:"block,omitempty"`
+	Piece                int    `json:"piece,omitempty"`
+	Block                int    `json:"block,omitempty"`
+	PieceFinishedDropped bool   `json:"piece_finished_dropped,omitempty"`
 	URL              string `json:"url,omitempty"`
 	Peers            int    `json:"peers,omitempty"`
 	Error            string `json:"error,omitempty"`
@@ -766,7 +824,7 @@ func (s *Session) PopAlerts() ([]Alert, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(raw) == 0 {
+	if len(raw) == 0 || string(raw) == "[]" {
 		return nil, nil
 	}
 	var arr []Alert

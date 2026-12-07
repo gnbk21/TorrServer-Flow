@@ -85,6 +85,17 @@ extern void tsl_install_disk_io_on(libtorrent::session_params& params);
 namespace lt = libtorrent;
 
 #ifdef TSL_HAVE_LT_INTERNALS
+// Batches multiple flow_forget_piece() mutations on libtorrent's network thread so
+// m_file_progress, peer interest, connect candidates, and status alerts rebuild once.
+struct forget_batch_state {
+    bool active = false;
+    bool finalize_now = true;
+    bool captured_initial = false;
+    bool initial_was_finished = false;
+    bool rebuild_file_progress = false;
+};
+thread_local forget_batch_state g_forget_batch{};
+
 // A cache miss is not a hash failure: reconcile availability without blaming
 // peers or rechecking the entire torrent. The pinned build declares this
 // non-virtual member in torrent.hpp; it changes no class layout.
@@ -98,7 +109,14 @@ void libtorrent::torrent::flow_forget_piece(piece_index_t const index,
 {
     if (m_abort || !valid_metadata() || index < piece_index_t{0}
         || index >= m_torrent_file->end_piece()) return;
-    bool const was_finished = is_finished();
+    bool was_finished = is_finished();
+    if (g_forget_batch.active) {
+        if (!g_forget_batch.captured_initial) {
+            g_forget_batch.captured_initial = true;
+            g_forget_batch.initial_was_finished = was_finished;
+        }
+        was_finished = g_forget_batch.initial_was_finished;
+    }
     bool const was_all = m_have_all;
     leave_seed_mode(seed_mode_t::skip_checking);
     m_have_all = false;
@@ -110,9 +128,18 @@ void libtorrent::torrent::flow_forget_piece(piece_index_t const index,
     m_picker->set_piece_priority(index, dont_download);
     m_picker->we_dont_have(index);
     m_picker->set_piece_priority(index, priority);
+    bool need_rebuild = had_piece || was_all;
+    if (g_forget_batch.active) {
+        g_forget_batch.rebuild_file_progress = g_forget_batch.rebuild_file_progress || need_rebuild;
+        if (!g_forget_batch.finalize_now) {
+            if (had_piece) inc_stats_counter(counters::num_have_pieces, -1);
+            return;
+        }
+        need_rebuild = g_forget_batch.rebuild_file_progress;
+    }
     // File progress must forget the byte count too, or the next completion
     // counts the same bytes twice. Rebuild only for formerly complete pieces.
-    if (had_piece || was_all) {
+    if (need_rebuild) {
         m_file_progress.clear();
 #if LIBTORRENT_VERSION_NUM >= 20100
         m_file_progress.init(*m_picker, m_torrent_file->layout());
@@ -639,6 +666,8 @@ json alert_to_json(lt::alert const* a) {
         j["file"] = static_cast<int>(fa->index);
     } else if (auto const* fa = lt::alert_cast<lt::hash_failed_alert>(a)) {
         j["piece"] = static_cast<int>(fa->piece_index);
+    } else if (auto const* fa = lt::alert_cast<lt::alerts_dropped_alert>(a)) {
+        j["piece_finished_dropped"] = fa->dropped_alerts.test(lt::piece_finished_alert::alert_type);
     } else if (auto const* fa = lt::alert_cast<lt::peer_disconnected_alert>(a)) {
         j["error_code"] = fa->error.value();
         j["error_category"] = safe_error_category(fa->error);
@@ -824,6 +853,7 @@ lt_session lt_session_new_with_dht(const char* settings_json, const char* state,
         lt::session_params params;
         if (len != 0) params.dht_state = decode_dht_state(state, len).dht_state;
         params.settings.set_int(lt::settings_pack::alert_mask, LT_ALERT_DEFAULT);
+        params.settings.set_int(lt::settings_pack::alert_queue_size, 10000);
 
         // PEX (peer exchange) is libtorrent's ut_pex PLUGIN, not a settings_pack
         // toggle, so it can't ride in the settings JSON. We carry the user's choice
@@ -1885,6 +1915,59 @@ int lt_torrent_we_dont_have(lt_torrent tid, int piece_idx, int prio) {
     WRAP_END(LT_ERR_INTERNAL)
 }
 
+int lt_torrent_we_dont_have_batch(lt_torrent tid, const int32_t* pieces, const uint8_t* restore_prios, int count) {
+    WRAP_BEGIN
+    auto h = get_torrent(tid);
+    if (!h.is_valid()) return set_err(LT_ERR_NOT_FOUND, "torrent not found");
+    if (count == 0) return LT_OK;
+    if (count < 0 || !pieces || !restore_prios) return set_err(LT_ERR_INVALID, "invalid batch arguments");
+    std::vector<std::pair<int32_t, uint8_t>> items;
+    items.reserve(static_cast<std::size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        if (restore_prios[i] > 7) return set_err(LT_ERR_INVALID, "prio out of range");
+        items.emplace_back(pieces[i], restore_prios[i]);
+    }
+#ifdef TSL_HAVE_LT_INTERNALS
+    auto tor = h.native_handle();
+    if (!tor) return set_err(LT_ERR_NOT_FOUND, "no native handle");
+    lt::post(tor->session().get_context(), [tor, items = std::move(items)]() {
+        struct batch_reset_guard {
+            ~batch_reset_guard() { g_forget_batch = {}; }
+        } guard;
+        if (tor->is_aborted() || !tor->valid_metadata()) return;
+        std::vector<std::pair<lt::piece_index_t, lt::download_priority_t>> to_forget;
+        to_forget.reserve(items.size());
+        auto const end_piece = tor->torrent_file().end_piece();
+        for (auto const& item : items) {
+            lt::piece_index_t const pi{item.first};
+            if (item.first < 0 || pi >= end_piece) continue;
+            auto const prio = static_cast<lt::download_priority_t>(item.second);
+#ifndef TORRENT_DISABLE_STREAMING
+            tor->reset_piece_deadline(pi);
+#endif
+            if (tor->has_picker() && !tor->picker().is_piece_flushed(pi)) {
+                tor->set_piece_priority(pi, prio);
+                continue;
+            }
+            to_forget.emplace_back(pi, prio);
+        }
+        if (to_forget.empty()) return;
+        g_forget_batch.active = true;
+        for (std::size_t i = 0; i < to_forget.size(); ++i) {
+            g_forget_batch.finalize_now = (i + 1 == to_forget.size());
+            tor->flow_forget_piece(to_forget[i].first, to_forget[i].second);
+        }
+    });
+    return LT_OK;
+#else
+    for (auto const& item : items) {
+        h.reset_piece_deadline(lt::piece_index_t{item.first});
+    }
+    return LT_OK;
+#endif
+    WRAP_END(LT_ERR_INTERNAL)
+}
+
 int lt_torrent_prune_partial(lt_torrent tid, int piece_idx) {
     WRAP_BEGIN
     auto h = get_torrent(tid);
@@ -1962,6 +2045,45 @@ int lt_torrent_set_piece_deadline(lt_torrent tid, int piece_idx, int deadline_ms
     WRAP_END(LT_ERR_INTERNAL)
 }
 
+int lt_torrent_set_piece_deadlines_batch(lt_torrent tid, const int32_t* pieces, const int32_t* deadlines_ms, int count, int alert_when_ready) {
+    WRAP_BEGIN
+    auto h = get_torrent(tid);
+    if (!h.is_valid()) return set_err(LT_ERR_NOT_FOUND, "torrent not found");
+    if (count == 0) return LT_OK;
+    if (count < 0 || !pieces || !deadlines_ms) return set_err(LT_ERR_INVALID, "invalid deadline batch");
+    lt::deadline_flags_t flags = {};
+    if (alert_when_ready) flags |= lt::torrent_handle::alert_when_available;
+    std::vector<std::pair<int32_t, int32_t>> items;
+    items.reserve(static_cast<std::size_t>(count));
+    for (int i = 0; i < count; ++i) {
+        items.emplace_back(pieces[i], deadlines_ms[i]);
+    }
+#if defined(TSL_HAVE_LT_INTERNALS) && !defined(TORRENT_DISABLE_STREAMING)
+    auto tor = h.native_handle();
+    if (!tor) return set_err(LT_ERR_NOT_FOUND, "no native handle");
+    lt::post(tor->session().get_context(), [tor, items = std::move(items), flags]() {
+        if (tor->is_aborted() || !tor->valid_metadata()) return;
+        auto const end_piece = tor->torrent_file().end_piece();
+        for (auto const& item : items) {
+            lt::piece_index_t const pi{item.first};
+            if (item.first < 0 || pi >= end_piece) continue;
+            tor->set_piece_deadline(pi, item.second, flags);
+        }
+        if (!tor->is_finished() && tor->num_connect_candidates() == 0
+            && tor->num_known_peers() > 0)
+            tor->flow_refresh_connect_candidates();
+    });
+    return LT_OK;
+#else
+    for (auto const& item : items) {
+        h.set_piece_deadline(lt::piece_index_t{item.first}, item.second, flags);
+    }
+    refresh_connect_candidates(h);
+    return LT_OK;
+#endif
+    WRAP_END(LT_ERR_INTERNAL)
+}
+
 int lt_torrent_set_sequential_download(lt_torrent tid, int enable) {
     WRAP_BEGIN
     auto h = get_torrent(tid);
@@ -1984,6 +2106,35 @@ int lt_torrent_reset_piece_deadline(lt_torrent tid, int piece_idx) {
     // torrent_handle API, so this always links (no internals needed).
     h.reset_piece_deadline(lt::piece_index_t{piece_idx});
     return LT_OK;
+    WRAP_END(LT_ERR_INTERNAL)
+}
+
+int lt_torrent_reset_piece_deadlines_batch(lt_torrent tid, const int32_t* pieces, int count) {
+    WRAP_BEGIN
+    auto h = get_torrent(tid);
+    if (!h.is_valid()) return set_err(LT_ERR_NOT_FOUND, "torrent not found");
+    if (count == 0) return LT_OK;
+    if (count < 0 || !pieces) return set_err(LT_ERR_INVALID, "invalid reset deadline batch");
+    std::vector<int32_t> items(pieces, pieces + count);
+#if defined(TSL_HAVE_LT_INTERNALS) && !defined(TORRENT_DISABLE_STREAMING)
+    auto tor = h.native_handle();
+    if (!tor) return set_err(LT_ERR_NOT_FOUND, "no native handle");
+    lt::post(tor->session().get_context(), [tor, items = std::move(items)]() {
+        if (tor->is_aborted() || !tor->valid_metadata()) return;
+        auto const end_piece = tor->torrent_file().end_piece();
+        for (int32_t idx : items) {
+            lt::piece_index_t const pi{idx};
+            if (idx < 0 || pi >= end_piece) continue;
+            tor->reset_piece_deadline(pi);
+        }
+    });
+    return LT_OK;
+#else
+    for (int32_t idx : items) {
+        h.reset_piece_deadline(lt::piece_index_t{idx});
+    }
+    return LT_OK;
+#endif
     WRAP_END(LT_ERR_INTERNAL)
 }
 
@@ -2093,6 +2244,11 @@ char* lt_session_pop_alerts_json_alloc(lt_session sid, size_t* out_len) {
         slot->s->pop_alerts(&alerts);
         json arr = json::array();
         for (auto* a : alerts) {
+            if (lt::alert_cast<lt::block_downloading_alert>(a)
+                || lt::alert_cast<lt::block_finished_alert>(a)
+                || lt::alert_cast<lt::block_uploaded_alert>(a)) {
+                continue;
+            }
             if (auto* ready = lt::alert_cast<lt::listen_succeeded_alert>(a)) {
                 if (ready->socket_type == lt::socket_type_t::utp
                     && !ready->address.is_loopback()

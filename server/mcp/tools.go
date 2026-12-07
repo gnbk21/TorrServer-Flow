@@ -8,7 +8,9 @@ import (
 
 	mcpsdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"server/flow"
 	"server/jacred"
+	"server/lt"
 	"server/rutor"
 	"server/rutor/models"
 	set "server/settings"
@@ -180,6 +182,73 @@ type searchTorrentsOut struct {
 	Message string      `json:"message,omitempty"`
 }
 
+type flowDiagnosticsIn struct {
+	Hash            string `json:"hash" jsonschema:"40-character torrent infohash"`
+	IncludeCoverage bool   `json:"include_coverage,omitempty" jsonschema:"include piece coverage map when active"`
+}
+
+type flowDiagnosticsOut struct {
+	Hash              string                       `json:"hash"`
+	Active            bool                         `json:"active"`
+	Startup           torr.FlowStartupStatus       `json:"startup"`
+	Sessions          []torr.FlowSessionStatus     `json:"sessions"`
+	Trackers          []torr.FlowTrackerDiagnostic `json:"trackers,omitempty"`
+	Network           torr.FlowNetworkStatus       `json:"network"`
+	Sparse            lt.SparseSnapshot            `json:"sparse"`
+	StorageIO         lt.StorageIO                 `json:"storage_io"`
+	Integrity         flow.IntegritySnapshot       `json:"integrity"`
+	NextEpisodeWarmup torr.NextEpisodeStatus       `json:"next_episode_warmup"`
+	Coverage          *flow.Coverage               `json:"coverage,omitempty"`
+	Message           string                       `json:"message,omitempty"`
+}
+
+type flowPrepareEpisodeIn struct {
+	Hash      string `json:"hash,omitempty" jsonschema:"40-character torrent infohash (required for prepare/cancel)"`
+	FileIndex int    `json:"file_index,omitempty" jsonschema:"1-based file index in torrent"`
+	Action    string `json:"action,omitempty" jsonschema:"status (default), prepare, or cancel"`
+}
+
+type flowNetworkHealthOut struct {
+	Network      torr.FlowNetworkStatus `json:"network"`
+	StorageIO    lt.StorageIO           `json:"storage_io"`
+	Tray         torr.FlowTrayStatus    `json:"tray"`
+	SwarmProfile string                 `json:"swarm_profile"`
+	BaseURL      string                 `json:"base_url"`
+}
+
+type flowSetSwarmProfileIn struct {
+	Profile string `json:"profile" jsonschema:"legacy, adaptive, conservative, balanced, aggressive, or high-bitrate-4k"`
+	When    string `json:"when,omitempty" jsonschema:"now or idle (default: idle when streams active)"`
+}
+
+type flowSetSwarmProfileOut struct {
+	OK           bool   `json:"ok"`
+	SwarmProfile string `json:"swarm_profile"`
+	Preset       string `json:"preset,omitempty"`
+	When         string `json:"when"`
+	Message      string `json:"message,omitempty"`
+}
+
+type flowListSubtitlesIn struct {
+	Hash      string `json:"hash" jsonschema:"40-character torrent infohash"`
+	FileIndex int    `json:"file_index" jsonschema:"1-based video file index"`
+}
+
+type flowSubtitleTrack struct {
+	flow.SubtitleCandidate
+	VTTURL      string `json:"vtt_url"`
+	OriginalURL string `json:"original_url"`
+}
+
+type flowListSubtitlesOut struct {
+	Hash      string              `json:"hash"`
+	FileIndex int                 `json:"file_index"`
+	VideoPath string              `json:"video_path,omitempty"`
+	Tracks    []flowSubtitleTrack `json:"tracks"`
+	Count     int                 `json:"count"`
+	Truncated bool                `json:"truncated"`
+}
+
 func registerTools(server *mcpsdk.Server) {
 	mcpsdk.AddTool(server, &mcpsdk.Tool{
 		Name:        "get_server_info",
@@ -250,6 +319,31 @@ func registerTools(server *mcpsdk.Server) {
 		Name:        "search_torrents",
 		Description: "Search RuTor, Torznab indexers and/or JacRed (whichever are enabled in settings). Returns magnet links you can pass to add_torrent.",
 	}, searchTorrents)
+
+	mcpsdk.AddTool(server, &mcpsdk.Tool{
+		Name:        "flow_diagnostics",
+		Description: "Inspect Flow streaming buffer health, active sessions, startup readiness, peer/frontier observations, storage I/O stats, and next-episode warmup for an active torrent.",
+	}, flowDiagnostics)
+
+	mcpsdk.AddTool(server, &mcpsdk.Tool{
+		Name:        "flow_prepare_episode",
+		Description: "Check disk preparation queue status or schedule/cancel background preparation for a specific episode file.",
+	}, flowPrepareEpisode)
+
+	mcpsdk.AddTool(server, &mcpsdk.Tool{
+		Name:        "flow_network_health",
+		Description: "Return server network/connectivity health, NAT/LAN status, storage I/O latency percentiles, tray state, and active swarm profile.",
+	}, flowNetworkHealth)
+
+	mcpsdk.AddTool(server, &mcpsdk.Tool{
+		Name:        "flow_set_swarm_profile",
+		Description: "Switch Flow scheduling preset or swarm profile (conservative, adaptive, high-bitrate-4k, legacy, balanced, aggressive).",
+	}, flowSetSwarmProfile)
+
+	mcpsdk.AddTool(server, &mcpsdk.Tool{
+		Name:        "flow_list_subtitles",
+		Description: "List matched sidecar and embedded container subtitle tracks for a video file along with ready-to-play WebVTT URLs.",
+	}, flowListSubtitles)
 }
 
 func getServerInfo(ctx context.Context, req *mcpsdk.CallToolRequest, _ emptyInput) (*mcpsdk.CallToolResult, serverInfoOut, error) {
@@ -666,5 +760,156 @@ func searchTorrents(ctx context.Context, req *mcpsdk.CallToolRequest, in searchT
 		}
 	}
 	out.Count = len(out.Results)
+	return nil, out, nil
+}
+
+func flowDiagnostics(ctx context.Context, req *mcpsdk.CallToolRequest, in flowDiagnosticsIn) (*mcpsdk.CallToolResult, flowDiagnosticsOut, error) {
+	_ = ctx
+	_ = req
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
+		return nil, flowDiagnosticsOut{}, fmt.Errorf("invalid torrent hash")
+	}
+	tor := torr.GetTorrentInfo(norm)
+	if tor == nil {
+		return nil, flowDiagnosticsOut{
+			Hash:      norm,
+			Active:    false,
+			Network:   torr.NetworkStatusSnapshot(),
+			StorageIO: lt.StorageIOStats(),
+			Message:   "torrent is not currently loaded in active cache",
+		}, nil
+	}
+	sessions, startup := tor.FlowStatusWithTraces(false), tor.FlowStartup()
+	var cov *flow.Coverage
+	if in.IncludeCoverage {
+		cov = tor.FlowCoverage(sessions, startup)
+	}
+	return nil, flowDiagnosticsOut{
+		Hash:              norm,
+		Active:            true,
+		Startup:           startup,
+		Sessions:          sessions,
+		Trackers:          tor.FlowTrackers(),
+		Network:           torr.NetworkStatusSnapshot(),
+		Sparse:            tor.SparseStatus(),
+		StorageIO:         lt.StorageIOStats(),
+		Integrity:         tor.FlowIntegrity(),
+		NextEpisodeWarmup: tor.NextEpisodeWarmupStatus(),
+		Coverage:          cov,
+	}, nil
+}
+
+func flowPrepareEpisode(ctx context.Context, req *mcpsdk.CallToolRequest, in flowPrepareEpisodeIn) (*mcpsdk.CallToolResult, torr.PreparationStatus, error) {
+	_ = ctx
+	_ = req
+	action := strings.ToLower(strings.TrimSpace(in.Action))
+	if action == "" || action == "status" {
+		return nil, torr.PreparationSnapshot(), nil
+	}
+	if set.ReadOnly {
+		return nil, torr.PreparationStatus{}, fmt.Errorf("server is in read-only mode")
+	}
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
+		return nil, torr.PreparationStatus{}, fmt.Errorf("invalid torrent hash")
+	}
+	if action == "prepare" && in.FileIndex < 1 {
+		return nil, torr.PreparationStatus{}, fmt.Errorf("file_index must be >= 1")
+	}
+	if err := torr.PrepareEpisode(norm, in.FileIndex, action); err != nil {
+		return nil, torr.PreparationStatus{}, err
+	}
+	return nil, torr.PreparationSnapshot(), nil
+}
+
+func flowNetworkHealth(ctx context.Context, req *mcpsdk.CallToolRequest, _ emptyInput) (*mcpsdk.CallToolResult, flowNetworkHealthOut, error) {
+	_ = ctx
+	return nil, flowNetworkHealthOut{
+		Network:      torr.NetworkStatusSnapshot(),
+		StorageIO:    lt.StorageIOStats(),
+		Tray:         torr.SnapshotFlowTray(),
+		SwarmProfile: set.CurrentFlow().SwarmProfile,
+		BaseURL:      baseURL(req),
+	}, nil
+}
+
+func flowSetSwarmProfile(ctx context.Context, req *mcpsdk.CallToolRequest, in flowSetSwarmProfileIn) (*mcpsdk.CallToolResult, flowSetSwarmProfileOut, error) {
+	_ = ctx
+	_ = req
+	if set.ReadOnly {
+		return nil, flowSetSwarmProfileOut{}, fmt.Errorf("server is in read-only mode")
+	}
+	profile := strings.ToLower(strings.TrimSpace(in.Profile))
+	base := set.BTsets()
+	if base == nil {
+		base = set.NewDefaultConfig()
+	}
+	next := set.CloneSettings(base)
+	if next.Flow == nil {
+		next.Flow = set.DefaultFlowSettings()
+	}
+	appliedPreset := ""
+	if set.ApplyFlowPreset(next.Flow, profile) {
+		appliedPreset = profile
+	} else {
+		switch profile {
+		case "legacy", "balanced", "aggressive":
+			next.Flow.SwarmProfile = profile
+		default:
+			return nil, flowSetSwarmProfileOut{}, fmt.Errorf("unsupported profile %q", in.Profile)
+		}
+	}
+	when := strings.ToLower(strings.TrimSpace(in.When))
+	if when == "" {
+		if torr.FlowHasActiveWork() {
+			when = "idle"
+		} else {
+			when = "now"
+		}
+	}
+	if err := torr.ApplyConfiguration(next, "", when); err != nil {
+		return nil, flowSetSwarmProfileOut{}, err
+	}
+	return nil, flowSetSwarmProfileOut{
+		OK:           true,
+		SwarmProfile: next.Flow.SwarmProfile,
+		Preset:       appliedPreset,
+		When:         when,
+		Message:      "swarm profile updated",
+	}, nil
+}
+
+func flowListSubtitles(ctx context.Context, req *mcpsdk.CallToolRequest, in flowListSubtitlesIn) (*mcpsdk.CallToolResult, flowListSubtitlesOut, error) {
+	_ = ctx
+	norm, ok := normalizeInfoHash(in.Hash)
+	if !ok {
+		return nil, flowListSubtitlesOut{}, fmt.Errorf("invalid torrent hash")
+	}
+	if in.FileIndex < 1 {
+		return nil, flowListSubtitlesOut{}, fmt.Errorf("file_index must be >= 1")
+	}
+	tor, err := loadTorrent(norm)
+	if err != nil {
+		return nil, flowListSubtitlesOut{}, err
+	}
+	rows, truncated := tor.SubtitleCandidates(in.FileIndex)
+	base := strings.TrimRight(baseURL(req), "/")
+	out := flowListSubtitlesOut{
+		Hash:      norm,
+		FileIndex: in.FileIndex,
+		VideoPath: tor.SubtitleVideoPath(in.FileIndex),
+		Tracks:    make([]flowSubtitleTrack, 0, len(rows)),
+		Truncated: truncated,
+	}
+	for _, row := range rows {
+		subBase := fmt.Sprintf("%s/subs/%s/%d?track=%d", base, url.PathEscape(norm), in.FileIndex, row.FileIndex)
+		out.Tracks = append(out.Tracks, flowSubtitleTrack{
+			SubtitleCandidate: row,
+			VTTURL:            subBase + "&format=vtt",
+			OriginalURL:       subBase + "&format=original",
+		})
+	}
+	out.Count = len(out.Tracks)
 	return nil, out, nil
 }

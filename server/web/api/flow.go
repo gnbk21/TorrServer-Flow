@@ -27,6 +27,33 @@ type FlowStatusResponse struct {
 	NextEpisodeWarmup *torr.NextEpisodeStatus      `json:"next_episode_warmup,omitempty"`
 }
 
+func buildFlowStatus(hash string, t *torr.Torrent, traces, includeCoverage bool) FlowStatusResponse {
+	timeline := t.FlowTimeline()
+	warmup := t.NextEpisodeWarmupStatus()
+	integrity := t.FlowIntegrity()
+	reuse := torrstor.Global().CacheByHash(t.StorageHash()).ReuseStatus()
+	sessions, startup := t.FlowStatusWithTraces(traces), t.FlowStartup()
+	var coverage *flow.Coverage
+	if includeCoverage {
+		coverage = t.FlowCoverage(sessions, startup)
+	}
+	return FlowStatusResponse{
+		Coverage:          coverage,
+		Reuse:             &reuse,
+		Hash:              hash,
+		Integrity:         &integrity,
+		Startup:           startup,
+		Sessions:          sessions,
+		Trackers:          t.FlowTrackers(),
+		Network:           torr.NetworkStatusSnapshot(),
+		Sparse:            t.SparseStatus(),
+		StorageIO:         lt.StorageIOStats(),
+		Timeline:          &timeline,
+		SampledAt:         time.Now().UTC().Format(time.RFC3339Nano),
+		NextEpisodeWarmup: &warmup,
+	}
+}
+
 // flowStatus exposes a bounded diagnostic snapshot for one live torrent.
 // It shares the existing API authentication middleware.
 func flowStatus(c *gin.Context) {
@@ -37,16 +64,7 @@ func flowStatus(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "torrent not found"})
 		return
 	}
-	timeline := t.FlowTimeline()
-	warmup := t.NextEpisodeWarmupStatus()
-	integrity := t.FlowIntegrity()
-	reuse := torrstor.Global().CacheByHash(t.StorageHash()).ReuseStatus()
-	sessions, startup := t.FlowStatusWithTraces(c.Query("traces") != "false"), t.FlowStartup()
-	var coverage *flow.Coverage
-	if c.Query("coverage") == "true" {
-		coverage = t.FlowCoverage(sessions, startup)
-	}
-	c.JSON(http.StatusOK, FlowStatusResponse{Coverage: coverage, Reuse: &reuse, Hash: c.Param("hash"), Integrity: &integrity, Startup: startup, Sessions: sessions, Trackers: t.FlowTrackers(), Network: torr.NetworkStatusSnapshot(), Sparse: t.SparseStatus(), StorageIO: lt.StorageIOStats(), Timeline: &timeline, SampledAt: time.Now().UTC().Format(time.RFC3339Nano), NextEpisodeWarmup: &warmup})
+	c.JSON(http.StatusOK, buildFlowStatus(c.Param("hash"), t, c.Query("traces") != "false", c.Query("coverage") == "true"))
 }
 
 func nextEpisodeWarmup(c *gin.Context) {

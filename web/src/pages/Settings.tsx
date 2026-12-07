@@ -618,7 +618,85 @@ export default function Settings() {
         className="space-y-5"
       >
         {tab === "flow" && (
-          <p className="panel text-sm">{t("settings.flowHint")}</p>
+          <div className="space-y-3">
+            <p className="panel text-sm">{t("settings.flowHint")}</p>
+            <div className="actions" aria-label={t("settings.presets.label")}>
+              <span className="text-xs text-slate-400">
+                {t("settings.presets.label")}:
+              </span>
+              {(
+                [
+                  {
+                    id: "conservative",
+                    label: "settings.presets.conservative",
+                    values: {
+                      "Flow.Enabled": true,
+                      "Flow.SwarmProfile": "conservative",
+                      "Flow.ScarcePieceHints": false,
+                      "Flow.RateAwareDeadlines": false,
+                      "Flow.CapacityAwareRequests": false,
+                      "Flow.FrontierRecovery": false,
+                      "Flow.AdaptivePeerRequests": false,
+                      "Flow.AdaptiveUrgentHorizon": false,
+                      "Flow.ContainerBurstHints": false,
+                      "Flow.StartupBufferSeconds": 8,
+                      "Flow.TargetBufferSeconds": 45,
+                      "Flow.MaxBufferSeconds": 180,
+                    },
+                  },
+                  {
+                    id: "adaptive",
+                    label: "settings.presets.adaptive",
+                    values: {
+                      "Flow.Enabled": true,
+                      "Flow.SwarmProfile": "adaptive",
+                      "Flow.CapacityAwareRequests": true,
+                      "Flow.FrontierRecovery": true,
+                      "Flow.AdaptivePeerRequests": true,
+                      "Flow.ContainerBurstHints": true,
+                      "Flow.ScarcePieceHints": false,
+                      "Flow.RateAwareDeadlines": false,
+                      "Flow.AdaptiveUrgentHorizon": false,
+                      "Flow.StartupBufferSeconds": 6,
+                      "Flow.TargetBufferSeconds": 45,
+                      "Flow.MaxBufferSeconds": 180,
+                    },
+                  },
+                  {
+                    id: "high-bitrate-4k",
+                    label: "settings.presets.highBitrate4k",
+                    values: {
+                      "Flow.Enabled": true,
+                      "Flow.SwarmProfile": "adaptive",
+                      "Flow.CapacityAwareRequests": true,
+                      "Flow.FrontierRecovery": true,
+                      "Flow.AdaptivePeerRequests": true,
+                      "Flow.AdaptiveUrgentHorizon": true,
+                      "Flow.ContainerBurstHints": true,
+                      "Flow.RateAwareDeadlines": true,
+                      "Flow.ScarcePieceHints": false,
+                      "Flow.BootstrapHeadMB": 32,
+                      "Flow.StartupBufferMinMB": 64,
+                      "Flow.StartupBufferMaxMB": 256,
+                      "Flow.TargetBufferSeconds": 60,
+                      "Flow.MaxBufferSeconds": 240,
+                    },
+                  },
+                ] as const
+              ).map((preset) => (
+                <Button
+                  key={preset.id}
+                  onClick={() => {
+                    for (const [k, v] of Object.entries(preset.values)) {
+                      setValue(k, v as SettingsValue, { shouldDirty: true });
+                    }
+                  }}
+                >
+                  {t(preset.label)}
+                </Button>
+              ))}
+            </div>
+          </div>
         )}
         {tab === "network" && (
           <Suspense fallback={<Loading />}>

@@ -423,6 +423,36 @@ func (c *Cache) SignalPieceComplete(piece int) {
 	c.signalPieceProgress(piece)
 }
 
+// ReconcileCompletedPieces promotes full pieces whose piece_finished_alert was
+// lost or delayed once libtorrent confirms ownership via HasPiece, and triggers
+// an eviction pass if any piece transitioned to complete.
+func (c *Cache) ReconcileCompletedPieces(h *lt.Torrent) bool {
+	if c == nil || h == nil {
+		return false
+	}
+	c.mu.RLock()
+	candidates := make([]*Piece, 0)
+	for _, p := range c.pieces {
+		if !p.Complete() && p.SizeBytes() >= p.expectedSize() {
+			candidates = append(candidates, p)
+		}
+	}
+	c.mu.RUnlock()
+	reconciled := false
+	for _, p := range candidates {
+		if h.HasPiece(p.Id) {
+			c.SignalPieceComplete(p.Id)
+			if p.Complete() {
+				reconciled = true
+			}
+		}
+	}
+	if reconciled {
+		go c.evictIfOverCapacity()
+	}
+	return reconciled
+}
+
 func (c *Cache) InvalidatePiece(piece int) {
 	c.mu.RLock()
 	p := c.pieces[piece]
@@ -1445,18 +1475,25 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 		}
 		clear(c.deadlined)
 		clearedDeadlines = true
-	} else {
+	} else if len(c.deadlined) > 0 {
+		toReset := make([]int, 0, len(c.deadlined))
 		for piece := range c.deadlined {
 			if _, wanted := desired[piece]; !wanted {
-				if err := h.ResetPieceDeadline(piece); err != nil {
-					// Earlier resets may already have demoted their pieces. Force
-					// restoration on the next apply even if its vector is unchanged.
-					c.lastPrios = nil
-					return
-				}
-				delete(c.deadlined, piece)
-				clearedDeadlines = true
+				toReset = append(toReset, piece)
 			}
+		}
+		if len(toReset) > 0 {
+			sort.Ints(toReset)
+			if err := h.ResetPieceDeadlines(toReset); err != nil {
+				// Earlier resets may already have demoted their pieces. Force
+				// restoration on the next apply even if its vector is unchanged.
+				c.lastPrios = nil
+				return
+			}
+			for _, piece := range toReset {
+				delete(c.deadlined, piece)
+			}
+			clearedDeadlines = true
 		}
 	}
 	// Only push the whole priority vector when it actually changed: a steady stream
@@ -1522,14 +1559,29 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 		if len(anchors) <= 1 && len(ordered) > 2 {
 			ordered = ordered[:2]
 		}
-		for _, d := range ordered {
-			if err := h.SetPieceDeadline(d.piece, d.dlMs, false); err == nil {
-				c.deadlined[d.piece] = true
+		dlPieces := make([]int, len(ordered))
+		dlMs := make([]int, len(ordered))
+		for i, d := range ordered {
+			dlPieces[i] = d.piece
+			dlMs[i] = d.dlMs
+		}
+		if err := h.SetPieceDeadlines(dlPieces, dlMs, false); err == nil {
+			for _, p := range dlPieces {
+				c.deadlined[p] = true
 			}
 		}
-	} else {
-		for piece, dl := range desired {
-			if err := h.SetPieceDeadline(piece, dl, false); err == nil {
+	} else if len(desired) > 0 {
+		dlPieces := make([]int, 0, len(desired))
+		for piece := range desired {
+			dlPieces = append(dlPieces, piece)
+		}
+		sort.Ints(dlPieces)
+		dlMs := make([]int, len(dlPieces))
+		for i, piece := range dlPieces {
+			dlMs[i] = desired[piece]
+		}
+		if err := h.SetPieceDeadlines(dlPieces, dlMs, false); err == nil {
+			for _, piece := range dlPieces {
 				c.deadlined[piece] = true
 			}
 		}
@@ -1538,15 +1590,25 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 	// Debounced per piece: WeDontHave is applied async on the network thread, so HasPiece
 	// can still read true for a tick or two after the call; without the debounce the same
 	// hole would be re-issued every apply until the bit flips. The priority was set by
-	// PrioritizePieces above; WeDontHave re-applies it atomically with clearing the bit.
+	// PrioritizePieces above; WeDontHaveBatch re-applies it atomically with clearing the bit
+	// and rebuilds file progress + peer interest once for the whole batch.
 	if len(refetch) > 0 {
 		nowU := time.Now().Unix()
+		rfPieces := make([]int, 0, len(refetch))
 		for piece := range refetch {
 			if was, ok := c.refetchedAt[piece]; ok && nowU-was < refetchDebounceSec {
 				continue
 			}
 			c.refetchedAt[piece] = nowU
-			_ = h.WeDontHave(piece, prios[piece])
+			rfPieces = append(rfPieces, piece)
+		}
+		if len(rfPieces) > 0 {
+			sort.Ints(rfPieces)
+			rfPrios := make([]int, len(rfPieces))
+			for i, piece := range rfPieces {
+				rfPrios[i] = prios[piece]
+			}
+			_ = h.WeDontHaveBatch(rfPieces, rfPrios)
 		}
 		// Forget debounce entries for pieces no longer flagged (re-downloaded or scrolled
 		// out), so the map can't grow without bound on a long stream.
@@ -2108,7 +2170,18 @@ func (c *Cache) evictPass() (evictedAny bool) {
 	// This pass must not wipe data before that asynchronous check has run.
 	nowU := time.Now().Unix()
 	for _, p := range pieces {
-		if p.SizeBytes() <= 0 || p.Complete() || pieceInRanges(p.Id, protect) {
+		if p.SizeBytes() <= 0 || p.Complete() {
+			continue
+		}
+		if p.SizeBytes() >= p.expectedSize() {
+			if h := c.handle.Load(); h != nil && h.HasPiece(p.Id) {
+				c.SignalPieceComplete(p.Id)
+				if p.Complete() {
+					continue
+				}
+			}
+		}
+		if pieceInRanges(p.Id, protect) {
 			continue
 		}
 		// A fully-sized incomplete piece isn't stranded: it has all its blocks and

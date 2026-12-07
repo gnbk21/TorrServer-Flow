@@ -44,6 +44,8 @@ type Torrent struct {
 	identities                atomic.Pointer[torrentIdentities]
 	filesSnapshot             atomic.Pointer[torrentFiles] // immutable after metadata arrives
 	filesMu                   sync.Mutex
+	embeddedSubsMu            sync.Mutex
+	embeddedSubs              map[int][]flow.SubtitleCandidate
 	v2MetadataComplete        atomic.Bool
 	v2MetadataAttempt         atomic.Int64
 	reuseMetadataOwner        atomic.Pointer[torrstor.Cache]

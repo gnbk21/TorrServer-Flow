@@ -98,7 +98,9 @@ export function SubtitlePicker({
               disabled={track.size > 4 * 1024 * 1024}
             >
               {track.path} · {track.language || "—"} ·{" "}
-              {t(`torrent.sidecars.${track.match}`)}
+              {track.embedded
+                ? t("torrent.sidecars.embedded")
+                : t(`torrent.sidecars.${track.match}`)}
               {track.forced ? ` · ${t("torrent.sidecars.forced")}` : ""}
               {track.hearing_impaired ? " · SDH" : ""}
             </option>

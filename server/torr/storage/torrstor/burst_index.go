@@ -10,6 +10,38 @@ import (
 	"server/settings"
 )
 
+type residentFileReader struct {
+	cache *Cache
+	file  FileInfo
+}
+
+func (r residentFileReader) ReadAt(dst []byte, off int64) (int, error) {
+	if r.cache == nil || r.cache.PieceLength <= 0 {
+		return 0, io.EOF
+	}
+	if off < 0 || off > r.file.Length || int64(len(dst)) > r.file.Length-off {
+		return 0, io.EOF
+	}
+	n := 0
+	for n < len(dst) {
+		abs := r.file.Offset + off + int64(n)
+		piece, at := int(abs/r.cache.PieceLength), abs%r.cache.PieceLength
+		count := min(len(dst)-n, int(r.cache.PieceLength-at))
+		got, err := r.cache.readResidentPiece(piece, at, dst[n:n+count], true)
+		n += got
+		if err != nil || got != count {
+			return n, io.EOF
+		}
+	}
+	return n, nil
+}
+
+// ResidentFileReader returns a passive io.ReaderAt backed exclusively by bytes
+// already resident in cache, never scheduling piece downloads or sessions.
+func (c *Cache) ResidentFileReader(file FileInfo) io.ReaderAt {
+	return residentFileReader{cache: c, file: file}
+}
+
 type cachedBurstIndex struct {
 	file      FileInfo
 	index     flow.BurstIndex

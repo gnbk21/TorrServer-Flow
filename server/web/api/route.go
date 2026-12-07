@@ -94,6 +94,7 @@ func SetupRoute(route gin.IRouter) {
 	// Structured server status (integration flags + BT stats + raw /stat text).
 	authorized.GET("/runtime/status", runtimeStatus)
 	authorized.GET("/flow/status/:hash", flowStatus)
+	authorized.GET("/flow/events", flowEvents)
 	authorized.POST("/flow/metadata-retry/:hash", retryMetadata)
 	authorized.POST("/flow/warmup/:hash", nextEpisodeWarmup)
 	authorized.GET("/flow/library", flowLibrary)
@@ -123,4 +124,6 @@ func SetupRoute(route gin.IRouter) {
 
 	authorized.GET("/ffp/status", ffprobeStatus)
 	authorized.GET("/ffp/:hash/:id", ffp)
+	authorized.GET("/flow/remux", remuxStatus)
+	authorized.GET("/remux/status", remuxStatus)
 }

@@ -484,7 +484,8 @@
       "check": "检查此浏览器",
       "possible": "浏览器报告可能支持此编码系列。",
       "unconfirmed": "浏览器未报告支持此组合。",
-      "unknown": "缓存信息不足，无法提供浏览器兼容性提示。"
+      "unknown": "缓存信息不足，无法提供浏览器兼容性提示。",
+      "remuxMode": "AAC 音频重封装 (FFmpeg，视频无损直通)"
     },
     "sidecars": {
       "title": "种子内字幕",
@@ -499,7 +500,8 @@
       "copy": "复制私密字幕链接",
       "fallback": "自动发现能力因播放器而异。请使用复制的链接或手动添加已下载的字幕。WebVTT 转换会简化 ASS 样式。",
       "deferred": "字幕不可用或已为保障视频播放而推迟。请重试或手动添加。",
-      "truncated": "仅列出前 100 个匹配字幕。"
+      "truncated": "仅列出前 100 个匹配字幕。",
+      "embedded": "内嵌字幕轨"
     }
   },
   "runtime": {
@@ -611,7 +613,10 @@
       "AUTH_ACCEPTED": "已接受通过认证的请求。",
       "MANAGEMENT_ORIGIN_DENIED": "管理来源被拒绝：",
       "MANAGEMENT_HOST_DENIED": "管理主机名被拒绝："
-    }
+    },
+    "tvTitle": "Smart TV / Lampa / VLC 快速设置",
+    "lampaSteps": "Lampa：设置 -> TorrServer -> 主链接 -> {{url}}",
+    "vlcSteps": "VLC / Kodi：打开网络串流 -> {{url}}"
   },
   "app": {
     "error": "无法显示此页面。",
@@ -1449,6 +1454,12 @@
         "CAPTURE_DISCARDED": "已丢弃不完整、过大或失败的记录",
         "CAPTURE_SAVED": "私有记录已保存"
       }
+    },
+    "presets": {
+      "label": "预设方案",
+      "conservative": "保守模式",
+      "adaptive": "自适应模式",
+      "highBitrate4k": "高码率 4K"
     }
   },
   "preparation": {

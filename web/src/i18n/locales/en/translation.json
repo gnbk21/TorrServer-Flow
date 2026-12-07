@@ -1015,7 +1015,8 @@
       "check": "Check this browser",
       "possible": "Browser reports possible codec-family support.",
       "unconfirmed": "This browser does not report support for this combination.",
-      "unknown": "Insufficient cached information for browser advice."
+      "unknown": "Insufficient cached information for browser advice.",
+      "remuxMode": "Audio AAC remux (FFmpeg, lossless video)"
     },
     "sidecars": {
       "title": "Torrent subtitles",
@@ -1030,7 +1031,8 @@
       "copy": "Copy private subtitle link",
       "fallback": "Player discovery varies. Use the copied link or attach the downloaded subtitle manually. WebVTT conversion simplifies ASS styling.",
       "deferred": "Subtitles are unavailable or deferred to protect video playback. Retry or attach them manually.",
-      "truncated": "Only the first 100 matching subtitles are listed."
+      "truncated": "Only the first 100 matching subtitles are listed.",
+      "embedded": "Embedded track"
     }
   },
   "pairing": {
@@ -1080,7 +1082,10 @@
       "AUTH_ACCEPTED": "An authenticated request was accepted.",
       "MANAGEMENT_ORIGIN_DENIED": "Management origin was rejected:",
       "MANAGEMENT_HOST_DENIED": "Management hostname was rejected:"
-    }
+    },
+    "tvTitle": "Smart TV / Lampa / VLC quick setup",
+    "lampaSteps": "Lampa: Settings -> TorrServer -> Main link -> {{url}}",
+    "vlcSteps": "VLC / Kodi: Open network stream -> {{url}}"
   },
   "search": {
     "source": "Source",
@@ -1422,6 +1427,12 @@
         "CAPTURE_DISCARDED": "Incomplete, oversized or failed capture discarded",
         "CAPTURE_SAVED": "Private capture saved"
       }
+    },
+    "presets": {
+      "label": "Presets",
+      "conservative": "Conservative",
+      "adaptive": "Adaptive",
+      "highBitrate4k": "High-Bitrate 4K"
     }
   },
   "runtime": {

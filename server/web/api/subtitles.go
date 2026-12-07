@@ -3,16 +3,18 @@ package api
 import (
 	"context"
 	"errors"
-	"github.com/gin-gonic/gin"
 	"net/http"
 	"path"
 	"server/flow"
+	"server/remux"
 	config "server/settings"
 	"server/torr"
 	"server/torr/storage/torrstor"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/gin-gonic/gin"
 )
 
 // Admission spans read, text conversion and response ownership so fast resident
@@ -100,9 +102,9 @@ func serveSelectedSubtitle(c *gin.Context, torrent *torr.Torrent, video, track i
 		// Do not leave a subtitle deadline on a reused video connection.
 		defer controller.SetWriteDeadline(time.Time{})
 	}
-	data, _, err := torrent.SubtitleBytes(ctx, video, track)
+	data, err := fetchSubtitlePayload(ctx, torrent, video, track, candidate, format)
 	if err == nil && format == "vtt" {
-		data, err = flow.SubtitleWebVTTContext(ctx, data, "."+candidate.Format)
+		data, err = flow.SubtitleWebVTTContext(ctx, data, vttSourceExt(candidate))
 	} else if err == nil {
 		err = flow.ValidateSubtitleContext(ctx, data, "."+candidate.Format)
 	}
@@ -146,4 +148,27 @@ func capabilityResource(c *gin.Context, torrent *torr.Torrent, claim flow.Playba
 	}
 	abortWithErrorCode(c, 404, "NOT_FOUND", errors.New("not found"), 1)
 	return true
+}
+
+func vttSourceExt(candidate flow.SubtitleCandidate) string {
+	if candidate.Embedded {
+		return ".vtt"
+	}
+	return "." + candidate.Format
+}
+
+func fetchSubtitlePayload(ctx context.Context, torrent *torr.Torrent, video, track int, candidate flow.SubtitleCandidate, format string) ([]byte, error) {
+	if candidate.Embedded && candidate.StreamIndex != nil {
+		if torrent == nil || torrent.TorrentSpec == nil || !remux.Available() {
+			return nil, flow.ErrSubtitle
+		}
+		target := "vtt"
+		if format == "original" {
+			target = candidate.Format
+		}
+		link := config.LoopbackBaseURL() + "/play/" + torrent.Hash().HexString() + "/" + strconv.Itoa(video)
+		return remux.ExtractSubtitle(ctx, torr.InternalMediaURL(link, true), *candidate.StreamIndex, target)
+	}
+	data, _, err := torrent.SubtitleBytes(ctx, video, track)
+	return data, err
 }

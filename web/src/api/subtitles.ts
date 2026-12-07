@@ -16,6 +16,9 @@ const subtitleSchema = z.object({
         forced: z.boolean(),
         hearing_impaired: z.boolean(),
         match: z.enum(["exact", "episode", "ambiguous"]),
+        embedded: z.boolean().optional(),
+        stream_index: z.number().int().nonnegative().optional(),
+        title: z.string().max(256).optional(),
       }),
     )
     .max(100),

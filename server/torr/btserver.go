@@ -388,6 +388,21 @@ func (bt *BTServer) handleAlert(a *lt.Alert) {
 		bt.statsMu.Unlock()
 		return
 	}
+	if a.Type == "alerts_dropped" || a.Type == "alerts_dropped_alert" {
+		if a.PieceFinishedDropped {
+			for _, tor := range bt.ListTorrents() {
+				if tor == nil {
+					continue
+				}
+				if h := tor.LTHandle(); h != nil {
+					if cache := torrstor.Global().CacheByHash(tor.StorageHash()); cache != nil {
+						cache.ReconcileCompletedPieces(h)
+					}
+				}
+			}
+		}
+		return
+	}
 	if a.TorrentHash == "" {
 		return
 	}
@@ -505,6 +520,7 @@ func buildSessionConfig() (lt.SessionConfig, error) {
 		"request_queue_time":           1,
 		"max_out_request_queue":        1500, // cap outstanding block requests per peer
 		"max_allowed_in_request_queue": 2000, // libtorrent default
+		"alert_queue_size":             10000,
 		"send_buffer_watermark":        500 * 1024,
 		"send_buffer_watermark_factor": 50,
 		"connection_speed":             250, // outgoing connection attempts per second (default 30)

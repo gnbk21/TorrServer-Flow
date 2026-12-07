@@ -478,7 +478,8 @@
       "check": "Verifică acest browser",
       "possible": "Browserul indică suport posibil pentru familia de codecuri.",
       "unconfirmed": "Browserul nu indică suport pentru această combinație.",
-      "unknown": "Informații insuficiente în cache pentru evaluarea browserului."
+      "unknown": "Informații insuficiente în cache pentru evaluarea browserului.",
+      "remuxMode": "Remux audio AAC (FFmpeg, video fără pierderi)"
     },
     "sidecars": {
       "title": "Subtitrări din torrent",
@@ -493,7 +494,8 @@
       "copy": "Copiază legătura privată a subtitrării",
       "fallback": "Detectarea depinde de player. Folosiți legătura sau atașați manual fișierul descărcat. WebVTT simplifică stilurile ASS.",
       "deferred": "Subtitrările sunt indisponibile ori amânate pentru protejarea redării. Reîncercați sau atașați-le manual.",
-      "truncated": "Sunt afișate doar primele 100 de subtitrări potrivite."
+      "truncated": "Sunt afișate doar primele 100 de subtitrări potrivite.",
+      "embedded": "Pistă încorporată"
     }
   },
   "runtime": {
@@ -605,7 +607,10 @@
       "AUTH_ACCEPTED": "Cerere autentificată acceptată.",
       "MANAGEMENT_ORIGIN_DENIED": "Originea de administrare a fost refuzată:",
       "MANAGEMENT_HOST_DENIED": "Numele gazdei de administrare a fost refuzat:"
-    }
+    },
+    "tvTitle": "Configurare rapidă Smart TV / Lampa / VLC",
+    "lampaSteps": "Lampa: Setări -> TorrServer -> Link principal -> {{url}}",
+    "vlcSteps": "VLC / Kodi: Deschide flux de rețea -> {{url}}"
   },
   "app": {
     "error": "Pagina nu poate fi afișată.",
@@ -1443,6 +1448,12 @@
         "CAPTURE_DISCARDED": "Captură incompletă, prea mare sau eșuată eliminată",
         "CAPTURE_SAVED": "Captură privată salvată"
       }
+    },
+    "presets": {
+      "label": "Presetări",
+      "conservative": "Conservator",
+      "adaptive": "Adaptiv",
+      "highBitrate4k": "Bitrate ridicat 4K"
     }
   },
   "preparation": {

@@ -230,6 +230,10 @@ func stream(c *gin.Context) {
 		// HEAD probe, a small byte probe (bytes=0-N), or a seek (bytes=M-), which
 		// the reader's own window handles. The web "Preload" button (&preload)
 		// already buffered, so skip when it ran.
+		if wantsAudioRemux(c) {
+			serveAudioRemux(c, tor, index)
+			return
+		}
 		if !preload && shouldPreloadOnPlay(c.Request) {
 			torr.PreloadOnPlay(c.Request.Context(), tor, index)
 		}
@@ -397,6 +401,10 @@ func streamNoAuth(c *gin.Context) {
 	} else
 	// return play if query
 	if play {
+		if wantsAudioRemux(c) {
+			serveAudioRemux(c, tor, index)
+			return
+		}
 		if !preload && shouldPreloadOnPlay(c.Request) {
 			torr.PreloadOnPlay(c.Request.Context(), tor, index)
 		}

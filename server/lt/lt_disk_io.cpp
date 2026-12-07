@@ -60,20 +60,47 @@ namespace {
 // allocator therefore has process lifetime and separately bounds retained bytes.
 class completion_allocator final : public lt::buffer_allocator_interface {
 public:
+    static constexpr std::size_t kStandardBlockSize = 16 * 1024;
+    static constexpr std::size_t kMaxPooledBlocks = 256; // 4 MiB ceiling
+
+    ~completion_allocator() {
+        std::lock_guard<std::mutex> lock(pool_mu_);
+        for (auto* header : freelist_) std::free(header);
+        freelist_.clear();
+    }
+
     char* allocate(std::size_t size) {
         auto used = bytes_.load();
         do {
             if (size > flow_io_queue::limit_bytes-used) return nullptr;
         } while (!bytes_.compare_exchange_weak(used, used+size));
-        auto* header = static_cast<std::size_t*>(std::malloc(sizeof(std::size_t)+size));
-        if (!header) { bytes_ -= size; return nullptr; }
-        *header = size;
+        std::size_t* header = nullptr;
+        if (size == kStandardBlockSize) {
+            std::lock_guard<std::mutex> lock(pool_mu_);
+            if (!freelist_.empty()) {
+                header = freelist_.back();
+                freelist_.pop_back();
+            }
+        }
+        if (!header) {
+            header = static_cast<std::size_t*>(std::malloc(sizeof(std::size_t)+size));
+            if (!header) { bytes_ -= size; return nullptr; }
+            *header = size;
+        }
         return reinterpret_cast<char*>(header+1);
     }
     void free_disk_buffer(char* buffer) override {
         if (!buffer) return;
         auto* header = reinterpret_cast<std::size_t*>(buffer)-1;
-        bytes_ -= *header;
+        auto const size = *header;
+        bytes_ -= size;
+        if (size == kStandardBlockSize) {
+            std::lock_guard<std::mutex> lock(pool_mu_);
+            if (freelist_.size() < kMaxPooledBlocks) {
+                freelist_.push_back(header);
+                return;
+            }
+        }
         std::free(header);
     }
 #if LIBTORRENT_VERSION_NUM >= 20100
@@ -83,6 +110,8 @@ public:
 #endif
 private:
     std::atomic<std::size_t> bytes_{0};
+    std::mutex pool_mu_;
+    std::vector<std::size_t*> freelist_;
 };
 completion_allocator g_completion_allocator;
 
