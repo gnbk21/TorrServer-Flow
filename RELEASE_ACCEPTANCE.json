@@ -659,18 +659,45 @@
       "field_acceptance_passed": false,
       "personal_configuration_uploaded": false,
       "owner_installation_replaced": false
+    },
+    {
+      "date": "2026-12-08",
+      "scope": "Flow 1.5.0 (Milestone 1 + Milestone 2): 1.4.1 hardening, OpenSSL 3.5.10, multipathtcp=0, pooled MemPiece, batched CGo deadlines/we_dont_have, 16 KiB disk freelist, alert_queue_size + zombie eviction reconciliation, SSE telemetry, embedded subtitles, audio remux, MCP tools, and MatriX.152 parity",
+      "tag": "MatriX.152.Flow-v1.5.0",
+      "result": "passed_automated_source_and_controlled_benchmarks",
+      "libtorrent_version": "2.1.3",
+      "libtorrent_rev": "87b77c039e98200e0e7625ddc5bdc55b44c7f2c1",
+      "openssl_version": "3.5.10",
+      "integrated_themes": [
+        "OpenSSL 3.5.10 upgrade, //go:debug multipathtcp=0, pooled 256 KiB MemPiece slabs, GStreamer sid isolation + VAAPI, Torznab categories, and rate-limit-resilient installers (PR #3, 2507035f)",
+        "Batched CGo piece deadlines & single-pass we_dont_have, 16 KiB native read freelist, and scheduler presets (PR #4, 85c223d8)",
+        "Multiplexed /flow/events SSE + async FlowTray.ps1, passive embedded MKV/MP4 WebVTT subtitle extraction, optional ?remux=audio FFmpeg AAC remuxing, 5 Flow MCP tools, and TV/Lampa setup (PR #4, 998318bc / 9cf7aea2)",
+        "alert_queue_size=10000, C++ unused block-chatter filtering, alerts_dropped_alert + evictPass dropped piece_finished reconciliation eliminating high-bitrate outage zombie pieces (PR #4, eee23a2f)"
+      ],
+      "ci_evidence": {
+        "pr4_build_run": 47867624831,
+        "high_bitrate_comparison": "10/10 passed including (90, outages, 512, 4, disk) and (120, healthy, 2048, 16, disk)",
+        "parallel_streaming": "8/8 passed",
+        "controlled_integration": "8/8 passed",
+        "develop_branch_checks_run": 47881352206,
+        "develop_codeql_run": 47881352131,
+        "open_codeql_alerts": 20
+      },
+      "field_acceptance_passed": false,
+      "personal_configuration_uploaded": false,
+      "owner_installation_replaced": false
     }
   ],
   "remaining": [],
   "publication_policy": {
     "owner_authorized": true,
-    "authorization": "Publish 1.4.0 directly as Latest release after CI and controlled benchmarks pass, with physical field validation gaps disclosed.",
+    "authorization": "Publish 1.5.0 directly as Latest release after CI and controlled benchmarks pass, with physical field validation gaps disclosed.",
     "policy": "Publish stable releases as Latest after automated gates pass, while explicitly disclosing unfinished physical Windows/Android field validation authorized by the owner.",
     "field_checks_are_not_passed": true,
     "tagged_gate_required": "ts_release.yml rebuilds and verifies the exact tagged source before publication.",
-    "requested_release": "MatriX.148.Flow-v1.4.0",
-    "latest_owner_request": "Publish TorrServer-Flow 1.4.0 (MatriX.148.Flow-v1.4.0) as the Latest release with Section 4 controlled benchmarks, Section 5 diagnostics, PRs #20/#22/#23/#29-#35, and libtorrent v2.1.3.",
-    "further_two_hour_tests": "Not re-run for 1.4.0; covered by 1.3.0 baseline history and controlled loopback suites.",
+    "requested_release": "MatriX.152.Flow-v1.5.0",
+    "latest_owner_request": "Publish TorrServer-Flow 1.5.0 (MatriX.152.Flow-v1.5.0) as the Latest release after Milestone 1 & Milestone 2.",
+    "further_two_hour_tests": "Not re-run for 1.5.0; covered by 1.3.0 endurance history and 1.5.0 10/10 high-bitrate-comparison matrix.",
     "stage_before_publish": ""
   },
   "remaining_field_validation": [
@@ -679,7 +706,7 @@
     "Multi-hour continuous playback resource endurance on physical hardware",
     "Manual screen-reader accessibility verification"
   ],
-  "release_target": "MatriX.148.Flow-v1.4.1",
+  "release_target": "MatriX.152.Flow-v1.5.0",
   "published_tag": "MatriX.148.Flow-v1.4.0",
   "published_source_commit": "60280fe2f69ebd1aafa51310214b255bb3c195f3",
   "release_qualification": {

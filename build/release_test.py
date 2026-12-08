@@ -8,7 +8,8 @@ class ReleaseClassification(unittest.TestCase):
     def test_channels(self):
         self.assertEqual(classify("MatriX.145.Flow-v1.0.0"), "stable")
         self.assertEqual(classify("MatriX.148.Flow-v1.2.0"), "stable")
-        for tag in ("MatriX.148.Flow-v1.2.0-preview.1", "MatriX.148.Flow-v1.2.0-alpha.1", "MatriX.148.Flow-v1.2.0-beta.1", "MatriX.148.Flow-v1.2.0-rc.1", "MatriX.145.Flow-preview.1", "MatriX.145.Flow-v0.2.0-preview.1", "MatriX.145.Flow-v1.0.0-rc.2"):
+        self.assertEqual(classify("MatriX.152.Flow-v1.5.0"), "stable")
+        for tag in ("MatriX.152.Flow-v1.5.0-rc.1", "MatriX.148.Flow-v1.2.0-preview.1", "MatriX.148.Flow-v1.2.0-alpha.1", "MatriX.148.Flow-v1.2.0-beta.1", "MatriX.148.Flow-v1.2.0-rc.1", "MatriX.145.Flow-preview.1", "MatriX.145.Flow-v0.2.0-preview.1", "MatriX.145.Flow-v1.0.0-rc.2"):
             self.assertEqual(classify(tag), "preview")
 
     def test_foreign_or_ambiguous_tags_fail_closed(self):

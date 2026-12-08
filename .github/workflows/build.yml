@@ -93,7 +93,7 @@ jobs:
           assert run['status']=='completed' and run['conclusion']=='success'
           assert run['path']=='.github/workflows/ts_release.yml' and run['event']=='push'
           source=run['head_sha']; assert re.fullmatch(r'[a-f0-9]{40}',source)
-          tag=run['head_branch']; assert re.fullmatch(r'MatriX\.(?:145|148)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+',tag)
+          tag=run['head_branch']; assert re.fullmatch(r'MatriX\.(?:145|148|152)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+',tag)
           release=json.loads(subprocess.check_output(['gh','api',f'repos/{os.environ["GITHUB_REPOSITORY"]}/releases/tags/{tag}']))
           assert not release['draft'] and not release['prerelease']
           assert subprocess.check_output(['git','rev-parse',tag+'^{commit}'],text=True).strip()==source
@@ -122,7 +122,7 @@ jobs:
       - run: bash build/ci-apt.sh g++-mingw-w64-x86-64
       - name: Build private candidate
         env:
-          TS_VERSION: ${{ format('MatriX.148.Flow-dev-{0}', github.sha) }}
+          TS_VERSION: ${{ format('MatriX.152.Flow-dev-{0}', github.sha) }}
         run: bash build/windows-amd64.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -167,7 +167,7 @@ jobs:
           path: server/web/pages/template
       - name: Validate actual cross-platform binary and dependency inventory
         env:
-          FLOW_VERSION: ${{ inputs.version || format('MatriX.148.Flow-dev-{0}', github.sha) }}
+          FLOW_VERSION: ${{ inputs.version || format('MatriX.152.Flow-dev-{0}', github.sha) }}
         run: |
           python3 build/sbom.py --artifacts inventory-binaries --native-sources _src --output inventory/SBOM.cdx.json --tag "$FLOW_VERSION" --commit "$GITHUB_SHA"
           node build/validate_sbom.cjs inventory/SBOM.cdx.json
@@ -327,7 +327,7 @@ jobs:
           cache-dependency-path: server/go.sum
       - name: Build
         env:
-          TS_VERSION: ${{ inputs.version || format('MatriX.148.Flow-dev-{0}', github.sha) }}
+          TS_VERSION: ${{ inputs.version || format('MatriX.152.Flow-dev-{0}', github.sha) }}
         run: |
           python3 build/release_checkout.py --version "$TS_VERSION"
           bash build/linux-amd64.sh
@@ -349,7 +349,7 @@ jobs:
       - name: Build symbol-preserving native profiler fixture
         env:
           TS_PROFILE_SYMBOLS: '1'
-          TS_VERSION: ${{ format('MatriX.148.Flow-profile-{0}', github.sha) }}
+          TS_VERSION: ${{ format('MatriX.152.Flow-profile-{0}', github.sha) }}
         run: |
           python3 build/release_checkout.py --version "$TS_VERSION"
           bash build/linux-amd64.sh
@@ -432,7 +432,7 @@ jobs:
 
       - name: Build
         env:
-          TS_VERSION: ${{ inputs.version || format('MatriX.148.Flow-dev-{0}', github.sha) }}
+          TS_VERSION: ${{ inputs.version || format('MatriX.152.Flow-dev-{0}', github.sha) }}
         run: |
           python3 build/release_checkout.py --version "$TS_VERSION"
           bash build/${{ matrix.target }}.sh
@@ -473,7 +473,7 @@ jobs:
       - name: Build update lifecycle fixture
         if: matrix.target == 'windows-amd64'
         env:
-          TS_VERSION: MatriX.148.Flow-v0.0.0-rc.0
+          TS_VERSION: MatriX.152.Flow-v0.0.0-rc.0
         run: bash build/windows-amd64.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.target == 'windows-amd64'
@@ -489,7 +489,7 @@ jobs:
       - name: Build branch update candidate fixture
         if: matrix.target == 'windows-amd64' && inputs.version == ''
         env:
-          TS_VERSION: MatriX.148.Flow-v0.0.0-rc.1
+          TS_VERSION: MatriX.152.Flow-v0.0.0-rc.1
         run: bash build/windows-amd64.sh
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.target == 'windows-amd64' && inputs.version == ''
@@ -505,7 +505,7 @@ jobs:
         if: matrix.target == 'windows-amd64'
         env:
           TS_PROFILE_SYMBOLS: '1'
-          TS_VERSION: ${{ format('MatriX.148.Flow-profile-{0}', github.sha) }}
+          TS_VERSION: ${{ format('MatriX.152.Flow-profile-{0}', github.sha) }}
         run: |
           python3 build/release_checkout.py --version "$TS_VERSION"
           bash build/${{ matrix.target }}.sh
@@ -727,7 +727,7 @@ jobs:
       - name: Optional measured PGO comparison
         if: inputs.evaluate_pgo
         env:
-          TS_VERSION: ${{ inputs.version || format('MatriX.148.Flow-dev-{0}', github.sha) }}
+          TS_VERSION: ${{ inputs.version || format('MatriX.152.Flow-dev-{0}', github.sha) }}
         run: |
           cp _out/TorrServer-LT-linux-amd64 _out/TorrServer-LT-linux-amd64-baseline
           python3 build/high_bitrate_check.py --executable _out/TorrServer-LT-linux-amd64-baseline --output _out/pgo-training --profile adaptive --mbps 120 --seconds 60 --cache-mb 512 --preload --capture-go --cases healthy outages mixed-peers bursts

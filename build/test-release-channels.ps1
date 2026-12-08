@@ -54,6 +54,17 @@ if ((Compare-FlowVersions 'MatriX.148.Flow-v1.2.0' 'MatriX.145.Flow-v1.1.9') -le
 if ((Compare-FlowVersions 'MatriX.148.Flow-v1.2.0' 'MatriX.145.Flow-v1.10.0') -ge 0) { throw 'Prefix overrode Flow semantic version ordering.' }
 Write-Output 'Legacy/current prefix compatibility passed.'
 
+$fixtureLatestTag = 'MatriX.152.Flow-v1.5.0'
+$fixtureReleases = @(
+    (Release 'MatriX.148.Flow-v1.4.0' $false),
+    (Release 'MatriX.152.Flow-v1.5.0' $false),
+    (Release 'MatriX.152.Flow-v1.5.0-rc.1' $true)
+)
+if ((Get-FlowRelease stable).Version -ne $fixtureLatestTag) { throw '152-prefix stable release was rejected.' }
+if ((Get-FlowRelease preview).Version -ne 'MatriX.152.Flow-v1.5.0-rc.1') { throw '152-prefix preview selection failed.' }
+if ((Compare-FlowVersions 'MatriX.152.Flow-v1.5.0' 'MatriX.148.Flow-v1.4.0') -le 0) { throw 'Cross-prefix 148->152 upgrade failed.' }
+Write-Output '152 prefix selection passed.'
+
 # Rate-limit fallback and bearer header scoping checks
 $seenApiAuth = $null
 $seenAssetAuth = $null
@@ -68,7 +79,7 @@ function Invoke-RestMethod {
     if ($Uri -ne 'https://github.com/gnbk21/TorrServer-Flow/releases/latest/download/release.json') {
         throw "Unexpected fallback URL: $Uri"
     }
-    [pscustomobject]@{schema_version=1;repository='gnbk21/TorrServer-Flow';channel=$script:directChannel;Version='MatriX.148.Flow-v1.4.0';commit=$fixtureCommit}
+    [pscustomobject]@{schema_version=1;repository='gnbk21/TorrServer-Flow';channel=$script:directChannel;Version='MatriX.152.Flow-v1.5.0';commit=$fixtureCommit}
 }
 $prevFlowTok = $env:FLOW_GITHUB_TOKEN
 $prevGhTok = $env:GITHUB_TOKEN
@@ -76,7 +87,7 @@ try {
     $env:FLOW_GITHUB_TOKEN = 'test-token-value'
     $env:GITHUB_TOKEN = $null
     $fallback = Get-FlowRelease stable
-    if ($fallback.Version -ne 'MatriX.148.Flow-v1.4.0') { throw 'Direct stable fallback failed.' }
+    if ($fallback.Version -ne 'MatriX.152.Flow-v1.5.0') { throw 'Direct stable fallback failed.' }
     if ($seenApiAuth -ne 'Bearer test-token-value') { throw 'Bearer token was not attached to api.github.com call.' }
     if ($null -ne $seenAssetAuth) { throw 'Authorization header leaked to release asset CDN URL.' }
 

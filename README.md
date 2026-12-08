@@ -4,8 +4,8 @@ TorrServer-Flow is a GitHub fork of [TorrServer](https://github.com/YouROK/TorrS
 
 It preserves TorrServer's piece cache, settings format, and HTTP API while adding an embedded Material 3 web interface, adaptive streaming controls, episode preparation, playback diagnostics, and verified Windows/container packaging.
 
-> **Current release — Flow 1.4.0 (`MatriX.148.Flow-v1.4.0`):** `libtorrent` v2.1.3, playback-wait diagnostics export (`reconnect_timing`), weak-swarm controlled benchmarks, bounded GStreamer probe concurrency, and import/storage reliability fixes.
-> [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) · [1.4.0 release](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.148.Flow-v1.4.0) · [Release notes](RELEASE_1_4_0_NOTES.md) · [Security policy](SECURITY.md) · [Documentation index](docs/README.md)
+> **Current release — Flow 1.5.0 (`MatriX.152.Flow-v1.5.0`):** `libtorrent` v2.1.3 + static OpenSSL `3.5.10`, pooled `256 KiB` RAM slabs, batched CGo scheduling, alert-queue zombie eviction fix, multiplexed `/flow/events` SSE telemetry, embedded MKV/MP4 subtitles, optional `?remux=audio` FFmpeg AAC remuxing, 5 Flow MCP tools, and `MatriX.152` parity.
+> [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) · [1.5.0 release](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.152.Flow-v1.5.0) · [Release notes](RELEASE_1_5_0_NOTES.md) · [Security policy](SECURITY.md) · [Documentation index](docs/README.md)
 
 *Note: Standard binaries keep `TorrServer-LT-*` filenames so existing updaters stay compatible. The `Legacy` swarm profile stays default and experimental tuning stays opt-in.*
 
@@ -15,7 +15,7 @@ It preserves TorrServer's piece cache, settings format, and HTTP API while addin
 
 ### Windows (recommended portable bundle)
 
-1. Download **`TorrServer-Flow-windows-amd64-MatriX.148.Flow-v1.4.0.zip`** from the [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) and extract it. (Standalone `TorrServer-LT-windows-amd64.exe` and the optional `-gst.exe` variant for GStreamer HLS transcoding are also published separately; direct playback uses the standard binary and needs no GStreamer install.)
+1. Download **`TorrServer-Flow-windows-amd64-MatriX.152.Flow-v1.5.0.zip`** from the [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) and extract it. (Standalone `TorrServer-LT-windows-amd64.exe` and the optional `-gst.exe` variant for GStreamer HLS transcoding are also published separately; direct playback uses the standard binary and needs no GStreamer install.)
 2. Start the server with a dedicated port and state folder:
 
    ```powershell
@@ -126,7 +126,7 @@ Additional opt-in high-bitrate and weak-swarm experiments (`Flow.CapacityAwareRe
 
 Automated CI validates Go/C++ unit suites, React/TypeScript checks and Playwright browser tests, CycloneDX SBOM and reproducible packaging, CodeQL/govulncheck scans, Linux/Windows service lifecycle checks, and controlled loopback streaming benchmarks (including 90/120 Mbps sustained `--disk`/`--ram` and weak-swarm suites).
 
-Real-device Android (`Lampa` / `Just Player`) playback matrices, physical PC sleep/wake or live Wi-Fi/cellular handovers, multi-hour real-hardware endurance runs, and manual screen-reader checks are **not** automated in CI and remain disclosed limits in [RELEASE_1_4_0_NOTES.md](RELEASE_1_4_0_NOTES.md), [RELEASE_ACCEPTANCE.json](RELEASE_ACCEPTANCE.json), and [STATUS.md](STATUS.md).
+Real-device Android (`Lampa` / `Just Player`) playback matrices, physical PC sleep/wake or live Wi-Fi/cellular handovers, multi-hour real-hardware endurance runs, and manual screen-reader checks are **not** automated in CI and remain disclosed limits in [RELEASE_1_5_0_NOTES.md](RELEASE_1_5_0_NOTES.md), [RELEASE_ACCEPTANCE.json](RELEASE_ACCEPTANCE.json), and [STATUS.md](STATUS.md).
 
 ---
 
@@ -145,7 +145,7 @@ Real-device Android (`Lampa` / `Just Player`) playback matrices, physical PC sle
   ```
 
 - **Native & Go server:** Uses Go `1.27.4` ([server/go.mod](server/go.mod)) with CGo against pinned native `Boost`/`OpenSSL`/`libtorrent` trees ([build/_common.sh](build/_common.sh)). A plain `go build` without those C++ static libraries will not link; see [build/README.md](build/README.md) (including the Windows MSYS2 UCRT64 setup) and [CI_PIPELINE.md](CI_PIPELINE.md).
-- **Branch model:** `develop` is the default integration branch; `master` receives stable releases (`MatriX.148.Flow-v*`).
+- **Branch model:** `develop` is the default integration branch; `master` receives stable releases (`MatriX.152.Flow-v*`).
 
 ---
 

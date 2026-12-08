@@ -19,11 +19,11 @@ GST = {"windows-amd64", "linux-amd64", "linux-arm64", "darwin-amd64", "darwin-ar
 
 
 def classify(tag):
-    if re.fullmatch(r"MatriX\.(?:145|148)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+", tag):
+    if re.fullmatch(r"MatriX\.(?:145|148|152)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+", tag):
         return "stable"
-    if re.fullmatch(r"MatriX\.(?:145|148)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+-(preview|alpha|beta|rc)\.[0-9]+", tag) or re.fullmatch(r"MatriX\.(?:145|148)\.Flow-preview\.[0-9]+", tag):
+    if re.fullmatch(r"MatriX\.(?:145|148|152)\.Flow-v[0-9]+\.[0-9]+\.[0-9]+-(preview|alpha|beta|rc)\.[0-9]+", tag) or re.fullmatch(r"MatriX\.(?:145|148|152)\.Flow-preview\.[0-9]+", tag):
         return "preview"
-    raise ValueError("Use MatriX.148.Flow-vX.Y.Z or MatriX.148.Flow-vX.Y.Z-preview.N (legacy MatriX.145.Flow tags remain supported)")
+    raise ValueError("Use MatriX.152.Flow-vX.Y.Z or MatriX.152.Flow-vX.Y.Z-preview.N (legacy MatriX.145.Flow and MatriX.148.Flow tags remain supported)")
 
 
 def digest(path):

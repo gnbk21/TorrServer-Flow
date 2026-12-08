@@ -19,6 +19,7 @@ class CleanReleaseCheckout(unittest.TestCase):
             source.write_text('committed source\n')
             git('add','source.go');git('commit','--quiet','-m','controlled source')
             self.assertTrue(verify('MatriX.148.Flow-v1.2.0',root))
+            self.assertTrue(verify('MatriX.152.Flow-v1.5.0',root))
             source.write_text('uncommitted change\n')
             with self.assertRaisesRegex(ValueError,'uncommitted'):
                 verify('MatriX.148.Flow-v1.2.0',root)

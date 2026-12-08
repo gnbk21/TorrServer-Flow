@@ -101,7 +101,7 @@ jobs:
       # base binary AND the -gst variant (see build/_deps.sh go_build).
       - name: Build
         env:
-          TS_VERSION: ${{ inputs.version || format('MatriX.148.Flow-dev-{0}', github.sha) }}
+          TS_VERSION: ${{ inputs.version || format('MatriX.152.Flow-dev-{0}', github.sha) }}
         run: |
           python3 build/release_checkout.py --version "$TS_VERSION"
           bash build/darwin-native.sh ${{ matrix.arch }}
