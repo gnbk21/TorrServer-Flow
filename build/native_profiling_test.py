@@ -11,7 +11,9 @@ import native_profiling as profiling
 
 class NativeProfiling(unittest.TestCase):
     def test_refuses_host_capture_and_platform_mismatch(self):
-        with patch.dict(profiling.os.environ, {}, clear=True):
+        # Do not clear the process environment. On Windows that can remove
+        # empty Git configuration values inherited by later subprocesses.
+        with patch.object(profiling.os, 'environ', {}):
             with self.assertRaises(ValueError): profiling.validate('etw')
             with self.assertRaises(ValueError): profiling.validate('perfetto')
         with patch.object(profiling, 'os', SimpleNamespace(name='nt', environ={
@@ -34,7 +36,7 @@ class NativeProfiling(unittest.TestCase):
             with patch.object(profiling, 'validate'), patch.object(profiling, 'command', side_effect=command), \
                  patch.object(profiling.os, 'getuid', return_value=1001, create=True), \
                  patch.object(profiling.os, 'getgid', return_value=1001, create=True), \
-                 patch.dict(profiling.os.environ, {'FLOW_PROFILE_SOURCE_RUN': '38087989863'}), \
+                 patch.object(profiling.os, 'environ', {**profiling.os.environ, 'FLOW_PROFILE_SOURCE_RUN': '38087989863'}), \
                  patch.object(profiling.subprocess, 'run', side_effect=run):
                 if '10,10,0' in csv:
                     result = profiling.capture(server, 'perfetto', 30, root)
@@ -146,7 +148,7 @@ class NativeProfiling(unittest.TestCase):
         server = SimpleNamespace(process=SimpleNamespace(pid=417, poll=lambda:None))
         for identity in ('0', '-1', 'not-a-run', '01'):
             with patch.object(profiling, 'validate'), patch.object(profiling, 'command') as command, \
-                 patch.dict(profiling.os.environ, {'FLOW_PROFILE_SOURCE_RUN': identity}):
+                 patch.object(profiling.os, 'environ', {**profiling.os.environ, 'FLOW_PROFILE_SOURCE_RUN': identity}):
                 with self.assertRaisesRegex(ValueError, 'positive numeric identity'):
                     profiling.capture(server, 'perfetto', 30)
                 command.assert_not_called()
