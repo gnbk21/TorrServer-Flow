@@ -1,0 +1,1 @@
+import{a as e,c as t,n,o as r}from"./schemas-Ct8qkdL4.js";var i=r({state:t(),connectivity:t(),addresses:n(t()).nullable(),checked_at:t(),changed_at:t(),next_check_seconds:e(),reannounce_count:e()}).passthrough();export{i as t};

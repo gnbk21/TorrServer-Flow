@@ -64,7 +64,7 @@ func TestProxyCancellationAndRedirectGuard(t *testing.T) {
 	config := settings.NewDefaultConfig()
 	config.Flow.MSXAllowLAN = true
 	settings.StoreBTsets(config)
-	t.Cleanup(func() { settings.StoreBTsets(previous); lanTransport.CloseIdleConnections() })
+	t.Cleanup(func() { settings.StoreBTsets(previous) })
 	started := make(chan struct{})
 	cancelled := make(chan struct{})
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -77,6 +77,7 @@ func TestProxyCancellationAndRedirectGuard(t *testing.T) {
 		close(cancelled)
 	}))
 	defer upstream.Close()
+	t.Setenv("FLOW_ALLOWED_LAN_ORIGINS", upstream.URL)
 	ctx, _ := gin.CreateTestContext(httptest.NewRecorder())
 	requestCtx, cancel := context.WithCancel(context.Background())
 	ctx.Request = httptest.NewRequest(http.MethodGet, "/msx/proxy", nil).WithContext(requestCtx)
@@ -141,4 +142,32 @@ func TestLauncherConcurrentReadsAndWrites(t *testing.T) {
 		}()
 	}
 	workers.Wait()
+}
+
+func TestHostSelectedShareOnly(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("FLOW_MSX_MEDIA_ROOT", root)
+	if err := os.WriteFile(filepath.Join(root, "sample.txt"), []byte("selected"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	previous := settings.HttpAuth
+	settings.HttpAuth = false
+	t.Cleanup(func() { settings.HttpAuth = previous })
+	router := gin.New()
+	SetupRoute(router)
+	for _, method := range []string{"GET", "POST", "GET"} {
+		path := "/files/sample.txt"
+		if method == "POST" {
+			path = "/files"
+		}
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, httptest.NewRequest(method, path, strings.NewReader(`"another-folder"`)))
+		if method == "POST" {
+			if w.Code != 400 {
+				t.Fatal(w.Code)
+			}
+		} else if w.Code != 200 || w.Body.String() != "selected" {
+			t.Fatal(w.Code)
+		}
+	}
 }

@@ -1,3 +1,4 @@
+import { orderedVideos } from "../../lib/episodes";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { flowApi } from "../../api/flow";
 import { useSettings } from "../../hooks/queries";
@@ -113,16 +114,10 @@ export function TorrentFilesDialog({
     [info.data?.file_stats, torrent.file_stats],
   );
   const ordered = useMemo(() => {
-    const videos = files.filter(
-      (file) =>
-        /\.(mp4|mkv|m4v|avi|webm|mov|ts|m2ts|mpg|mpeg|flv|wmv|ogv|3gp|vob|mts)$/i.test(
-          file.path,
-        ) && !/(?:^|[\\/ ._-])sample(?:[\\/ ._-]|$)/i.test(file.path),
-    );
+    const videos = orderedVideos(files);
+    if (videos.length) return videos;
     const sorter = new Intl.Collator(undefined, { numeric: true });
-    return (videos.length ? videos : files)
-      .slice()
-      .sort((a, b) => sorter.compare(a.path, b.path));
+    return files.slice().sort((a, b) => sorter.compare(a.path, b.path));
   }, [files]);
   const byID = useMemo(
     () => new Map(ordered.map((file, i) => [file.id, i])),

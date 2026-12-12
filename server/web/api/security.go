@@ -1,6 +1,8 @@
 package api
 
 import (
+	"context"
+	"crypto/rand"
 	"github.com/gin-gonic/gin"
 	"net"
 	"net/http"
@@ -9,7 +11,9 @@ import (
 	"path"
 	"server/diagnostics"
 	"server/flow"
+	"server/mimetype"
 	"server/netpolicy"
+	"server/remux"
 	sets "server/settings"
 	"server/torr"
 	linkutils "server/web/api/utils"
@@ -141,6 +145,7 @@ func playbackLink(c *gin.Context) {
 		return
 	}
 	var req struct {
+		Kind          string `json:"kind"`
 		Hash          string `json:"hash"`
 		Index         int    `json:"index"`
 		SubtitleIndex int    `json:"subtitle_file_index,omitempty"`
@@ -154,9 +159,11 @@ func playbackLink(c *gin.Context) {
 		c.AbortWithStatus(404)
 		return
 	}
+	name := ""
 	found := false
 	for _, f := range tor.Status().FileStats {
 		if f.Id == req.Index {
+			name = path.Base(strings.ReplaceAll(f.Path, "\\", "/"))
 			found = true
 			break
 		}
@@ -184,13 +191,29 @@ func playbackLink(c *gin.Context) {
 	if normalized, ok := flow.NormalizeLookupInfoHash(req.Hash); ok {
 		claimHash = normalized
 	}
-	token, err := playbackSigner.Mint(flow.PlaybackClaim{Viewer: viewerID(c), Hash: claimHash, Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
+	owner, id := viewerID(c), rand.Text()
+	token, err := playbackSigner.Mint(flow.PlaybackClaim{Grant: id, Viewer: owner, Hash: claimHash, Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
 	if err != nil {
 		c.AbortWithStatus(400)
 		return
 	}
 	c.Header("Cache-Control", "no-store")
-	result := gin.H{"schema_version": 1, "path": "/flow/play/" + url.PathEscape(token), "expires_at": expires.UTC(), "revoked_on_restart": true}
+	switch req.Kind {
+	case "phone", "cast", "share", "player":
+	default:
+		req.Kind = "player"
+	}
+	if links.issue(owner, handoff{ID: id, Name: name, Kind: req.Kind, Created: time.Now().UTC(), Expires: time.Unix(expires.Unix(), 0).UTC()}) != nil {
+		c.AbortWithStatus(429)
+		return
+	}
+	result := gin.H{"id": id, "schema_version": 1, "path": "/flow/play/" + url.PathEscape(token), "expires_at": expires.UTC(), "revoked_on_restart": true}
+	if req.Kind == "cast" {
+		header := http.Header{}
+		mimetype.SetStreamHeaders(header, name)
+		result["media_type"] = header.Get("Content-Type")
+		result["remux_available"] = remux.Available()
+	}
 	if req.SubtitleIndex > 0 {
 		candidate, _ := tor.SelectedSubtitle(req.Index, req.SubtitleIndex)
 		base := "/flow/play/" + url.PathEscape(token) + "/media"
@@ -209,6 +232,17 @@ func capabilityPlayback(c *gin.Context) {
 		c.AbortWithStatus(401)
 		return
 	}
+	lifetime, ok := links.use(claim, true)
+	if !ok {
+		c.AbortWithStatus(http.StatusGone)
+		return
+	}
+	ctx, cancel := context.WithCancel(c.Request.Context())
+	stop := context.AfterFunc(lifetime, cancel)
+	defer stop()
+	defer cancel()
+	c.Request = c.Request.WithContext(ctx)
+	c.Set("flow.grant", claim.Grant)
 	if strings.HasPrefix(c.Param("resource"), "/user-") {
 		serveAttachedCaption(c)
 		return

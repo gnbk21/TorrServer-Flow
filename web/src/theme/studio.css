@@ -669,3 +669,21 @@ p.panel[role="status"] {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.handoff-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  border-top: 1px solid var(--flow-border);
+  padding: 1rem 0;
+}
+.handoff-row div {
+  min-width: 0;
+}
+.handoff-row p,
+.handoff-row small {
+  font-size: 0.875rem;
+}

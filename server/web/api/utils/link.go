@@ -14,14 +14,14 @@ import (
 	"server/torrshash"
 )
 
-// ParseLink dispatches a string (magnet/url/file/hash/torrs token) to
+// ParseLink dispatches a string (magnet/url/hash/torrs token) to
 // the appropriate parser.
 func ParseLink(link string) (*torr.TorrentSpec, error) {
-	return torr.ParseLink(link)
+	return torr.ParseWebSource(context.Background(), link)
 }
 
 func ParseLinkContext(ctx context.Context, link string) (*torr.TorrentSpec, error) {
-	return torr.ParseLinkContext(ctx, link)
+	return torr.ParseWebSource(ctx, link)
 }
 
 // ParseFile reads a multipart upload and returns the spec.

@@ -38,7 +38,9 @@ export function RecentPlayback() {
     title: string;
     startSeconds?: number;
   }>();
-  const [resuming, setResuming] = useState<string>();
+  const [all, setAll] = useState(false);
+  const [restart, setRestart] = useState<string>();
+  const seen = new Set<string>();
   const [limit, setLimit] = useState(10);
   const mutate = async (work: () => Promise<unknown>) => {
     setBusy(true);
@@ -89,13 +91,22 @@ export function RecentPlayback() {
             Number(!!b.viewed?.timecode && !b.viewed.completed) -
             Number(!!a.viewed?.timecode && !a.viewed.completed),
         )
+        .filter((row) => {
+          if (all) return true;
+          if (seen.has(row.hash)) return false;
+          seen.add(row.hash);
+          return true;
+        })
         .slice(0, limit)
         .map((row) => {
           const key = `${row.hash}:${row.file_index}`;
-          const position = row.viewed?.timecode ?? 0;
+          const saved = row.viewed?.completed ? 0 : row.viewed?.timecode || 0;
+          const position = restart === key ? 0 : saved;
           return (
             <article key={key} className="panel space-y-3">
-              <h3 className="font-semibold break-words">{row.title}</h3>
+              <h3 className="font-semibold break-words">
+                <a href={"#/series/" + row.hash}>{row.title} →</a>
+              </h3>
               <p title={row.file_path} className="text-sm break-all">
                 {row.file_path.split(/[\\/]/).pop()}
               </p>
@@ -103,7 +114,7 @@ export function RecentPlayback() {
                 {t("recent.opened")}:{" "}
                 {new Date(row.last_opened_at).toLocaleString()}
               </p>
-              {position > 0 && (
+              {saved > 0 && (
                 <p>
                   {t(
                     row.viewed?.position_source === "legacy_saved" ||
@@ -111,7 +122,7 @@ export function RecentPlayback() {
                       ? "recent.legacyPosition"
                       : "recent.position",
                   )}
-                  : {formatDuration(position)}
+                  : {formatDuration(saved)}
                   {row.viewed?.position_updated_at
                     ? ` · ${new Date(row.viewed.position_updated_at).toLocaleString()}`
                     : ""}
@@ -126,21 +137,16 @@ export function RecentPlayback() {
                   )}
                 </p>
               )}
-              {position > 0 && (
-                <Button
-                  aria-pressed={resuming === key}
-                  onClick={() =>
-                    setResuming(resuming === key ? undefined : key)
-                  }
-                >
-                  {t("recent.resume")} · {formatDuration(position)}
-                </Button>
-              )}
               <Suspense fallback={<Loading />}>
                 <PlaybackLinks
+                  primaryLabel={
+                    position
+                      ? t("studio.resume") + " · " + formatDuration(position)
+                      : undefined
+                  }
                   title={row.file_path.split(/[\\/]/).pop()}
                   url={torrentsApi.getStreamUrl(row.hash, row.file_index)}
-                  startSeconds={resuming === key ? position : undefined}
+                  startSeconds={position || undefined}
                   onInternal={(url) =>
                     setPlayer({
                       url,
@@ -148,11 +154,20 @@ export function RecentPlayback() {
                       index: row.file_index,
                       path: row.file_path,
                       title: row.title,
-                      startSeconds: resuming === key ? position : 0,
+                      startSeconds: position,
                     })
                   }
                 />
               </Suspense>
+              {saved > 0 && (
+                <Button
+                  variant="ghost"
+                  aria-pressed={restart === key}
+                  onClick={() => setRestart(restart === key ? undefined : key)}
+                >
+                  {t(restart === key ? "recent.resume" : "studio.restart")}
+                </Button>
+              )}
               <details>
                 <summary>{t("Actions")}</summary>
                 <div className="actions">
@@ -189,7 +204,14 @@ export function RecentPlayback() {
             </article>
           );
         })}
-      {recent.data && recent.data.items.length > limit && (
+      {!!recent.data?.items.length &&
+        new Set(recent.data.items.map((row) => row.hash)).size <
+          recent.data.items.length && (
+          <Button aria-pressed={all} onClick={() => setAll(!all)}>
+            {t(all ? "studio.series" : "studio.all")}
+          </Button>
+        )}
+      {recent.data && (all ? recent.data.items.length : seen.size) > limit && (
         <Button onClick={() => setLimit((value) => value + 10)}>
           {t("torrent.moreFiles")} ({recent.data.items.length - limit})
         </Button>

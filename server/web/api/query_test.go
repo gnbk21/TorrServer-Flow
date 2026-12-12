@@ -64,6 +64,7 @@ func TestStreamHandlersPreserveEncodedSourceComponents(t *testing.T) {
 		w.WriteHeader(http.StatusNotFound) // stop before adding a torrent
 	}))
 	defer upstream.Close()
+	t.Setenv("FLOW_ALLOWED_LAN_ORIGINS", upstream.URL)
 	path := "/a%2Fb.torrent?token=A%2BB+Z&sig=%252F"
 	source := upstream.URL + path
 	for _, handler := range []gin.HandlerFunc{stream, streamNoAuth} {

@@ -7,7 +7,8 @@ import {
   FlowTrayStatus,
 } from "../types/flow";
 
-let flowSchemaLoader: Promise<typeof import("./schemas")["flowSchema"]> | undefined;
+let flowSchemaLoader:
+  Promise<(typeof import("./schemas"))["flowSchema"]> | undefined;
 
 function loadFlowSchema() {
   if (!flowSchemaLoader) {
@@ -48,15 +49,24 @@ export const flowApi = {
     index: number,
     signal?: AbortSignal,
     subtitleIndex?: number,
+    kind: "phone" | "share" | "player" | "cast" = "player",
   ) => {
     const data = await api.post<
       object,
-      { path: string; expires_at: string; subtitle_path?: string }
+      {
+        path: string;
+        expires_at: string;
+        subtitle_path?: string;
+        id?: string;
+        media_type?: string;
+        remux_available?: boolean;
+      }
     >(
       "/flow/playback-link",
       {
         hash,
         index,
+        kind,
         ...(subtitleIndex ? { subtitle_file_index: subtitleIndex } : {}),
       },
       signal,

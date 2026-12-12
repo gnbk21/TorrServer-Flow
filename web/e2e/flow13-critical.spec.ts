@@ -280,16 +280,16 @@ test("Recent retains truthful provenance and explicit resume handoff", async ({
     name: "Choose player",
     exact: true,
   });
-  await choose.click();
+  await page.getByRole("button", { name: /^Resume ·/ }).click();
   const link = page.getByRole("link", {
     name: "Just Player",
     exact: true,
   });
-  await expect(link).not.toHaveAttribute("href", /i.position=/);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /Use saved position/ }).click();
-  await choose.click();
   await expect(link).toHaveAttribute("href", /i.position=42500;/);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Start over", exact: true }).click();
+  await choose.click();
+  await expect(link).not.toHaveAttribute("href", /i.position=/);
   await page.keyboard.press("Escape");
   await page
     .getByRole("button", { name: "Clear Recent history", exact: true })

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/theme.mjs --check && tsc && vite build && node scripts/notices.mjs",
+    "build": "node scripts/theme.mjs --check && tsc && vite build && node scripts/notices.mjs && node scripts/offline.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint src && node --test scripts/linter-glob-compat.test.mjs && node --test scripts/appearance.test.mjs",

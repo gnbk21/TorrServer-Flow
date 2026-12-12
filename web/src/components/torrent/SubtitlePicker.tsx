@@ -44,12 +44,13 @@ export function SubtitlePicker({
   // cannot authorize a download when playback-token protection is enabled.
   const originalURL = torrentsApi.getStreamUrl(hash, index);
   const download = useQuery({
-    queryKey: ["playback-link", originalURL, value],
-    queryFn: ({ signal }) => flowApi.playbackLink(hash, index, signal, value),
+    queryKey: ["playback-link", originalURL, value, "share"],
+    queryFn: ({ signal }) =>
+      flowApi.playbackLink(hash, index, signal, value, "share"),
     enabled: !!selected,
     refetchOnWindowFocus: false,
     retry: false,
-    staleTime: 0,
+    staleTime: 30000,
   });
   const copy = async () => {
     if (!value) return;

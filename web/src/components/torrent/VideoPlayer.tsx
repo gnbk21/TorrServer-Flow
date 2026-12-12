@@ -37,6 +37,7 @@ export default function VideoPlayer({
   startSeconds = 0,
   subtitleIndex: initialSubtitle,
   customCaption,
+  navigationFailed,
   followUp = false,
   series,
   onRemember,
@@ -45,6 +46,7 @@ export default function VideoPlayer({
   previous,
 }: {
   customCaption?: string;
+  navigationFailed?: boolean;
   followUp?: boolean;
   series?: SeriesTracks;
   onRemember?: (value?: SeriesTracks) => void;
@@ -102,10 +104,65 @@ export default function VideoPlayer({
       return true;
     }
   });
-  const playWhenReady = useRef(followUp);
+  const playWhenReady = useRef(followUp || startSeconds > 0);
   const [countdown, setCountdown] = useState<number>();
   const [captionSize, setCaptionSize] = useState(100);
+  const [playingAudio, setPlayingAudio] = useState(-1);
   const [delay, setDelay] = useState(0);
+  const [alignment, setAlignment] = useState<
+    "busy" | "matched" | "uncertain" | "failed"
+  >();
+  const syncAbort = useRef<AbortController | undefined>(undefined);
+  useEffect(() => {
+    setAlignment(undefined);
+    setDelay(0);
+    return () => syncAbort.current?.abort();
+  }, [subtitle, playingAudio]);
+  async function align() {
+    if (!video || alignment === "busy") return;
+    const start = Math.max(
+      0,
+      Math.floor(origin.current + video.currentTime) - 30,
+    );
+    const cues = Array.from(video.querySelector("track")?.track.cues || [])
+      .map(
+        (c) =>
+          (c as VTTCue & { original?: number[] }).original ?? [
+            c.startTime + offset - delay,
+            c.endTime + offset - delay,
+          ],
+      )
+      .filter((c) => c[0]! < start + 102 && c[1]! > start - 12)
+      .slice(0, 600);
+    if (cues.length < 6) {
+      setAlignment("uncertain");
+      return;
+    }
+    const controller = new AbortController();
+    syncAbort.current = controller;
+    setAlignment("busy");
+    try {
+      const result = await api.post<
+        object,
+        { matched: boolean; delay: number }
+      >(
+        "/flow/captions/sync",
+        { hash, index, start, audio: Math.max(0, playingAudio), cues },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      if (
+        result.matched &&
+        Number.isFinite(result.delay) &&
+        Math.abs(result.delay) <= 12
+      ) {
+        setDelay(result.delay);
+        setAlignment("matched");
+      } else setAlignment("uncertain");
+    } catch {
+      if (!controller.signal.aborted) setAlignment("failed");
+    }
+  }
   const [bottom, setBottom] = useState(90);
   const [font, setFont] = useState("sans-serif");
   const [outline, setOutline] = useState(true);
@@ -120,7 +177,7 @@ export default function VideoPlayer({
   const [active, setActive] = useState("");
   const [reason, setReason] = useState("");
   const [audio, setAudio] = useState<number>();
-  const [playingAudio, setPlayingAudio] = useState(-1);
+
   const resumeTime = useRef(startSeconds);
   const [mode, setMode] = useState<"direct" | "remux" | "gst">("direct");
   const preflight = !!video && /^[a-f0-9]{40,64}$/i.test(hash);
@@ -400,6 +457,7 @@ export default function VideoPlayer({
       if (actual === "remux") resumeTime.current -= sourceStart;
       origin.current = sourceStart;
       setOffset(sourceStart);
+      if (actual === "direct") setPlayingAudio(-1);
       video.dataset.mode = actual;
       if (
         /\.m3u8(?:\?|$)/.test(source) &&
@@ -735,6 +793,7 @@ export default function VideoPlayer({
           {t("settings.fields.TrackTimecode")} · {t("studio.tracking")}
         </small>
       )}
+      {navigationFailed && <p role="alert">{t("status.requestFailed")}</p>}
       {positionError && <p role="status">{t("recent.positionFailed")}</p>}
       {audioTracks.length > 1 && (
         <label className="field">
@@ -856,6 +915,22 @@ export default function VideoPlayer({
       {saveFailed && <p role="alert">{t("status.requestFailed")}</p>}
       <details>
         <summary>{t("studio.style")}</summary>
+        {subtitle && (
+          <div className="actions">
+            <Button
+              disabled={alignment === "busy" || !active}
+              onClick={() => void align()}
+            >
+              {t("studio.align")}
+            </Button>
+            {alignment && (
+              <span role="status">
+                {alignment === "busy" ? t("Loading") : t("studio." + alignment)}{" "}
+                {alignment === "matched" && delay + " s"}
+              </span>
+            )}
+          </div>
+        )}
         <div className="actions">
           <label>
             ± s{" "}

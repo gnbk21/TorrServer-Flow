@@ -1,7 +1,9 @@
 package api
 
 import (
+	"net"
 	"net/http"
+	"reflect"
 
 	"server/rutor"
 
@@ -51,6 +53,16 @@ func settings(c *gin.Context) {
 		return
 	}
 
+	if req.Action == "def" || req.Action == "set" || req.Action == "plan" {
+		target := req.Sets
+		if req.Action == "def" {
+			target = sets.NewDefaultConfig()
+		}
+		if !localManager(c) && hostSettingsChanged(sets.BTsets(), target) {
+			c.AbortWithStatusJSON(403, gin.H{"error": "Change disk, TLS, or service endpoints from the local dashboard on this server."})
+			return
+		}
+	}
 	if req.Action == "get" {
 		c.JSON(200, sets.BTsets())
 		return
@@ -113,4 +125,17 @@ func refreshIntegrations(s *sets.BTSets) {
 	}
 	rutor.Stop()
 	rutor.Start()
+}
+
+// Do not rely on client-supplied forwarding headers for host authorization.
+func localManager(c *gin.Context) bool {
+	host, _, err := net.SplitHostPort(c.Request.RemoteAddr)
+	return err == nil && net.ParseIP(host).IsLoopback() && c.GetHeader("Forwarded") == "" && c.GetHeader("X-Forwarded-For") == "" && c.GetHeader("X-Real-IP") == ""
+}
+func hostSettingsChanged(a, b *sets.BTSets) bool {
+	if a == nil || b == nil {
+		return a != b
+	}
+	return a.TorrentsSavePath != b.TorrentsSavePath || a.SslCert != b.SslCert || a.SslKey != b.SslKey || a.JacRedUrl != b.JacRedUrl ||
+		!reflect.DeepEqual(a.TorznabUrls, b.TorznabUrls) || a.TrackersListURL != b.TrackersListURL || a.TMDBSettings != b.TMDBSettings
 }

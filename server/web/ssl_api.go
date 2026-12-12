@@ -1,6 +1,7 @@
 package web
 
 import (
+	"crypto/x509"
 	"errors"
 	"io"
 	"net/http"
@@ -117,7 +118,11 @@ func sslCertDownload(c *gin.Context) {
 			break
 		}
 		if block.Type == "CERTIFICATE" {
-			public = append(public, pem.EncodeToMemory(block)...)
+			if _, err := x509.ParseCertificate(block.Bytes); err != nil {
+				c.AbortWithStatus(http.StatusNotFound)
+				return
+			}
+			public = append(public, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: block.Bytes})...)
 		}
 		data = rest
 	}

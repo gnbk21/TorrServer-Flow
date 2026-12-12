@@ -166,6 +166,10 @@ type torznabTestReq struct {
 }
 
 func torznabTest(c *gin.Context) {
+	if !localManager(c) {
+		c.AbortWithStatusJSON(403, gin.H{"error": "Test new indexer addresses from the local dashboard on this server."})
+		return
+	}
 	var req torznabTestReq
 	if err := c.ShouldBindJSON(&req); err != nil {
 		abortWithJSONError(c, http.StatusBadRequest, err)

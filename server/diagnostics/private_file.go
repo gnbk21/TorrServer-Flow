@@ -8,7 +8,23 @@ import (
 // RestrictPrivateFile limits an existing secret to its owner on Unix and to
 // the process account, Administrators and SYSTEM on Windows.
 func RestrictPrivateFile(path string) error {
-	if err := os.Chmod(path, 0600); err != nil {
+	info, err := os.Lstat(path)
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() {
+		return os.ErrInvalid
+	}
+	file, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	opened, err := file.Stat()
+	if err != nil || !os.SameFile(info, opened) {
+		return os.ErrInvalid
+	}
+	if err := file.Chmod(0600); err != nil {
 		return err
 	}
 	return protectFile(path)

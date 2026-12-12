@@ -72,6 +72,12 @@ export function TorrentCard({
               {torrent.title || torrent.name || torrent.hash}
             </button>
           </h2>
+          <a
+            className="inline-flex min-h-11 items-center underline"
+            href={"#/series/" + torrent.hash}
+          >
+            {t("studio.series")} →
+          </a>
           <p className="text-sm text-slate-400">
             {torrent.category && torrent.category + " · "}
             {humanizeBytes(torrent.torrent_size)}

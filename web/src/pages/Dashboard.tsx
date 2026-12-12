@@ -1,3 +1,4 @@
+import { Install } from "../components/common/Install";
 import { useLibraryPage } from "../hooks/queries";
 import { Link as ShelfLink } from "react-router-dom";
 import { redactDiagnostic } from "../lib/redact";
@@ -17,6 +18,7 @@ import { humanizeBytes, humanizeSpeed } from "../lib/format";
 import { Link } from "react-router-dom";
 import { Button } from "../components/common/Button";
 import type { Torrent } from "../types/torrent";
+const Handoffs = lazy(() => import("../components/flow/Handoffs"));
 const SessionCard = lazy(() => import("../components/flow/SessionCard"));
 import { RecentPlayback } from "../components/torrent/RecentPlayback";
 const FlowHealthPanel = lazy(() =>
@@ -73,6 +75,7 @@ export default function Dashboard() {
   }
   const network = useNetwork(show("network"));
   const settings = useSettings();
+  const [linksOpen, setLinksOpen] = useState(false);
   const [gstOpen, setGstOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
   const [params] = useSearchParams();
@@ -145,6 +148,25 @@ export default function Dashboard() {
           </div>
         </details>
       </div>
+      <div className="actions">
+        <ShelfLink className="flow-button flow-button-tonal px-4 py-3" to="/tv">
+          Android TV
+        </ShelfLink>
+        <Install />
+        <Button
+          aria-expanded={linksOpen}
+          onClick={() => setLinksOpen(!linksOpen)}
+        >
+          {t("studio.handoffs")}
+        </Button>
+      </div>
+      {linksOpen && (
+        <section className="panel">
+          <Suspense fallback={<Loading />}>
+            <Handoffs />
+          </Suspense>
+        </section>
+      )}
       {(activity.isPending || runtime.isPending) && (
         <span role="status" className="sr-only">
           {t("Loading")}
@@ -300,7 +322,7 @@ export default function Dashboard() {
               <ShelfLink
                 className="shelf-link"
                 key={item.hash}
-                to={"/torrents?prepare=" + item.hash}
+                to={"/series/" + item.hash}
               >
                 {item.poster ? (
                   <img

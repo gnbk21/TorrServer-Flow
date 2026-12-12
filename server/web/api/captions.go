@@ -188,6 +188,10 @@ func captions(c *gin.Context) {
 	var data []byte
 	var err error
 	format := c.Query("format")
+	if action == "sync" {
+		synchronizeCaptions(c)
+		return
+	}
 	if action == "attach" {
 		attachCaption(c)
 		return
@@ -280,6 +284,10 @@ func attachCaption(c *gin.Context) {
 	claim, err := playbackSigner.Verify(token, time.Now())
 	if err != nil {
 		c.AbortWithStatus(401)
+		return
+	}
+	if _, ok := links.use(claim, false); !ok || claim.Viewer != viewerID(c) {
+		c.AbortWithStatus(403)
 		return
 	}
 	vtt := []byte(q.Text)

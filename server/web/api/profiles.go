@@ -275,7 +275,9 @@ func profileStream(c *gin.Context) *http.Request {
 		return c.Request
 	}
 	path := file.(string)
+	grant := c.GetString("flow.grant")
 	return torr.WithDelivery(c.Request, func(hash string, index int, at time.Time) {
+		links.delivered(grant, at)
 		if sets.ReadOnly || !sets.CurrentFlow().RecentPlaybackHistory {
 			return
 		}

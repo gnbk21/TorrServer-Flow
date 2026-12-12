@@ -154,7 +154,7 @@ func localDNSNames() []string {
 // the default location is never regenerated or treated as self-signed.
 func IsGenerated(certFile, keyFile string) bool {
 	c, k := generatedPaths()
-	return samePath(certFile, c) && samePath(keyFile, k) && ownedPair(certFile, keyFile)
+	return samePath(certFile, c) && samePath(keyFile, k) && ownedPair(c, k)
 }
 
 // ownedPair reports whether TorrServer may (re)write the pair: the cert is a TorrServer
@@ -162,8 +162,17 @@ func IsGenerated(certFile, keyFile string) bool {
 // may be the user's. Generated pairs are written cert first, so an interrupted write
 // never leaves such a lone key behind.
 func ownedPair(certFile, keyFile string) bool {
-	if _, err := os.Stat(certFile); errors.Is(err, fs.ErrNotExist) {
-		_, err := os.Stat(keyFile)
+	for _, path := range []string{certFile, keyFile} {
+		info, err := os.Lstat(path)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil || !info.Mode().IsRegular() {
+			return false
+		}
+	}
+	if _, err := os.Lstat(certFile); errors.Is(err, fs.ErrNotExist) {
+		_, err := os.Lstat(keyFile)
 		return errors.Is(err, fs.ErrNotExist)
 	}
 	return ownedCert(certFile)
@@ -183,7 +192,7 @@ var (
 // ownedCert reports whether certFile is missing or holds a TorrServer self-signed
 // certificate. Results are cached by modification time and size, as it runs per request.
 func ownedCert(certFile string) bool {
-	st, err := os.Stat(certFile)
+	st, err := os.Lstat(certFile)
 	if errors.Is(err, fs.ErrNotExist) {
 		return true
 	}
@@ -204,6 +213,10 @@ func ownedCert(certFile string) bool {
 }
 
 func readLeaf(certFile string) *x509.Certificate {
+	info, err := os.Stat(certFile)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > MaxPEMSize {
+		return nil
+	}
 	file, err := os.Open(certFile)
 	if err != nil {
 		return nil

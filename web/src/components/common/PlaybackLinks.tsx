@@ -25,6 +25,7 @@ import { rankServerAddresses } from "../../lib/network";
 import { useExternalMediaBase } from "../../hooks/mediaBase";
 import { externalMediaURL } from "../../lib/mediaBase";
 import { Button } from "./Button";
+const CastButton = lazy(() => import("./CastButton"));
 const Modal = lazy(() => import("./Modal").then((m) => ({ default: m.Modal })));
 
 const playerKey = "flow.player.v1";
@@ -49,6 +50,7 @@ function preferred(): Player | undefined {
   }
 }
 export function PlaybackLinks({
+  primaryLabel,
   url: originalURL,
   onInternal,
   subtitleIndex,
@@ -56,6 +58,7 @@ export function PlaybackLinks({
   title,
   customCaption,
 }: {
+  primaryLabel?: string;
   url: string;
   onInternal?: (url: string) => void;
   subtitleIndex?: number;
@@ -100,8 +103,20 @@ export function PlaybackLinks({
     retry: false,
   });
   const link = useQuery({
-    queryKey: ["playback-link", originalURL, trackId],
-    queryFn: ({ signal }) => flowApi.playbackLink(hash, index, signal, trackId),
+    queryKey: [
+      "playback-link",
+      originalURL,
+      trackId,
+      panel === "phone" ? "phone" : panel === "links" ? "share" : "player",
+    ],
+    queryFn: ({ signal }) =>
+      flowApi.playbackLink(
+        hash,
+        index,
+        signal,
+        trackId,
+        panel === "phone" ? "phone" : panel === "links" ? "share" : "player",
+      ),
     enabled:
       eligible &&
       (!!panel || (!!player && (player !== "browser" || protectedStream))),
@@ -195,7 +210,7 @@ export function PlaybackLinks({
     setPanel(undefined);
     onInternal?.(protectedStream ? src.href : originalURL);
   }
-  function appButton(id: App) {
+  function appButton(id: App, primary = false) {
     if (!valid) return null;
     const recovery = location.origin + watch + "&retry=1";
     const href = isAndroidDevice()
@@ -218,7 +233,7 @@ export function PlaybackLinks({
           setPanel("choose");
         }}
       >
-        {apps[id]}
+        {primary && primaryLabel ? primaryLabel + " · " + apps[id] : apps[id]}
       </a>
     );
   }
@@ -240,7 +255,7 @@ export function PlaybackLinks({
   return (
     <div className="actions">
       {player && player !== "browser" && valid ? (
-        appButton(player)
+        appButton(player, true)
       ) : (
         <Button
           variant="primary"
@@ -251,9 +266,10 @@ export function PlaybackLinks({
               : show("choose")
           }
         >
-          {player === "browser"
-            ? t("torrent.internalPlayer")
-            : t("studio.play")}
+          {primaryLabel ||
+            (player === "browser"
+              ? t("torrent.internalPlayer")
+              : t("studio.play"))}
         </Button>
       )}
       <Button icon={<ChevronDown size={15} />} onClick={() => show("choose")}>
@@ -271,6 +287,18 @@ export function PlaybackLinks({
       >
         {t("studio.share")}
       </Button>
+      {eligible && base && window.isSecureContext && (
+        <Suspense fallback={null}>
+          <CastButton
+            base={base}
+            hash={hash}
+            index={index}
+            title={title}
+            start={startSeconds}
+            track={trackId}
+          />
+        </Suspense>
+      )}
       {!panel && !protectedStream && settings.data && (
         <a
           className="underline text-sm"
@@ -391,7 +419,9 @@ export function PlaybackLinks({
                     panel === "choose" && (
                       <div className="actions player-options">
                         {isAndroidDevice()
-                          ? (Object.keys(apps) as App[]).map(appButton)
+                          ? (Object.keys(apps) as App[]).map((id) =>
+                              appButton(id),
+                            )
                           : appButton("vlc")}
                         {isAppleDevice() && (
                           <>

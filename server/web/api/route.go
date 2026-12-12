@@ -32,6 +32,8 @@ func SetupRoute(route gin.IRouter) {
 	route.GET("/flow/pairing/proof/:token", pairingVisit)
 	authorized.GET("/mediabase", mediaBase)
 	authorized.POST("/flow/playback-link", playbackLink)
+	authorized.GET("/flow/handoffs", handoffs)
+	authorized.POST("/flow/handoffs/:id/revoke", handoffs)
 	route.GET("/flow/play/:token", capabilityPlayback)
 	route.HEAD("/flow/play/:token", capabilityPlayback)
 	route.GET("/flow/play/:token/*resource", capabilityPlayback)

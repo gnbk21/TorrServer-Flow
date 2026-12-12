@@ -20,7 +20,7 @@ func SetupRoute(route gin.IRouter) {
 
 	webPagesAuth := route.Group("/", func() gin.HandlerFunc {
 		return func(c *gin.Context) {
-			if slices.Contains([]string{"/site.webmanifest"}, c.FullPath()) {
+			if slices.Contains([]string{"/site.webmanifest", "/logo.png", "/flow-192.svg", "/icon.png"}, c.FullPath()) {
 				return
 			}
 			auth.CheckAuth()(c)

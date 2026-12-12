@@ -27,11 +27,9 @@ const base, files = "tsmsx.yourok.ru", "media"
 
 var param = "menu:request:interaction:{SERVER}@{PREFIX}" + base + "/start.html"
 var paramMu sync.RWMutex
-var publicTransport = netpolicy.DestinationTransport(false)
-var lanTransport = netpolicy.DestinationTransport(true)
 
 func remote(c *gin.Context, method, target string, body io.Reader) (*http.Response, error) {
-	allowLAN := settings.CurrentFlow().MSXAllowLAN
+	allowLAN := settings.CurrentFlow().MSXAllowLAN && netpolicy.LANApproved(target)
 	req, err := http.NewRequestWithContext(c.Request.Context(), method, target, body)
 	if err != nil {
 		return nil, errors.New("invalid remote request")
@@ -41,24 +39,34 @@ func remote(c *gin.Context, method, target string, body io.Reader) (*http.Respon
 	}
 	var headers []string
 	if c.Request.URL.Path == "/msx/proxy" {
+		if method != http.MethodGet && method != http.MethodHead && method != http.MethodPost {
+			return nil, errors.New("unsupported proxy method")
+		}
 		headers = c.QueryArray("header")
 	}
 	for _, header := range headers {
 		pair := strings.SplitN(header, ":", 2)
 		if len(pair) == 2 {
-			req.Header.Add(pair[0], pair[1])
+			switch http.CanonicalHeaderKey(pair[0]) {
+			case "Accept", "Accept-Language", "Content-Type", "Range":
+				req.Header.Add(pair[0], pair[1])
+			default:
+				return nil, errors.New("unsupported proxy header")
+			}
 		}
 	}
-	transport := publicTransport
-	if allowLAN {
-		transport = lanTransport
+	client, err := netpolicy.FetchClient(target, allowLAN, 20*time.Second)
+	if err != nil {
+		return nil, err
 	}
-	client := &http.Client{Timeout: 20 * time.Second, Transport: transport, CheckRedirect: func(next *http.Request, via []*http.Request) error {
-		if len(via) >= 10 {
-			return errors.New("remote redirect limit reached")
+	defer client.CloseIdleConnections()
+	guard := client.CheckRedirect
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if !strings.EqualFold(req.URL.Host, next.URL.Host) || req.URL.Scheme != next.URL.Scheme {
+			return errors.New("cross-origin proxy redirect denied")
 		}
-		return netpolicy.ValidateDestination(next.URL, allowLAN)
-	}}
+		return guard(next, via)
+	}
 	response, err := client.Do(req)
 	if err != nil {
 		return nil, errors.New(log.RedactSecrets(err.Error()))
@@ -201,38 +209,31 @@ func SetupRoute(r gin.IRouter) {
 			}
 		}
 	})
-	// Files:
-	authorized.StaticFS("/files/", gin.Dir(filepath.Join(settings.Path, files), true))
-	authorized.GET("/files", func(c *gin.Context) {
-		if l, e := os.Readlink(filepath.Join(settings.Path, files)); e == nil || os.IsNotExist(e) {
-			c.JSON(http.StatusOK, l)
-		} else {
-			c.JSON(http.StatusInternalServerError, log.RedactSecrets(e.Error()))
-		}
-	})
+	// Only the host chooses the media share. Keep the legacy URL without
+	// accepting or replacing symlinks supplied by management clients.
+	rootPath := os.Getenv("FLOW_MSX_MEDIA_ROOT")
+	if !filepath.IsAbs(rootPath) || filepath.Dir(filepath.Clean(rootPath)) == filepath.Clean(rootPath) {
+		rootPath = ""
+	}
+	authorized.GET("/files", func(c *gin.Context) { c.JSON(200, rootPath) })
 	authorized.POST("/files", func(c *gin.Context) {
-		var l string
-		if e := c.BindJSON(&l); e != nil {
-			c.AbortWithError(http.StatusBadRequest, e)
-			return
-		}
-		if l != "" {
-			if f, e := os.Stat(l); e != nil {
-				c.AbortWithError(http.StatusBadRequest, e)
-				return
-			} else if !f.IsDir() {
-				c.AbortWithError(http.StatusBadRequest, errors.New(l+" is not a directory"))
-				return
-			}
-		}
-		if e := os.Remove(filepath.Join(settings.Path, files)); e != nil && !os.IsNotExist(e) {
-			c.AbortWithError(http.StatusInternalServerError, e)
-			return
-		}
-		if l != "" {
-			if e := os.Symlink(l, filepath.Join(settings.Path, files)); e != nil {
-				c.AbortWithError(http.StatusInternalServerError, e)
-			}
-		}
+		c.AbortWithStatusJSON(400, gin.H{"error": "set FLOW_MSX_MEDIA_ROOT on the host and restart to share media"})
 	})
+	serve := func(c *gin.Context) {
+		if rootPath == "" {
+			c.AbortWithStatus(404)
+			return
+		}
+		root, err := os.OpenRoot(rootPath)
+		if err != nil {
+			c.AbortWithStatus(404)
+			return
+		}
+		defer root.Close()
+		c.Header("X-Content-Type-Options", "nosniff")
+		c.Header("Content-Security-Policy", "sandbox; default-src 'none'; media-src 'self'")
+		http.StripPrefix("/files", http.FileServerFS(root.FS())).ServeHTTP(c.Writer, c.Request)
+	}
+	authorized.GET("/files/*path", serve)
+	authorized.HEAD("/files/*path", serve)
 }

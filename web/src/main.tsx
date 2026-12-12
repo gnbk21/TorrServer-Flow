@@ -64,6 +64,8 @@ if (!document.hidden && ["", "#", "#/"].includes(location.hash)) {
     retry: false,
   });
 }
+const Series = lazy(() => import("./pages/Series"));
+const Television = lazy(() => import("./pages/Television"));
 const Torrents = lazy(() => import("./pages/Torrents"));
 const Add = lazy(() => import("./pages/Add"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -551,6 +553,14 @@ class ErrorBoundary extends Component<
 }
 const router = createHashRouter([
   {
+    path: "tv/:hash?",
+    element: (
+      <Suspense fallback={null}>
+        <Television />
+      </Suspense>
+    ),
+  },
+  {
     element: (
       <DirtyProvider>
         <Shell />
@@ -558,6 +568,7 @@ const router = createHashRouter([
     ),
     children: [
       { index: true, element: <Dashboard /> },
+      { path: "series/:hash", element: <Series /> },
       { path: "torrents", element: <Torrents /> },
       { path: "add", element: <Add /> },
       { path: "settings", element: <Settings /> },
@@ -571,3 +582,19 @@ createRoot(document.getElementById("root")!).render(
     </QueryClientProvider>
   </ErrorBoundary>,
 );
+
+if (
+  import.meta.env.PROD &&
+  window.isSecureContext &&
+  "serviceWorker" in navigator
+) {
+  window.addEventListener(
+    "load",
+    () => {
+      void navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .catch(() => console.warn("Flow offline assets unavailable"));
+    },
+    { once: true },
+  );
+}

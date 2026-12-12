@@ -1,0 +1,208 @@
+.series-page {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.2rem;
+  max-width: 100rem;
+  margin: auto;
+}
+.series-page > a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  text-decoration: underline;
+}
+.cinema-hero {
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: end;
+  gap: clamp(1rem, 3vw, 3.2rem);
+  padding: clamp(1.1rem, 3vw, 3.4rem);
+  min-height: clamp(16rem, 32vw, 29rem);
+  overflow: hidden;
+  border-radius: clamp(1.5rem, 3vw, 3.5rem);
+  color: white;
+  background:
+    radial-gradient(ellipse at 85% 35%, #df8767, transparent 30%),
+    radial-gradient(ellipse at 50% 10%, #7066c5, transparent 65%), #162954;
+}
+.cinema-hero:before,
+.cinema-hero:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.cinema-hero:before {
+  background: repeating-radial-gradient(
+    ellipse at 92% 122%,
+    #ffdca744 0 1px,
+    transparent 2px 20px
+  );
+  transform: rotate(-9deg) scale(1.4);
+}
+.cinema-hero:after {
+  background:
+    linear-gradient(0deg, #090b1cf7, transparent 95%),
+    linear-gradient(95deg, #0a0923cd, transparent);
+}
+.cinema-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+  filter: blur(4px);
+  z-index: -1;
+}
+.cinema-art {
+  width: clamp(7rem, 14vw, 14rem);
+  flex: none;
+  aspect-ratio: 2/3;
+  border-radius: 1.3rem;
+  overflow: hidden;
+  box-shadow: 0 14px 28px #0006;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(30deg, #232150, #675bbb 60%, #e3ad96);
+  border: 1px solid #ffffff2b;
+}
+.cinema-art span {
+  font-size: clamp(4rem, 8vw, 7rem);
+  font-weight: 800;
+}
+.cinema-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cinema-title {
+  min-width: 0;
+  display: grid;
+  gap: 0.65rem;
+  overflow-wrap: anywhere;
+}
+.cinema-title h1,
+.tv-page h1 {
+  font-size: clamp(1.65rem, 3vw, 3.6rem);
+  line-height: 1.12;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.cinema-title small {
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+.cinema-title a {
+  color: white;
+  text-decoration: underline;
+}
+.cinema-controls .flow-button-primary,
+.cinema-controls .launch {
+  min-height: 56px;
+  font-size: 1.1rem;
+  padding-inline: 1.5rem;
+}
+.episode-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.episode-tools label:first-child {
+  flex: 1 1 15rem;
+  min-width: 0;
+}
+.cinema-episodes,
+.tv-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.8rem;
+}
+.cinema-episodes button,
+.tv-grid a {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  text-align: left;
+  gap: 0.6rem;
+  background: var(--flow-surface);
+  padding: 1rem;
+  border: 1px solid var(--flow-border);
+  border-radius: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.cinema-episodes button:hover,
+.tv-grid a:hover {
+  background: var(--flow-surface-hover);
+}
+.cinema-episodes button[aria-pressed="true"] {
+  background: var(--flow-primary-container);
+  color: var(--flow-on-container);
+}
+.tv-page {
+  padding: 4vw;
+  font-size: clamp(1rem, 1.6vw, 2rem);
+  min-height: 100dvh;
+}
+.tv-page header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.tv-grid {
+  margin: 2rem 0;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13em), 1fr));
+  gap: 1em;
+}
+.tv-grid a :is(img, span) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16/10;
+  object-fit: cover;
+  border-radius: 1rem;
+  background: linear-gradient(145deg, #29264b, #7970c8);
+  color: white;
+}
+.tv-mode :is(a, button, input, video, summary, select, textarea):focus {
+  outline: 4px solid var(--flow-text) !important;
+  outline-offset: 4px;
+  scroll-margin: 10vh;
+}
+.tv-mode .flow-button {
+  font-size: inherit;
+  min-height: 3.3em;
+}
+@media (max-width: 620px) {
+  .cinema-art {
+    width: 5.25rem;
+  }
+  .cinema-hero {
+    flex-direction: column;
+    align-items: start;
+    justify-content: end;
+  }
+  .cinema-title p {
+    font-size: 0.95rem;
+  }
+}
+
+.cinema-controls {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.cinema-controls > .actions {
+  display: contents;
+}
+.cinema-controls .launch {
+  display: inline-flex;
+  align-items: center;
+}

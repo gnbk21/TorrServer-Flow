@@ -55,3 +55,31 @@ var errBroken = errors.New("fixture read failure")
 type brokenReader struct{}
 
 func (brokenReader) Read([]byte) (int, error) { return 0, errBroken }
+
+// Stream metadata goes into a compressed token. Keep the transport alphabet
+// separate from the original display text, including markup punctuation.
+func TestStreamMetadataTokenEncoding(t *testing.T) {
+	const title = "«Серия 2» <Director's Cut> & Extras"
+	item := New(strings.Repeat("ab", 20))
+	item.AddField(TagTitle, title)
+	token, err := Pack(item)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if token == "" || strings.Trim(token, "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz") != "" {
+		t.Fatal("expected a base62 token")
+	}
+	raw, err := PackBytes(item)
+	if err != nil || !bytes.Equal(Decode62(token), raw) {
+		t.Fatal("encoded token must contain only the packed bytes", err)
+	}
+	reader, err := zlib.NewReader(bytes.NewReader(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reader.Close()
+	decoded, err := Unpack(token)
+	if err != nil || decoded.Title() != title {
+		t.Fatal("original title must survive the round trip", err)
+	}
+}

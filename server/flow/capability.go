@@ -13,6 +13,7 @@ import (
 )
 
 type PlaybackClaim struct {
+	Grant         string `json:"g,omitempty"`
 	Viewer        string `json:"v,omitempty"`
 	SubtitleIndex int    `json:"s,omitempty"`
 	Hash          string `json:"h"`

@@ -1149,7 +1149,7 @@ test("required expiring playback links preserve the playlist session", async ({
   await expect(
     page.getByRole("link", { name: "Open stream", exact: true }),
   ).toHaveAttribute("href", /\/flow\/play\/fixture\.signed\?ss=/);
-  expect(requested).toEqual({ hash, index: 1 });
+  expect(requested).toEqual({ hash, index: 1, kind: "share" });
   await expect(page.getByText(/Valid until/)).toBeVisible();
 });
 

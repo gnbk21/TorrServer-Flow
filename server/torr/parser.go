@@ -52,6 +52,14 @@ func ParseLink(link string) (*TorrentSpec, error) {
 // ParseLinkContext preserves the legacy dispatch while cancelling abandoned
 // HTTP downloads without cancelling a concurrent consumer of the same source.
 func ParseLinkContext(ctx context.Context, link string) (*TorrentSpec, error) {
+	return parseSource(ctx, link, true)
+}
+
+// ParseWebSource never opens host files. Multipart uploads use ParseReader.
+func ParseWebSource(ctx context.Context, link string) (*TorrentSpec, error) {
+	return parseSource(ctx, link, false)
+}
+func parseSource(ctx context.Context, link string, local bool) (*TorrentSpec, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -84,8 +92,14 @@ func ParseLinkContext(ctx context.Context, link string) (*TorrentSpec, error) {
 	if u, err := url.Parse(link); err == nil && u.Scheme != "" {
 		switch strings.ToLower(u.Scheme) {
 		case "http", "https":
+			if !local && !netpolicy.LANApproved(u.String()) {
+				return parseHTTPWithPolicy(ctx, u.String(), true)
+			}
 			return parseHTTPContext(ctx, u.String())
 		case "file":
+			if !local {
+				return nil, errors.New("upload the torrent instead of using a server file path")
+			}
 			path := u.Path
 			if runtime.GOOS == "windows" && strings.HasPrefix(path, "/") {
 				path = strings.TrimPrefix(path, "/")
@@ -186,7 +200,9 @@ type torrentFetchResult struct {
 var torrentFetches flow.FetchGroup[torrentFetchResult]
 
 func parseHTTPContext(ctx context.Context, u string) (*TorrentSpec, error) {
-	publicOnly := settings.CurrentFlow().PublicTorrentImportsOnly
+	return parseHTTPWithPolicy(ctx, u, settings.CurrentFlow().PublicTorrentImportsOnly)
+}
+func parseHTTPWithPolicy(ctx context.Context, u string, publicOnly bool) (*TorrentSpec, error) {
 	policy, _ := json.Marshal(struct {
 		Interface  netpolicy.InterfaceStatus
 		PublicOnly bool
