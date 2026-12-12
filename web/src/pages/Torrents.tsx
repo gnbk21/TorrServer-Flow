@@ -1,3 +1,4 @@
+import { Diagnostics } from "../components/flow/diagnosticsModule";
 import { Organizer, type Filters } from "../components/torrent/Organizer";
 import { useProfile } from "../hooks/profile";
 import { torrentMagnet } from "../lib/torrentLink";
@@ -43,11 +44,7 @@ const PosterSearch = lazy(() =>
     default: m.PosterSearch,
   })),
 );
-const Diagnostics = lazy(() =>
-  import("../components/flow/FlowDiagnosticsDrawer").then((m) => ({
-    default: m.FlowDiagnosticsDrawer,
-  })),
-);
+
 function DiagnosticsView({
   torrent,
   onClose,

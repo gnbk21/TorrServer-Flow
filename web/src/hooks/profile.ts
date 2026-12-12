@@ -10,6 +10,15 @@ const library = z.object({
     .array(z.object({ hash: z.string(), index: z.number(), title: z.string() }))
     .default([]),
   filters: z.record(z.string(), z.record(z.string(), z.string())).default({}),
+  series: z
+    .record(
+      z.string(),
+      z.object({
+        audio: z.string().optional(),
+        captions: z.string().optional(),
+      }),
+    )
+    .default({}),
   subtitles: z.record(z.string(), z.number()).default({}),
   language: z.string().default(""),
   sort: z.string().default("recent"),

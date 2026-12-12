@@ -258,8 +258,12 @@ export function useLibrary() {
             : pollingDelay(5000),
   });
 }
-export function useLibraryPage(filter: LibraryFilter, refreshMs = 5000) {
-  const visible = useVisibilityGate(["library", filter]);
+export function useLibraryPage(
+  filter: LibraryFilter,
+  refreshMs = 5000,
+  enabled = true,
+) {
+  const visible = useVisibilityGate(["library", filter]) && enabled;
   return useQuery({
     queryKey: ["library", filter],
     queryFn: ({ signal }) => libraryApi.page(filter, signal),
@@ -305,9 +309,9 @@ export function useRuntime() {
     refetchInterval: visible ? pollingDelay(5000) : false,
   });
 }
-export function useNetwork() {
-  const visible = useVisibilityGate(["network"]);
-  const sseConnected = useFlowEvents();
+export function useNetwork(enabled = true) {
+  const visible = useVisibilityGate(["network"]) && enabled;
+  const sseConnected = useFlowEvents([], enabled);
   return useQuery({
     queryKey: ["network"],
     queryFn: ({ signal }) => flowApi.getNetwork(signal),

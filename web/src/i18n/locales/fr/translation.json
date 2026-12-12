@@ -1,5 +1,13 @@
 {
   "studio": {
+    "customize": "Personnaliser la vue d’ensemble",
+    "pip": "Image dans l’image",
+    "pipExit": "Revenir à l’onglet",
+    "cast": "Lire sur un appareil",
+    "screenError": "Impossible de changer d’écran. Continuez ici ou réessayez.",
+    "autoplay": "Lire automatiquement l’épisode suivant",
+    "rememberTracks": "Mémoriser les langues des pistes pour cette série",
+    "range": "Plage d’épisodes",
     "tracking": "Activez cette option dans les paramètres pour reprendre la lecture.",
     "captions": "Sous-titres",
     "added": "Ajouts récents",

@@ -15,7 +15,7 @@ const PlaybackLinks = lazy(() =>
 const Modal = lazy(() =>
   import("../common/Modal").then((module) => ({ default: module.Modal })),
 );
-const Player = lazy(() => import("./VideoPlayer"));
+const Player = lazy(() => import("./ProfilePlayer"));
 export function RecentPlayback() {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -153,36 +153,39 @@ export function RecentPlayback() {
                   }
                 />
               </Suspense>
-              <div className="actions">
-                <Button
-                  disabled={busy || recent.data?.read_only}
-                  onClick={() =>
-                    void mutate(() =>
-                      viewedApi.complete(
-                        row.hash,
-                        row.file_index,
-                        !row.viewed?.completed,
-                      ),
-                    )
-                  }
-                >
-                  {t(
-                    row.viewed?.completed
-                      ? "recent.uncomplete"
-                      : "recent.markComplete",
-                  )}
-                </Button>
-                <Button
-                  disabled={busy || recent.data?.read_only}
-                  onClick={() =>
-                    void mutate(() =>
-                      recentApi.remove(row.hash, row.file_index),
-                    )
-                  }
-                >
-                  {t("Delete")}
-                </Button>
-              </div>
+              <details>
+                <summary>{t("Actions")}</summary>
+                <div className="actions">
+                  <Button
+                    disabled={busy || recent.data?.read_only}
+                    onClick={() =>
+                      void mutate(() =>
+                        viewedApi.complete(
+                          row.hash,
+                          row.file_index,
+                          !row.viewed?.completed,
+                        ),
+                      )
+                    }
+                  >
+                    {t(
+                      row.viewed?.completed
+                        ? "recent.uncomplete"
+                        : "recent.markComplete",
+                    )}
+                  </Button>
+                  <Button
+                    disabled={busy || recent.data?.read_only}
+                    onClick={() =>
+                      void mutate(() =>
+                        recentApi.remove(row.hash, row.file_index),
+                      )
+                    }
+                  >
+                    {t("Delete")}
+                  </Button>
+                </div>
+              </details>
             </article>
           );
         })}

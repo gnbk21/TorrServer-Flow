@@ -1,3 +1,4 @@
+import { prepareDiagnostics } from "../flow/diagnosticsModule";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Torrent } from "../../types/torrent";
@@ -132,7 +133,12 @@ export function TorrentCard({
           {t("torrent.edit")}
         </Button>
         {onOpenDiagnostics && (
-          <Button disabled={busy} onClick={onOpenDiagnostics}>
+          <Button
+            disabled={busy}
+            onPointerEnter={prepareDiagnostics}
+            onFocus={prepareDiagnostics}
+            onClick={onOpenDiagnostics}
+          >
             {t("flow.diagnostics")}
           </Button>
         )}

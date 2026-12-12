@@ -1,3 +1,4 @@
+import { prepareDiagnostics } from "./diagnosticsModule";
 import { useTranslation } from "react-i18next";
 import type { FlowSession } from "../../types/flow";
 import { deriveFlowHealth } from "../../lib/health";
@@ -124,7 +125,13 @@ export function FlowHealthPanel({
       </dl>
       <PlaybackTroubleshooting session={session} />
       {onOpenDiagnostics && (
-        <Button onClick={onOpenDiagnostics}>{t("flow.diagnostics")}</Button>
+        <Button
+          onPointerEnter={prepareDiagnostics}
+          onFocus={prepareDiagnostics}
+          onClick={onOpenDiagnostics}
+        >
+          {t("flow.diagnostics")}
+        </Button>
       )}
     </section>
   );

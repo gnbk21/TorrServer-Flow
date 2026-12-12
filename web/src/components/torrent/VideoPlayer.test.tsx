@@ -18,7 +18,10 @@ vi.mock("../../hooks/queries", () => ({
   useSettings: () => ({ data: { TrackTimecode: preferences.tracking } }),
 }));
 vi.mock("../../api/viewed", () => ({
-  viewedApi: { report: vi.fn().mockResolvedValue(undefined) },
+  viewedApi: {
+    complete: vi.fn().mockResolvedValue(undefined),
+    report: vi.fn().mockResolvedValue(undefined),
+  },
 }));
 const engine = vi.hoisted(() => ({
   loadSource: vi.fn(),
@@ -350,4 +353,69 @@ it("keeps two simultaneous conversion viewers on separate tasks", async () => {
   );
   expect(new Set(ids).size).toBe(2);
   ids.forEach((id) => expect(id).toMatch(/^[0-9a-f]{24}$/));
+});
+
+it("does not start an automatic countdown when disabled and attempts playback on a follow-up", async () => {
+  const play = vi
+    .spyOn(HTMLMediaElement.prototype, "play")
+    .mockResolvedValue(undefined);
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: vi.fn() });
+  const next = vi.fn();
+  const view = render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VideoPlayer {...props} next={next} followUp />
+    </QueryClientProvider>,
+  );
+  const video = view.baseElement.querySelector("video")!;
+  fireEvent.loadedMetadata(video);
+  fireEvent.loadedMetadata(video);
+  expect(play).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("checkbox", { name: "studio.autoplay" }));
+  fireEvent.ended(video);
+  expect(screen.queryByRole("button", { name: "studio.cancel" })).toBeNull();
+  expect(next).not.toHaveBeenCalled();
+});
+it("waits for playback events before reporting a screen change and recovers after denial", async () => {
+  const video = document.createElement("video");
+  const remote = Object.assign(new EventTarget(), {
+    prompt: vi
+      .fn()
+      .mockRejectedValue(new DOMException("Unavailable", "NotSupportedError")),
+    state: "disconnected",
+  });
+  Object.defineProperty(video, "remote", { value: remote });
+  const request = vi.fn().mockResolvedValue({});
+  Object.defineProperty(video, "requestPictureInPicture", { value: request });
+  Object.defineProperty(document, "pictureInPictureEnabled", {
+    configurable: true,
+    value: true,
+  });
+  try {
+    const { ScreenControls } = await import("./ScreenControls");
+    const view = render(<ScreenControls video={video} ready />);
+    const pip = screen.getByRole("button", { name: "studio.pip" });
+    fireEvent.click(pip);
+    expect(request).toHaveBeenCalledOnce();
+    expect(pip).toHaveAttribute("aria-pressed", "false");
+    Object.defineProperty(document, "pictureInPictureElement", {
+      configurable: true,
+      value: video,
+    });
+    fireEvent(video, new Event("enterpictureinpicture"));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "studio.pipExit" }),
+      ).toBeEnabled(),
+    );
+    const cast = screen.getByRole("button", { name: "studio.cast" });
+    fireEvent.click(cast);
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "studio.screenError",
+    );
+    expect(cast).toHaveAttribute("aria-pressed", "false");
+    view.unmount();
+  } finally {
+    Reflect.deleteProperty(document, "pictureInPictureElement");
+    Reflect.deleteProperty(document, "pictureInPictureEnabled");
+  }
 });

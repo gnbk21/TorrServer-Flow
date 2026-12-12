@@ -1,5 +1,13 @@
 {
   "studio": {
+    "customize": "Personalizează prezentarea",
+    "pip": "Imagine în imagine",
+    "pipExit": "Înapoi la filă",
+    "cast": "Redă pe un dispozitiv",
+    "screenError": "Nu s-a putut schimba ecranul. Continuă aici sau încearcă din nou.",
+    "autoplay": "Redă automat episodul următor",
+    "rememberTracks": "Reține limbile pistelor pentru acest serial",
+    "range": "Interval de episoade",
     "tracking": "Activează în setări pentru a relua redarea în browser.",
     "captions": "Subtitrări",
     "added": "Adăugate recent",

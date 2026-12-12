@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { flowApi } from "../../api/flow";
 import { useSettings } from "../../hooks/queries";
 import { pollingDelay } from "../../api/client";
@@ -31,7 +32,7 @@ import {
 const CacheMap = lazy(() =>
   import("./CacheMap").then((m) => ({ default: m.CacheMap })),
 );
-const VideoPlayer = lazy(() => import("./VideoPlayer"));
+const VideoPlayer = lazy(() => import("./ProfilePlayer"));
 export interface TorrentFilesDialogProps {
   isOpen: boolean;
   onClose: () => void;
@@ -65,6 +66,7 @@ export function TorrentFilesDialog({
     path: string;
     subtitleIndex?: number;
     startSeconds?: number;
+    followUp?: boolean;
   }>();
   const [error, setError] = useState<unknown>();
   const [busy, setBusy] = useState(false);
@@ -73,7 +75,7 @@ export function TorrentFilesDialog({
     .normalize("NFKC")
     .toLocaleLowerCase();
   const [resumeFile, setResumeFile] = useState<number>();
-  const [visibleLimit, setVisibleLimit] = useState(100);
+  const [page, setPage] = useState(0);
   const [subtitles, setSubtitles] = useState<
     Record<number, number | undefined>
   >({});
@@ -95,7 +97,7 @@ export function TorrentFilesDialog({
     setError(undefined);
     setPlayer(undefined);
     setFileFilter("");
-    setVisibleLimit(100);
+    setPage(0);
     let last = 0;
     try {
       last = Number(sessionStorage.getItem("episode:" + torrent.hash));
@@ -126,13 +128,18 @@ export function TorrentFilesDialog({
     () => new Map(ordered.map((file, i) => [file.id, i])),
     [ordered],
   );
+  // Parse once per catalog, not on every key press and row render.
+  const episodes = useMemo(
+    () => new Map(files.map((file) => [file.id, parseEpisodeInfo(file.path)])),
+    [files],
+  );
   const matches = useMemo(() => {
     const pool = extras ? files.filter((v) => !byID.has(v.id)) : ordered;
     if (!deferredFilter) return pool;
     if (!extras && /^\d{1,3}$/.test(deferredFilter)) {
       const episode = Number(deferredFilter);
       const exact = pool.filter((file) => {
-        const parsed = parseEpisodeInfo(file.path);
+        const parsed = episodes.get(file.id)!;
         const end = parsed.endEpisode;
         return (
           parsed.episode === episode ||
@@ -144,16 +151,26 @@ export function TorrentFilesDialog({
     return pool.filter((file) =>
       file.path.normalize("NFKC").toLocaleLowerCase().includes(deferredFilter),
     );
-  }, [files, extras, ordered, byID, deferredFilter]);
+  }, [files, extras, ordered, byID, deferredFilter, episodes]);
   const groups = new Map<string, TorrentFile[]>();
   const selected =
     active ?? (matches.length === 1 ? matches[0]?.id : undefined);
   const selectedAt = matches.findIndex((v) => v.id === selected);
-  const pageStart =
-    selectedAt >= visibleLimit ? Math.floor(selectedAt / 100) * 100 : 0;
-  for (const file of matches.slice(pageStart, pageStart + visibleLimit)) {
+  const pageSize = 100;
+  const pages = Math.ceil(matches.length / pageSize);
+  const current =
+    selectedAt >= 0
+      ? Math.floor(selectedAt / pageSize)
+      : Math.max(0, Math.min(page, pages - 1));
+  const pageStart = current * pageSize;
+  function changePage(value: number) {
+    setActive(undefined);
+    setCaption(undefined);
+    setPage(value);
+  }
+  for (const file of matches.slice(pageStart, pageStart + pageSize)) {
     const directory = file.path.split(/[\\/]/).slice(0, -1).join("/") || "/";
-    const season = parseEpisodeInfo(file.path).season;
+    const season = episodes.get(file.id)!.season;
     const group =
       season == null
         ? directory
@@ -179,7 +196,8 @@ export function TorrentFilesDialog({
       setBusy(true);
       try {
         const track =
-          shelf?.subtitles[torrent.hash + ":" + target.id] || undefined;
+          subtitles[target.id] ??
+          shelf?.subtitles[torrent.hash + ":" + target.id];
         const url =
           settings.data?.Flow?.RequirePlaybackToken || track
             ? (
@@ -187,7 +205,7 @@ export function TorrentFilesDialog({
                   torrent.hash,
                   target.id,
                   undefined,
-                  track,
+                  track || undefined,
                 )
               ).path
             : torrentsApi.getStreamUrl(torrent.hash, target.id);
@@ -199,6 +217,7 @@ export function TorrentFilesDialog({
           title: parseEpisodeInfo(target.path).displayTitle,
           path: target.path,
           subtitleIndex: track,
+          followUp: true,
         });
         setFileFilter(target.path);
         setResumeFile(undefined);
@@ -248,6 +267,7 @@ export function TorrentFilesDialog({
             aria-pressed={extras}
             onClick={() => {
               setExtras(!extras);
+              setPage(0);
               setCaption(undefined);
               setActive(undefined);
               setFileFilter("");
@@ -267,12 +287,47 @@ export function TorrentFilesDialog({
                 setFileFilter(e.target.value);
                 setCaption(undefined);
                 setActive(undefined);
-                setVisibleLimit(100);
+                setPage(0);
               }}
             />
           </label>
         )}
         {!info.isPending && !files.length && <p>{t("torrent.waitMetadata")}</p>}
+        {pages > 1 && (
+          <div className="episode-range">
+            <Button
+              disabled={!current}
+              onClick={() => changePage(current - 1)}
+              title={t("torrent.previousPage")}
+              aria-label={t("torrent.previousPage")}
+            >
+              <ChevronLeft size={20} />
+            </Button>
+            <label className="field">
+              {t("studio.range")}
+              <select
+                value={current}
+                onChange={(e) => changePage(Number(e.target.value))}
+              >
+                {Array.from({ length: pages }, (_, i) => (
+                  <option key={i} value={i}>
+                    {i * pageSize + 1}–
+                    {Math.min(matches.length, (i + 1) * pageSize)} /{" "}
+                    {matches.length}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <Button
+              aria-label={t("torrent.nextPage")}
+              title={t("torrent.nextPage")}
+              disabled={current + 1 >= pages}
+              onClick={() => changePage(current + 1)}
+            >
+              <ChevronRight size={20} />
+            </Button>
+          </div>
+        )}
         {[...groups].map(([directory, items]) => (
           <details
             key={directory}
@@ -307,7 +362,7 @@ export function TorrentFilesDialog({
               {directory} · {items.length}
             </summary>
             {items.map((file) => {
-              const episode = parseEpisodeInfo(file.path);
+              const episode = episodes.get(file.id)!;
               const itemKey = torrent.hash + ":" + file.id;
               const chosen = subtitles[file.id] ?? shelf?.subtitles[itemKey];
               if (selected !== file.id)
@@ -446,7 +501,7 @@ export function TorrentFilesDialog({
                         hash: torrent.hash,
                         index: file.id,
                         path: file.path,
-                        subtitleIndex: chosen || undefined,
+                        subtitleIndex: chosen,
                         startSeconds:
                           resumeFile === file.id ? mark?.timecode : undefined,
                       })
@@ -482,16 +537,6 @@ export function TorrentFilesDialog({
             })}
           </details>
         ))}
-        {pageStart > 0 && (
-          <Button onClick={() => setVisibleLimit(pageStart + visibleLimit)}>
-            {t("studio.all")}
-          </Button>
-        )}
-        {matches.length > pageStart + visibleLimit && (
-          <Button onClick={() => setVisibleLimit((count) => count + 100)}>
-            {t("torrent.moreFiles")} ({matches.length - visibleLimit})
-          </Button>
-        )}
         {!!files.length && <WebSeeds hash={torrent.hash} />}
         <details onToggle={(e) => setCacheOpen(e.currentTarget.open)}>
           <summary>{t("Cache")}</summary>

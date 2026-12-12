@@ -121,6 +121,9 @@ func validShelf(raw json.RawMessage) bool {
 			Hash, Title string
 			Index       int
 		}
+		Series map[string]struct {
+			Audio, Captions string
+		}
 		Filters        map[string]map[string]string
 		Subtitles      map[string]int
 		Language, Sort string
@@ -130,6 +133,11 @@ func validShelf(raw json.RawMessage) bool {
 	}
 	if len(shelf.Language) > 12 || (shelf.Sort != "" && shelf.Sort != "recent" && shelf.Sort != "title" && shelf.Sort != "size") {
 		return false
+	}
+	for hash, tracks := range shelf.Series {
+		if len(hash) == 0 || len(hash) > 128 || len(tracks.Audio) > 16 || len(tracks.Captions) > 16 {
+			return false
+		}
 	}
 	for _, row := range shelf.Queue {
 		if row.Index < 1 || row.Hash == "" || len(row.Hash) > 128 || len(row.Title) > 4096 {

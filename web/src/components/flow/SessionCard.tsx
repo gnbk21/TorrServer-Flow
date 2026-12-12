@@ -1,10 +1,13 @@
+import { Diagnostics } from "./diagnosticsModule";
 import { useEffect, useState, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { FlowHealthPanel } from "./FlowHealthPanel";
-import {
-  FlowHistoricalChart,
-  type TelemetrySample,
-} from "./FlowHistoricalChart";
+import type { TelemetrySample } from "./FlowHistoricalChart";
+const FlowHistoricalChart = lazy(() =>
+  import("./FlowHistoricalChart").then((m) => ({
+    default: m.FlowHistoricalChart,
+  })),
+);
 import type { FlowStatusResponse, FlowSession } from "../../types/flow";
 import type { Torrent } from "../../types/torrent";
 import { Button } from "../common/Button";
@@ -16,11 +19,7 @@ const Files = lazy(() =>
     default: module.TorrentFilesDialog,
   })),
 );
-const Diagnostics = lazy(() =>
-  import("./FlowDiagnosticsDrawer").then((m) => ({
-    default: m.FlowDiagnosticsDrawer,
-  })),
-);
+
 export default function SessionCard({
   status,
   session,
@@ -35,6 +34,7 @@ export default function SessionCard({
   torrent?: Torrent;
 }) {
   const { t } = useTranslation();
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [samples, setSamples] = useState<TelemetrySample[]>([]);
   const [open, setOpen] = useState(false);
   const [filesOpen, setFilesOpen] = useState(false);
@@ -77,7 +77,17 @@ export default function SessionCard({
           />
         )}
       </div>
-      <FlowHistoricalChart samples={samples} />
+      <details
+        className="panel"
+        onToggle={(event) => setHistoryOpen(event.currentTarget.open)}
+      >
+        <summary>{t("flow.history")}</summary>
+        {historyOpen && (
+          <Suspense fallback={<Loading />}>
+            <FlowHistoricalChart samples={samples} />
+          </Suspense>
+        )}
+      </details>
       {open && (
         <Suspense fallback={<Loading />}>
           <Diagnostics

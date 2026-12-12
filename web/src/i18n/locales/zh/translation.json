@@ -1,5 +1,13 @@
 {
   "studio": {
+    "customize": "自定义概览",
+    "pip": "画中画",
+    "pipExit": "返回标签页",
+    "cast": "在其他设备上播放",
+    "screenError": "无法切换屏幕。请在此继续播放或重试。",
+    "autoplay": "自动播放下一集",
+    "rememberTracks": "记住本剧的音轨和字幕语言",
+    "range": "剧集范围",
     "tracking": "在设置中启用，即可在浏览器中续播。",
     "captions": "字幕",
     "added": "最近加入",

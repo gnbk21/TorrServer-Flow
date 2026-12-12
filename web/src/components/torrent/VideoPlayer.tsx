@@ -3,6 +3,7 @@ import {
   lazy,
   Suspense,
   useEffect,
+  useEffectEvent,
   useRef,
   useState,
 } from "react";
@@ -18,6 +19,13 @@ import { api } from "../../api/client";
 import { viewedApi } from "../../api/viewed";
 import { useSettings } from "../../hooks/queries";
 
+import {
+  preferredAudio,
+  preferredSubtitle,
+  trackLanguage,
+  type SeriesTracks,
+} from "../../lib/series";
+import { ScreenControls } from "./ScreenControls";
 const CaptionPanel = lazy(() => import("./CaptionPanel"));
 export default function VideoPlayer({
   url,
@@ -29,10 +37,18 @@ export default function VideoPlayer({
   startSeconds = 0,
   subtitleIndex: initialSubtitle,
   customCaption,
+  followUp = false,
+  series,
+  onRemember,
+  saveFailed,
   next,
   previous,
 }: {
   customCaption?: string;
+  followUp?: boolean;
+  series?: SeriesTracks;
+  onRemember?: (value?: SeriesTracks) => void;
+  saveFailed?: boolean;
   next?: () => void;
   previous?: () => void;
   url: string;
@@ -60,7 +76,33 @@ export default function VideoPlayer({
     setSubtitleIndex(undefined);
     setLocalTrack(url);
   }
-  const [subtitleIndex, setSubtitleIndex] = useState(initialSubtitle);
+  const [chosenSubtitle, setSubtitleIndex] = useState<number>();
+  const manualSubtitle = localTrack
+    ? undefined
+    : (chosenSubtitle ?? initialSubtitle);
+  const available = useQuery({
+    queryKey: ["subtitles", hash, index],
+    queryFn: ({ signal }) => subtitlesApi.list(hash, index, signal),
+    enabled:
+      !localTrack &&
+      ((!!series?.captions && manualSubtitle === undefined) ||
+        (!!manualSubtitle && !!onRemember)),
+    staleTime: 30000,
+    retry: false,
+  });
+  const subtitleIndex =
+    manualSubtitle ??
+    (!localTrack && available.data
+      ? preferredSubtitle(available.data.tracks, series?.captions)
+      : undefined);
+  const [autoplay, setAutoplay] = useState(() => {
+    try {
+      return localStorage.getItem("flow.autoplay") !== "off";
+    } catch {
+      return true;
+    }
+  });
+  const playWhenReady = useRef(followUp);
   const [countdown, setCountdown] = useState<number>();
   const [captionSize, setCaptionSize] = useState(100);
   const [delay, setDelay] = useState(0);
@@ -77,7 +119,8 @@ export default function VideoPlayer({
   const [offset, setOffset] = useState(0);
   const [active, setActive] = useState("");
   const [reason, setReason] = useState("");
-  const [audio, setAudio] = useState(-1);
+  const [audio, setAudio] = useState<number>();
+  const [playingAudio, setPlayingAudio] = useState(-1);
   const resumeTime = useRef(startSeconds);
   const [mode, setMode] = useState<"direct" | "remux" | "gst">("direct");
   const preflight = !!video && /^[a-f0-9]{40,64}$/i.test(hash);
@@ -143,6 +186,24 @@ export default function VideoPlayer({
               Codec: v.codec,
             })) || []
         : [];
+  const chooseAudio = useEffectEvent(
+    (tracks?: { Index: number; Language?: string }[]) =>
+      preferredAudio(
+        tracks ??
+          media?.tracks
+            ?.filter((v) => v.type === "audio")
+            .map((v, Index) => ({ Index, Language: v.language })) ??
+          [],
+        series?.audio,
+      ),
+  );
+  const languageForAudio = (value: number) =>
+    trackLanguage(audioTracks.find((track) => track.Index === value)?.Language);
+  const languageForCaption = (value?: number) =>
+    trackLanguage(
+      available.data?.tracks.find((track) => track.file_index === value)
+        ?.language,
+    );
   const [subtitleError, setSubtitleError] = useState<unknown>();
   const [subtitleAttempt, setSubtitleAttempt] = useState(0);
   const [positionError, setPositionError] = useState(false);
@@ -274,10 +335,12 @@ export default function VideoPlayer({
                 throw new Error("ffprobe");
               sourceStart = measured.origin;
             }
+            const selectedAudio = audio ?? chooseAudio();
+            setPlayingAudio(selectedAudio);
             source = integrationsApi.getRemuxPlayUrl(
               hash,
               index,
-              audio,
+              selectedAudio,
               startAt,
               ss,
             );
@@ -290,7 +353,7 @@ export default function VideoPlayer({
           if (stopped) return;
           if (gst.built_in) {
             setGstConfig(gst.config);
-            await queryClient.fetchQuery({
+            const gstMedia = await queryClient.fetchQuery({
               queryKey: ["gst-probe", hash, index],
               queryFn: ({ signal }) =>
                 integrationsApi.getGstProbe(hash, index, signal),
@@ -299,7 +362,18 @@ export default function VideoPlayer({
             });
             if (stopped) return;
             setGstEnabled(true);
-            source = integrationsApi.getGstMasterUrl(hash, index, audio, sid);
+            const selectedAudio =
+              audio ??
+              chooseAudio(
+                gstMedia.Tracks.filter((track) => track.Type === "audio"),
+              );
+            setPlayingAudio(selectedAudio);
+            source = integrationsApi.getGstMasterUrl(
+              hash,
+              index,
+              selectedAudio,
+              sid,
+            );
             let heartbeatPending = false;
             heartbeat = setInterval(() => {
               if (heartbeatPending) return;
@@ -419,14 +493,17 @@ export default function VideoPlayer({
     },
     [subtitle, customCaption],
   );
+  const advance = useEffectEvent(() => next?.());
   useEffect(() => {
-    if (countdown === undefined) return;
+    if (countdown === undefined || !autoplay) return;
     const timer = setTimeout(() => {
-      if (countdown <= 1) next?.();
-      else setCountdown(countdown - 1);
+      if (countdown <= 1) {
+        setCountdown(undefined);
+        advance();
+      } else setCountdown(countdown - 1);
     }, 1000);
     return () => clearTimeout(timer);
-  }, [countdown, next]);
+  }, [countdown, autoplay]);
   useEffect(() => {
     if (!video) return;
     const key = (event: KeyboardEvent) => {
@@ -485,6 +562,7 @@ export default function VideoPlayer({
           onClick={() => {
             if (video && video.readyState >= 1)
               resumeTime.current = origin.current + video.currentTime;
+            if (mode !== "direct") setAudio(undefined);
             setMode("direct");
           }}
         >
@@ -497,6 +575,7 @@ export default function VideoPlayer({
           onClick={() => {
             if (video && video.readyState >= 1)
               resumeTime.current = origin.current + video.currentTime;
+            if (mode !== "remux") setAudio(undefined);
             setMode("remux");
           }}
         >
@@ -512,6 +591,7 @@ export default function VideoPlayer({
           onClick={() => {
             if (video && video.readyState >= 1)
               resumeTime.current = origin.current + video.currentTime;
+            if (mode !== "gst") setAudio(undefined);
             setMode("gst");
           }}
         >
@@ -571,7 +651,7 @@ export default function VideoPlayer({
         }
 
         onEnded={() => {
-          if (next) setCountdown(8);
+          if (next && autoplay) setCountdown(8);
           void viewedApi
             .complete(hash, index, true)
             .catch(() => setPositionError(true));
@@ -590,6 +670,11 @@ export default function VideoPlayer({
             resumeTime.current = 0;
           }
           if (video?.dataset.mode) setActive(video.dataset.mode);
+          if (video && playWhenReady.current) {
+            playWhenReady.current = false;
+            // Browser autoplay policy can still require the native play button.
+            void video.play().catch(() => {});
+          }
         }}
       >
         {subtitle && (
@@ -602,11 +687,45 @@ export default function VideoPlayer({
           />
         )}
       </video>
+      <div className="actions my-2">
+        {video && <ScreenControls video={video} ready={!!active && !error} />}
+        {next && (
+          <label className="player-option">
+            <input
+              type="checkbox"
+              checked={autoplay}
+              onChange={(event) => {
+                const enabled = event.currentTarget.checked;
+                setAutoplay(enabled);
+                if (!enabled) setCountdown(undefined);
+                try {
+                  localStorage.setItem("flow.autoplay", enabled ? "on" : "off");
+                } catch {
+                  /* Session only */
+                }
+              }}
+            />
+            {t("studio.autoplay")}
+          </label>
+        )}
+      </div>
       {error && <p role="alert">{t("torrent.codecFallback")}</p>}
-      {!!subtitleError && (
+      {!!(
+        subtitleError ||
+        (available.error &&
+          series?.captions &&
+          manualSubtitle === undefined &&
+          !localTrack)
+      ) && (
         <div role="alert">
           <p>{t("torrent.sidecars.deferred")}</p>
-          <Button onClick={() => setSubtitleAttempt((value) => value + 1)}>
+          <Button
+            onClick={() =>
+              available.error
+                ? void available.refetch()
+                : setSubtitleAttempt((value) => value + 1)
+            }
+          >
             {t("WAF.Retry")}
           </Button>
         </div>
@@ -621,11 +740,14 @@ export default function VideoPlayer({
         <label className="field">
           {t("GStreamer.AudioTrack")}
           <select
-            value={audio}
+            value={playingAudio}
             onChange={(event) => {
               if (video && video.readyState >= 1)
                 resumeTime.current = origin.current + video.currentTime;
-              setAudio(Number(event.target.value));
+              const choice = Number(event.target.value);
+              setAudio(choice);
+              if (series)
+                onRemember?.({ ...series, audio: languageForAudio(choice) });
             }}
           >
             <option value={-1}>{t("GStreamer.AudioLangDefault")}</option>
@@ -701,14 +823,37 @@ export default function VideoPlayer({
           hash={hash}
           index={index}
           path={path}
-          value={subtitleIndex}
+          value={subtitleIndex || undefined}
           onChange={(id) => {
             setLocalTrack(undefined);
-            setSubtitleIndex(id);
+            setSubtitleIndex(id ?? 0);
+            if (series)
+              onRemember?.({ ...series, captions: languageForCaption(id) });
           }}
           onImport={importTrack}
         />
       </Suspense>
+      {(onRemember || series) && (
+        <label className="player-option">
+          <input
+            type="checkbox"
+            disabled={!onRemember}
+            checked={!!series}
+            onChange={(event) => {
+              onRemember?.(
+                event.currentTarget.checked
+                  ? {
+                      audio: languageForAudio(playingAudio),
+                      captions: languageForCaption(subtitleIndex),
+                    }
+                  : undefined,
+              );
+            }}
+          />
+          {t("studio.rememberTracks")}
+        </label>
+      )}
+      {saveFailed && <p role="alert">{t("status.requestFailed")}</p>}
       <details>
         <summary>{t("studio.style")}</summary>
         <div className="actions">

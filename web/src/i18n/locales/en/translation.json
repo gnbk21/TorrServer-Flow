@@ -1,5 +1,13 @@
 {
   "studio": {
+    "customize": "Customize overview",
+    "pip": "Picture in picture",
+    "pipExit": "Return to tab",
+    "cast": "Play on a device",
+    "screenError": "Could not switch screens. Keep playing here or try again.",
+    "autoplay": "Play next episode automatically",
+    "rememberTracks": "Remember track languages for this series",
+    "range": "Episode range",
     "tracking": "Enable in Settings to resume from this browser.",
     "captions": "Subtitles",
     "added": "Recently added",

@@ -35,12 +35,43 @@ const Files = lazy(() =>
     default: module.TorrentFilesDialog,
   })),
 );
+const widgets = {
+  recent: "studio.continue",
+  added: "studio.added",
+  server: "dashboard.server",
+  network: "dashboard.network",
+  integrations: "settings.integrationStatus",
+} as const;
+const layoutKey = "flow.overview.hidden.v1";
+function hiddenWidgets(): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(layoutKey) || "[]");
+    return Array.isArray(value)
+      ? Object.keys(widgets).filter((key) => value.includes(key))
+      : [];
+  } catch {
+    return [];
+  }
+}
 export default function Dashboard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const activity = useActive();
   const runtime = useRuntime();
-  const network = useNetwork();
+  const [hidden, setHidden] = useState(hiddenWidgets);
+  const show = (key: keyof typeof widgets) => !hidden.includes(key);
+  function toggle(key: string) {
+    const updated = hidden.includes(key)
+      ? hidden.filter((item) => item !== key)
+      : [...hidden, key];
+    setHidden(updated);
+    try {
+      localStorage.setItem(layoutKey, JSON.stringify(updated));
+    } catch {
+      /* Private mode retains the current layout in memory. */
+    }
+  }
+  const network = useNetwork(show("network"));
   const settings = useSettings();
   const [gstOpen, setGstOpen] = useState(false);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
@@ -88,6 +119,7 @@ export default function Dashboard() {
       limit: 6,
     },
     30000,
+    show("added"),
   );
   const bt = runtime.data?.bt;
   return (
@@ -95,7 +127,24 @@ export default function Dashboard() {
       className="space-y-5 overview"
       aria-busy={activity.isPending || runtime.isPending}
     >
-      <h1 className="text-2xl font-semibold">{t("studio.overview")}</h1>
+      <div className="overview-header">
+        <h1 className="text-2xl font-semibold">{t("studio.overview")}</h1>
+        <details className="overview-widgets">
+          <summary>{t("studio.customize")}</summary>
+          <div className="widget-list">
+            {Object.entries(widgets).map(([key, label]) => (
+              <label key={key}>
+                <input
+                  type="checkbox"
+                  checked={!hidden.includes(key)}
+                  onChange={() => toggle(key)}
+                />
+                {t(label)}
+              </label>
+            ))}
+          </div>
+        </details>
+      </div>
       {(activity.isPending || runtime.isPending) && (
         <span role="status" className="sr-only">
           {t("Loading")}
@@ -149,7 +198,7 @@ export default function Dashboard() {
             className="wave-art"
             aria-label={t("torrent.files")}
             to={
-              latest.data?.items[0]
+              show("added") && latest.data?.items[0]
                 ? "/torrents?prepare=" + latest.data.items[0].hash
                 : "/torrents"
             }
@@ -220,16 +269,18 @@ export default function Dashboard() {
           </div>
         </section>
       )}
-      <Suspense
-        fallback={
-          <section className="panel min-h-52">
-            <Loading />
-          </section>
-        }
-      >
-        <RecentPlayback />
-      </Suspense>
-      {latest.isPending && (
+      {show("recent") && (
+        <Suspense
+          fallback={
+            <section className="panel min-h-52">
+              <Loading />
+            </section>
+          }
+        >
+          <RecentPlayback />
+        </Suspense>
+      )}
+      {show("added") && latest.isPending && (
         <section className="shelf-placeholder" aria-busy="true">
           <h2>{t("studio.added")}</h2>
           <div className="recent-strip">
@@ -241,7 +292,7 @@ export default function Dashboard() {
           </div>
         </section>
       )}
-      {!!latest.data?.items.length && (
+      {show("added") && !!latest.data?.items.length && (
         <section className="space-y-3">
           <h2>{t("studio.added")}</h2>
           <div className="recent-strip">
@@ -252,7 +303,16 @@ export default function Dashboard() {
                 to={"/torrents?prepare=" + item.hash}
               >
                 {item.poster ? (
-                  <img alt="" loading="lazy" src={item.poster} />
+                  <img
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    referrerPolicy="no-referrer"
+                    src={item.poster}
+                    onError={(e) => {
+                      e.currentTarget.hidden = true;
+                    }}
+                  />
                 ) : (
                   <span aria-hidden="true">▶</span>
                 )}
@@ -277,92 +337,99 @@ export default function Dashboard() {
           </Suspense>
         )}
       </section>
-      <section className="panel space-y-4">
-        <h2 className="font-semibold">{t("dashboard.server")}</h2>
-        <ResourceStatus status={runtime.data} />
-        <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {[
-            ["torrents", bt?.torrent_count],
-            ["activeStreams", bt?.active_streams],
-            ["download", humanizeSpeed(bt?.download_speed)],
-            ["upload", humanizeSpeed(bt?.upload_speed)],
-            ["loaded", humanizeBytes(bt?.loaded_size)],
-            ["total", humanizeBytes(bt?.total_size)],
-            ["capacity", humanizeBytes(settings.data?.CacheSize)],
-            ["peers", bt?.active_peers],
-            ["seeders", bt?.connected_seeders],
-            ["listenPort", bt?.listen_port],
-          ].map(([key, value]) => (
-            <div key={key}>
-              <dt className="text-sm text-slate-400">
-                {key === "capacity"
-                  ? t("SettingsDialog.CacheSize")
-                  : t(`runtime.${key}`)}
-              </dt>
-              <dd className="font-mono">{value ?? "—"}</dd>
-            </div>
-          ))}
-        </dl>
-        {bt && (
-          <details>
-            <summary>{t("dashboard.fullRuntime")}</summary>
-            <dl className="grid sm:grid-cols-2 gap-3">
-              {Object.entries(bt)
-                .filter(([key]) => key !== "raw_stat" && key !== "torrents")
-                .map(([key, value]) => (
-                  <div key={key}>
-                    <dt>
-                      {t(`metrics.${key}`, {
-                        defaultValue: key.replaceAll("_", " "),
-                      })}
-                    </dt>
-                    <dd>{String(value)}</dd>
-                  </div>
-                ))}
-            </dl>
-            <div className="overflow-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr>
-                    <th>{t("torrent.title")}</th>
-                    <th>{t("flow.download")}</th>
-                    <th>{t("flow.peers")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {bt.torrents.map((row) => (
-                    <tr key={row.hash}>
-                      <td className="p-2">{row.title}</td>
-                      <td>{humanizeSpeed(row.download_speed)}</td>
-                      <td>{row.active_peers}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+      {show("server") && (
+        <section className="panel space-y-4">
+          <h2 className="font-semibold">{t("dashboard.server")}</h2>
+          <ResourceStatus status={runtime.data} />
+          <dl className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[
+              ["torrents", bt?.torrent_count],
+              ["activeStreams", bt?.active_streams],
+              ["download", humanizeSpeed(bt?.download_speed)],
+              ["upload", humanizeSpeed(bt?.upload_speed)],
+              ["loaded", humanizeBytes(bt?.loaded_size)],
+              ["total", humanizeBytes(bt?.total_size)],
+              ["capacity", humanizeBytes(settings.data?.CacheSize)],
+              ["peers", bt?.active_peers],
+              ["seeders", bt?.connected_seeders],
+              ["listenPort", bt?.listen_port],
+            ].map(([key, value]) => (
+              <div key={key}>
+                <dt className="text-sm text-slate-400">
+                  {key === "capacity"
+                    ? t("SettingsDialog.CacheSize")
+                    : t(`runtime.${key}`)}
+                </dt>
+                <dd className="font-mono">{value ?? "—"}</dd>
+              </div>
+            ))}
+          </dl>
+          {bt && (
             <details>
-              <summary>{t("ShowRawStat")}</summary>
-              <pre className="overflow-auto text-xs max-h-96">
-                {redactDiagnostic(bt.raw_stat)}
-              </pre>
+              <summary>{t("dashboard.fullRuntime")}</summary>
+              <dl className="grid sm:grid-cols-2 gap-3">
+                {Object.entries(bt)
+                  .filter(([key]) => key !== "raw_stat" && key !== "torrents")
+                  .map(([key, value]) => (
+                    <div key={key}>
+                      <dt>
+                        {t(`metrics.${key}`, {
+                          defaultValue: key.replaceAll("_", " "),
+                        })}
+                      </dt>
+                      <dd>{String(value)}</dd>
+                    </div>
+                  ))}
+              </dl>
+              <div className="overflow-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr>
+                      <th>{t("torrent.title")}</th>
+                      <th>{t("flow.download")}</th>
+                      <th>{t("flow.peers")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {bt.torrents.map((row) => (
+                      <tr key={row.hash}>
+                        <td className="p-2">{row.title}</td>
+                        <td>{humanizeSpeed(row.download_speed)}</td>
+                        <td>{row.active_peers}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <details>
+                <summary>{t("ShowRawStat")}</summary>
+                <pre className="overflow-auto text-xs max-h-96">
+                  {redactDiagnostic(bt.raw_stat)}
+                </pre>
+              </details>
             </details>
-          </details>
-        )}
-      </section>
-      <section className="panel space-y-3">
-        <h2>{t("dashboard.network")}</h2>
-        {network.error ? (
-          <RequestError error={network.error} retry={() => network.refetch()} />
-        ) : (
-          <>
-            <p>
-              {network.data?.state} · {network.data?.connectivity}
-            </p>
-            <p className="break-all">{network.data?.addresses?.join(", ")}</p>
-          </>
-        )}
-      </section>
-      {runtime.data && (
+          )}
+        </section>
+      )}
+      {show("network") && (
+        <section className="panel space-y-3">
+          <h2>{t("dashboard.network")}</h2>
+          {network.error ? (
+            <RequestError
+              error={network.error}
+              retry={() => network.refetch()}
+            />
+          ) : (
+            <>
+              <p>
+                {network.data?.state} · {network.data?.connectivity}
+              </p>
+              <p className="break-all">{network.data?.addresses?.join(", ")}</p>
+            </>
+          )}
+        </section>
+      )}
+      {show("integrations") && runtime.data && (
         <section className="panel space-y-3">
           <h2>{t("settings.integrationStatus")}</h2>
           <dl className="grid sm:grid-cols-2 gap-3">

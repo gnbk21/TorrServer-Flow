@@ -239,8 +239,9 @@ input[type="checkbox"] {
 }
 .shelf-link > span,
 .shelf-link > img {
-  width: 4rem;
-  height: 5.6rem;
+  width: clamp(4rem, 7vw, 5.5rem);
+  height: auto;
+  aspect-ratio: 2 / 3;
   flex: none;
   object-fit: cover;
   border-radius: 1rem;
@@ -573,4 +574,98 @@ p.panel[role="status"] {
   .library-row:focus-within {
     content-visibility: visible;
   }
+}
+
+.overview-header,
+.widget-list {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+.overview-header {
+  justify-content: space-between;
+  align-items: baseline;
+}
+.overview-widgets {
+  max-width: 100%;
+}
+.overview-widgets[open] {
+  flex-grow: 1;
+}
+.overview-header {
+  container-type: inline-size;
+}
+@container (min-width: 42rem) {
+  .overview-widgets[open] {
+    flex-basis: 0;
+    min-width: 0;
+  }
+  .overview-widgets summary {
+    margin-left: auto;
+  }
+  .widget-list {
+    justify-content: flex-end;
+  }
+}
+.overview-widgets summary {
+  width: fit-content;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  background: var(--flow-surface);
+  border-radius: 1.4rem;
+  font-weight: 600;
+}
+.widget-list {
+  margin-top: 0.6rem;
+}
+.widget-list label,
+.player-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+.widget-list input,
+.player-option input {
+  flex: none;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.episode-range {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: end;
+  gap: 0.5rem;
+  width: min(100%, 26rem);
+  margin-inline: auto;
+  font-variant-numeric: tabular-nums;
+}
+.episode-range .field {
+  min-width: 0;
+}
+.episode-range select {
+  width: 100%;
+  min-width: 0;
+}
+.episode-range .flow-button {
+  padding: 0;
+  border-radius: 50%;
+  height: 44px;
+}
+.widget-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: 0.25rem 0.8rem;
+}
+
+.shelf-link > img[hidden] {
+  display: none;
+}
+.shelf-link strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
