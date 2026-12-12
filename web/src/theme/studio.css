@@ -75,12 +75,14 @@ aside .brand {
   overflow-wrap: anywhere;
 }
 .flow-shell > div > header {
+  container: flow-header / inline-size;
   border: 0;
   gap: 0.65rem;
   min-height: 4rem;
   padding: 0.6rem clamp(1rem, 3vw, 3rem);
 }
 .flow-shell main {
+  overflow-wrap: anywhere;
   max-width: 94rem;
   padding-inline: clamp(1rem, 3vw, 3rem);
 }
@@ -371,8 +373,10 @@ p.panel[role="status"] {
     display: flex;
     flex-wrap: nowrap;
     gap: 0.4rem;
-    padding: 0.55rem 0.85rem;
+    padding: min(0.55rem, 10px) min(0.85rem, 14px);
   }
+}
+@container flow-header (max-width: 58rem) {
   .flow-shell > div > header > strong {
     width: auto;
     min-width: 0;
@@ -414,6 +418,8 @@ p.panel[role="status"] {
     width: 100%;
     min-width: 0;
   }
+}
+@media (max-width: 1023px) {
   .flow-shell > nav {
     box-shadow: 0 -1px 0 var(--soft-line);
   }
@@ -505,7 +511,7 @@ p.panel[role="status"] {
     max-width: 100%;
   }
   .overview > section.min-h-52:first-of-type h2 {
-    padding-right: 5.8rem;
+    padding-right: min(5.8rem, 24vw);
   }
   .overview > section.min-h-52:first-of-type {
     min-height: 15rem;

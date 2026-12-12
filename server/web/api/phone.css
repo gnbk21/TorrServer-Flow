@@ -1,0 +1,168 @@
+:root {
+  font: 100%/1.5 system-ui;
+  color-scheme: light dark;
+  --card: light-dark(white, #212437);
+  --accent: light-dark(#474f9e, #bfc4ff);
+  background: light-dark(#f1f2ff, #111320);
+
+  --tone: light-dark(#e1e2ff, #343b74);
+  --ink: light-dark(#191b2a, #f0f0ff);
+  color: var(--ink);
+}
+body {
+  margin: 0 auto;
+  padding: clamp(12px, 5vw, 40px);
+  max-width: 32rem;
+}
+main {
+  background: var(--card);
+  border-radius: 30px;
+  padding: 1.35rem;
+}
+h1 {
+  font-size: 1.45rem;
+  overflow-wrap: anywhere;
+}
+strong {
+  color: var(--accent);
+  font-size: 1.3rem;
+}
+a,
+button,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 13px;
+  display: block;
+  font: inherit;
+  margin: 0.65em 0;
+  border: 1px solid var(--accent);
+  border-radius: 20px;
+  text-align: center;
+  color: inherit;
+  background: transparent;
+}
+#launch {
+  background: var(--accent);
+  color: var(--card);
+  font-weight: 650;
+  text-decoration: none;
+}
+video {
+  width: 100%;
+}
+small {
+  display: block;
+}
+[hidden] {
+  display: none;
+}
+
+main {
+  box-shadow: 0 12px 36px #11132a14;
+}
+body {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+a,
+button,
+select {
+  min-height: 46px;
+  cursor: pointer;
+  border-radius: 2rem;
+  transition:
+    background-color 160ms,
+    transform 160ms;
+}
+a:active,
+button:active {
+  transform: scale(0.98);
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+textarea {
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+main {
+  animation: surface-in 180ms ease-out;
+}
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: 1.2rem;
+    font-weight: 600;
+  }
+  select::picker-icon {
+    content: "";
+    border: solid var(--accent);
+    border-width: 0 2px 2px 0;
+    width: 0.55rem;
+    height: 0.55rem;
+    transform: rotate(45deg);
+    transition: transform 180ms;
+  }
+  select:open::picker-icon {
+    transform: rotate(225deg);
+  }
+  select::picker(select) {
+    background: var(--card);
+    color: var(--ink);
+    margin-block: 0.35rem;
+    padding: 0.35rem;
+    box-shadow: 0 15px 42px #11132a38;
+    border: 1px solid var(--tone);
+    border-radius: 1.1rem;
+    max-height: 50dvh;
+    overscroll-behavior: contain;
+    animation: surface-in 160ms ease-out;
+  }
+  option {
+    padding: 0.65rem 0.9rem;
+    border-radius: 0.8rem;
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  option:checked,
+  option:hover {
+    background: var(--tone);
+    color: var(--ink);
+  }
+  option:focus-visible {
+    outline-offset: -2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  main,
+  a,
+  button,
+  select {
+    animation: none;
+    transition: none;
+    transform: none !important;
+  }
+  select::picker(select),
+  select::picker-icon {
+    animation: none;
+    transition: none;
+  }
+}

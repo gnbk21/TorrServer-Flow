@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 import {
   Waves,
   Ellipsis,
+  Languages,
   Activity,
   Library,
   Search,
@@ -89,9 +90,25 @@ function Shell() {
   const [commandsOpen, setCommandsOpen] = useState(false);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setToolsOpen(false);
+      if (event.defaultPrevented || event.isComposing) return;
+      if (event.key === "Escape") {
+        if (document.querySelector(".flow-dialog[data-state=open]")) return;
+        const appearance = header.current?.querySelector<HTMLDetailsElement>(
+          "[data-appearance][open]",
+        );
+        if (appearance) {
+          appearance.open = false;
+          appearance.querySelector("summary")?.focus({ preventScroll: true });
+        } else if (
+          header.current?.querySelector(".mobile-more[aria-expanded=true]")
+        ) {
+          setToolsOpen(false);
+          header.current
+            ?.querySelector<HTMLButtonElement>(".mobile-more")
+            ?.focus({ preventScroll: true });
+        }
+      }
       if (
-        !event.isComposing &&
         !event.altKey &&
         (event.ctrlKey || event.metaKey) &&
         event.key.toLowerCase() === "k"
@@ -100,8 +117,41 @@ function Shell() {
         setCommandsOpen((value) => !value);
       }
     };
+    const dismiss = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (!target.closest("[data-appearance]")) {
+        const appearance = header.current?.querySelector<HTMLDetailsElement>(
+          "[data-appearance][open]",
+        );
+        if (appearance) appearance.open = false;
+      }
+      if (
+        !target.closest(".top-tools, .mobile-more") &&
+        header.current?.querySelector(".mobile-more[aria-expanded=true]")
+      )
+        setToolsOpen(false);
+    };
+    // A native picker consumes its first Escape. Prevent parent menus
+    // and the Radix focus scope from also closing on the same key.
+    const guardPicker = (event: KeyboardEvent) => {
+      if (
+        event.key === "Escape" &&
+        CSS.supports("selector(select:open)") &&
+        document.querySelector("select:open")
+      )
+        event.stopPropagation();
+    };
+    window.addEventListener("keydown", guardPicker, true);
     window.addEventListener("keydown", shortcut);
-    return () => window.removeEventListener("keydown", shortcut);
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", dismiss);
+    return () => {
+      window.removeEventListener("keydown", guardPicker, true);
+      window.removeEventListener("keydown", shortcut);
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", dismiss);
+    };
   }, []);
   const header = useRef<HTMLElement>(null);
   const navigation = useRef<HTMLElement>(null);
@@ -123,7 +173,7 @@ function Shell() {
       const sticky = headerHeight + navigationHeight < innerHeight / 2;
       header.current?.style.setProperty(
         "position",
-        sticky ? "sticky" : "static",
+        sticky ? "sticky" : "relative",
       );
       root.style.setProperty(
         "scroll-padding-top",
@@ -295,35 +345,43 @@ function Shell() {
           <Button
             className="mobile-more"
             aria-label={t("Actions")}
+            aria-controls="header-tools"
             aria-expanded={toolsOpen}
             onClick={() => setToolsOpen(!toolsOpen)}
           >
             <Ellipsis />
           </Button>
-          <div className="top-tools" data-open={toolsOpen}>
-            <label className="sr-only" htmlFor="language">
-              {t("Language")}
-            </label>
-            <select
-              id="language"
-              className="max-w-32 text-sm"
-              value={i18n.resolvedLanguage || "en"}
-              onChange={(e) => void i18n.changeLanguage(e.target.value)}
-            >
-              {Object.entries({
-                en: "English",
-                ru: "Русский",
-                ua: "Українська",
-                bg: "Български",
-                fr: "Français",
-                ro: "Română",
-                zh: "中文",
-              }).map(([code, label]) => (
-                <option key={code} value={code}>
-                  {label}
-                </option>
-              ))}
-            </select>
+          <div id="header-tools" className="top-tools" data-open={toolsOpen}>
+            <div className="language-control">
+              <Languages size={18} aria-hidden="true" />
+              <label className="sr-only" htmlFor="language">
+                {t("Language")}
+              </label>
+              <select
+                id="language"
+                className="text-sm"
+                value={i18n.resolvedLanguage || "en"}
+                onChange={(e) => void i18n.changeLanguage(e.target.value)}
+              >
+                {Object.entries({
+                  en: "English",
+                  ru: "Русский",
+                  ua: "Українська",
+                  bg: "Български",
+                  fr: "Français",
+                  ro: "Română",
+                  zh: "中文",
+                }).map(([code, label]) => (
+                  <option
+                    key={code}
+                    value={code}
+                    lang={code === "ua" ? "uk" : code}
+                  >
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Appearance />
             <Button
               aria-keyshortcuts="Control+k Meta+k"

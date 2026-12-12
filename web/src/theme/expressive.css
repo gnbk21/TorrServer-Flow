@@ -145,14 +145,6 @@ summary:focus-visible {
   background: var(--flow-surface);
   border-color: var(--flow-border);
 }
-.flow-dialog[data-state="open"],
-.flow-scrim[data-state="open"] {
-  animation: flow-enter var(--flow-motion-spatial) var(--flow-motion-spring);
-}
-.flow-dialog[data-state="closed"],
-.flow-scrim[data-state="closed"] {
-  animation: flow-exit var(--flow-motion-fast) var(--flow-motion-effects);
-}
 .flow-dialog > header {
   background: var(--flow-surface);
   border-color: color-mix(in srgb, var(--flow-border) 45%, transparent);

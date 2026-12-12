@@ -1,7 +1,17 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { Play, Smartphone, ChevronDown } from "lucide-react";
+import {
+  Play,
+  Smartphone,
+  ChevronDown,
+  Share2,
+  Copy,
+  RefreshCw,
+  Clock3,
+  ExternalLink,
+  MonitorPlay,
+} from "lucide-react";
 import { api } from "../../api/client";
 import { flowApi } from "../../api/flow";
 import { useNetwork, useSettings, useRuntime } from "../../hooks/queries";
@@ -55,6 +65,7 @@ export function PlaybackLinks({
 }) {
   const { t, i18n } = useTranslation();
   const [panel, setPanel] = useState<"choose" | "phone" | "links">();
+  const [closing, setClosing] = useState(false);
   const [player, setPlayer] = useState(preferred);
   const [message, setMessage] = useState("");
   const [address, setAddress] = useState("");
@@ -213,6 +224,7 @@ export function PlaybackLinks({
   }
   const show = (next: typeof panel) => {
     setMessage("");
+    setClosing(false);
     setPanel(next);
     if (next === "phone") setChosen(undefined);
     if (expired) void link.refetch();
@@ -252,7 +264,11 @@ export function PlaybackLinks({
           {t("studio.phone")}
         </Button>
       )}
-      <Button variant="outline" onClick={() => show("links")}>
+      <Button
+        variant="outline"
+        icon={<Share2 size={16} />}
+        onClick={() => show("links")}
+      >
         {t("studio.share")}
       </Button>
       {!panel && !protectedStream && settings.data && (
@@ -268,7 +284,8 @@ export function PlaybackLinks({
       {panel && (
         <Suspense fallback={<progress />}>
           <Modal
-            isOpen
+            isOpen={!closing}
+            subtitle={title}
             title={t(
               panel === "phone"
                 ? "studio.phone"
@@ -276,20 +293,29 @@ export function PlaybackLinks({
                   ? "studio.share"
                   : "studio.change",
             )}
-            onClose={() => setPanel(undefined)}
+            onClose={() => setClosing(true)}
+            onAfterClose={() => {
+              setPanel(undefined);
+              setClosing(false);
+            }}
           >
-            <div className="space-y-3">
-              {title && <h3>{title}</h3>}
+            <div className="space-y-3 playback-panel">
               {panel === "choose" && onInternal && (
                 <Button
                   variant="primary"
+                  className="w-full"
+                  icon={<MonitorPlay size={19} />}
                   disabled={!!protectedStream && !valid}
                   onClick={browser}
                 >
                   {t("torrent.internalPlayer")}
                 </Button>
               )}
-              {(link.isFetching || attached.isFetching) && <progress />}
+              {(link.isFetching || attached.isFetching) && !valid && (
+                <div className="playback-wait">
+                  <progress aria-label={t("Loading")} />
+                </div>
+              )}
               {attached.error && (
                 <p role="alert">{t("torrent.sidecars.deferred")}</p>
               )}
@@ -362,34 +388,31 @@ export function PlaybackLinks({
                       </p>
                     </>
                   ) : (
-                    <div className="actions">
-                      {isAndroidDevice()
-                        ? (Object.keys(apps) as App[]).map(appButton)
-                        : appButton("vlc")}
-                      {isAppleDevice() && (
-                        <>
-                          {[
-                            "iina://weblink?url=",
-                            "infuse://x-callback-url/play?url=",
-                            "senplayer://x-callback-url/play?url=",
-                          ].map((prefix) => (
-                            <a
-                              className="launch"
-                              key={prefix}
-                              href={prefix + encodeURIComponent(url)}
-                            >
-                              {prefix.split(":")[0]}
-                            </a>
-                          ))}
-                        </>
-                      )}
-                    </div>
+                    panel === "choose" && (
+                      <div className="actions player-options">
+                        {isAndroidDevice()
+                          ? (Object.keys(apps) as App[]).map(appButton)
+                          : appButton("vlc")}
+                        {isAppleDevice() && (
+                          <>
+                            {[
+                              "iina://weblink?url=",
+                              "infuse://x-callback-url/play?url=",
+                              "senplayer://x-callback-url/play?url=",
+                            ].map((prefix) => (
+                              <a
+                                className="launch"
+                                key={prefix}
+                                href={prefix + encodeURIComponent(url)}
+                              >
+                                {prefix.split(":")[0]}
+                              </a>
+                            ))}
+                          </>
+                        )}
+                      </div>
+                    )
                   )}
-                  <p>
-                    {t("torrent.linkExpires", {
-                      time: new Date(deadline).toLocaleString(),
-                    })}
-                  </p>
                   <label className="field">
                     URL
                     <textarea
@@ -412,7 +435,11 @@ export function PlaybackLinks({
                       </Button>
                     )}
                     {!phone && (
-                      <Button onClick={() => void copy()}>
+                      <Button
+                        variant={panel === "links" ? "primary" : "secondary"}
+                        icon={<Copy size={16} />}
+                        onClick={() => void copy()}
+                      >
                         {t("torrent.copyStream")}
                       </Button>
                     )}
@@ -421,13 +448,20 @@ export function PlaybackLinks({
                         onClick={() =>
                           void navigator
                             .share({ url: phone || url })
-                            .catch(() => setMessage(t("pairing.copyFailed")))
+                            .catch((error: unknown) => {
+                              if (!(
+                                error instanceof DOMException &&
+                                error.name === "AbortError"
+                              ))
+                                setMessage(t("pairing.copyFailed"));
+                            })
                         }
                       >
                         {t("studio.share")}
                       </Button>
                     )}
                     <a href={url} target="_blank" rel="noreferrer">
+                      <ExternalLink size={16} aria-hidden="true" />
                       {t("torrent.openStream")}
                     </a>
                     {grant.subtitle_path && (
@@ -441,18 +475,33 @@ export function PlaybackLinks({
                       </a>
                     )}
                   </div>
-                  <p className="text-sm">{t("studio.proHint")}</p>
+                  {(panel === "phone" ||
+                    (panel === "choose" && isAndroidDevice())) && (
+                    <p className="text-sm">{t("studio.proHint")}</p>
+                  )}
                 </>
               )}
-              {eligible && (
-                <Button
-                  disabled={link.isFetching}
-                  onClick={() => void link.refetch()}
-                >
-                  {t("studio.renew")}
-                </Button>
-              )}
               {message && <p role="status">{message}</p>}
+              {eligible && (
+                <div className="grant-details">
+                  {valid && (
+                    <p>
+                      <Clock3 size={16} aria-hidden="true" />
+                      {t("torrent.linkExpires", {
+                        time: new Date(deadline).toLocaleString(),
+                      })}
+                    </p>
+                  )}
+                  <Button
+                    variant="ghost"
+                    icon={<RefreshCw size={16} />}
+                    disabled={link.isFetching}
+                    onClick={() => void link.refetch()}
+                  >
+                    {t("studio.renew")}
+                  </Button>
+                </div>
+              )}
             </div>
           </Modal>
         </Suspense>

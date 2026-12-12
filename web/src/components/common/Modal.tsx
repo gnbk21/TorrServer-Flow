@@ -44,6 +44,9 @@ export function Modal({
       <Dialog.Portal>
         <Dialog.Overlay className="flow-scrim fixed inset-0 z-50 bg-black/75" />
         <Dialog.Content
+          // Keep the exit frame visible without accepting another action.
+          inert={!isOpen}
+          aria-hidden={!isOpen || undefined}
           onOpenAutoFocus={() => {
             // These controlled dialogs have no Radix Trigger. Remember the
             // actual opener before FocusScope moves focus into the content.

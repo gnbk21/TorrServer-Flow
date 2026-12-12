@@ -1,0 +1,501 @@
+/* Dialog layout uses translate to center on desktop. Motion must never
+   replace those coordinates, even while a nested portal is mounting. */
+.flow-dialog {
+  overflow: hidden;
+  box-shadow: var(--flow-elevation-dialog);
+  transform-origin: center;
+}
+.flow-dialog > div {
+  overscroll-behavior: contain;
+}
+.flow-dialog > header {
+  align-items: center;
+}
+.flow-dialog > header button {
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--flow-surface-hover);
+}
+.flow-dialog[data-state="open"] {
+  animation: surface-in var(--flow-motion-spatial) var(--flow-motion-effects);
+}
+.flow-scrim[data-state="open"] {
+  animation: scrim-in var(--flow-motion-standard) ease-out;
+}
+.flow-dialog[data-state="closed"],
+.flow-scrim[data-state="closed"] {
+  animation: flow-exit var(--flow-motion-fast) ease-in;
+}
+@keyframes surface-in {
+  from {
+    opacity: 0;
+    transform: scale(0.973);
+  }
+}
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (width < 40rem) {
+  .flow-dialog {
+    transform-origin: center bottom;
+  }
+}
+
+/* Use the browser's single-select semantics, including keyboard navigation,
+   form validation, typeahead, and the platform picker on older engines. */
+select:not([multiple], [size]) {
+  font-weight: 550;
+  text-overflow: ellipsis;
+  transition:
+    border-color 160ms,
+    background-color 160ms,
+    box-shadow 160ms;
+}
+:where(input:not([type="checkbox"], [type="radio"]), textarea) {
+  transition:
+    border-color 160ms,
+    background-color 160ms;
+}
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.67;
+}
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select:not([multiple], [size]),
+  select:not([multiple], [size])::picker(select) {
+    appearance: base-select;
+  }
+  select:not([multiple], [size]) {
+    align-items: center;
+    gap: 0.65rem;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  select:not([multiple], [size])::picker-icon {
+    content: "";
+    display: inline-block;
+    width: 0.55em;
+    height: 0.55em;
+    border-inline-end: 2px solid currentColor;
+    border-block-end: 2px solid currentColor;
+    flex: none;
+    color: var(--flow-primary);
+    transform: translateY(-0.1em) rotate(45deg);
+    transition: transform var(--flow-motion-standard) var(--flow-motion-effects);
+    margin-inline: auto 0.25em;
+  }
+  select:not([multiple], [size]):open::picker-icon {
+    transform: translateY(0.1em) rotate(225deg);
+  }
+  select:not([multiple], [size]):open {
+    border-color: var(--flow-primary);
+    box-shadow: 0 0 0 3px
+      color-mix(in srgb, var(--flow-primary) 15%, transparent);
+  }
+  select:not([multiple], [size])::picker(select) {
+    padding: 0.35rem;
+    margin-block: 0.3rem;
+    width: max-content;
+    min-width: min(anchor-size(width), calc(100vw - 1.5rem));
+    max-width: min(34rem, calc(100vw - 1.5rem));
+    max-height: min(25rem, 50dvh);
+    font: inherit;
+    color: var(--flow-text);
+    background: var(--flow-surface);
+    border: 1px solid var(--soft-line);
+    border-radius: 1.1rem;
+    box-shadow:
+      0 5px 14px #11132a10,
+      0 16px 40px #11132a26;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    overflow: auto;
+    opacity: 0;
+    transform: translateY(-0.25rem) scale(0.984);
+    pointer-events: none;
+    transition:
+      opacity 100ms ease-out,
+      transform 100ms var(--flow-motion-effects),
+      display 100ms allow-discrete,
+      overlay 100ms allow-discrete;
+  }
+  select:not([multiple], [size]):open::picker(select) {
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: 150ms, 180ms, 150ms, 150ms;
+    transform: none;
+  }
+  @starting-style {
+    select:not([multiple], [size]):open::picker(select) {
+      opacity: 0;
+      transform: translateY(-0.25rem) scale(0.984);
+    }
+  }
+  select:not([multiple], [size]) option {
+    color: var(--flow-text);
+    border-radius: 0.8rem;
+    min-height: 44px;
+    padding: 0.6rem 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    transition: background-color 120ms;
+  }
+  select:not([multiple], [size]) option::checkmark {
+    order: 1;
+    margin-inline-start: auto;
+    color: currentColor;
+    font-weight: 800;
+  }
+  select:not([multiple], [size]) option:is(:hover, :focus-visible):enabled {
+    background: var(--flow-surface-hover);
+  }
+  select:not([multiple], [size]) option:checked {
+    background: var(--flow-primary-container);
+    color: var(--flow-on-container);
+    font-weight: 700;
+  }
+  select:not([multiple], [size]) option:focus-visible {
+    outline: 2px solid var(--flow-primary);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+  select:not([multiple], [size]) option:disabled {
+    color: var(--flow-muted);
+  }
+  :root[data-motion="reduce"] select::picker(select),
+  :root[data-motion="reduce"] select::picker-icon {
+    transition: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    select::picker(select),
+    select::picker-icon {
+      transition: none !important;
+    }
+  }
+}
+
+details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+  transition: color var(--flow-motion-fast);
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details > summary::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  color: var(--flow-primary);
+  margin-inline: 0.25rem 0.1rem;
+  flex: none;
+  transform: rotate(-45deg);
+  transition: transform var(--flow-motion-standard) var(--flow-motion-effects);
+}
+details[open] > summary::before {
+  transform: translateY(-0.1em) rotate(45deg);
+}
+@keyframes reveal-content {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+details[open]:not([data-appearance])::details-content {
+  animation: reveal-content var(--flow-motion-standard)
+    var(--flow-motion-effects);
+}
+:root[data-motion="reduce"] details::details-content {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  details::details-content {
+    animation: none !important;
+  }
+}
+
+.language-control {
+  position: relative;
+  min-width: 0;
+  width: 11.5rem;
+  max-width: 100%;
+}
+.language-control svg {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--flow-primary);
+  pointer-events: none;
+  z-index: 1;
+}
+#language,
+[data-appearance] > summary {
+  font-size: 0.9rem;
+  border: 1px solid var(--soft-line);
+  background: var(--flow-surface);
+  color: var(--flow-text);
+  padding: 0.55rem 1rem;
+  border-radius: 2rem;
+  font-weight: 650;
+}
+#language {
+  padding-inline-start: 2.65rem;
+  width: 100%;
+}
+#language::picker(select) {
+  min-width: min(max(13rem, anchor-size(width)), calc(100vw - 1.5rem));
+}
+[data-appearance] > summary::before {
+  order: 1;
+  transform: translateY(-0.1em) rotate(45deg);
+}
+[data-appearance][open] > summary::before {
+  transform: translateY(0.1em) rotate(225deg);
+}
+[data-appearance][open] > summary,
+.mobile-more[aria-expanded="true"] {
+  color: var(--flow-on-container);
+  background: var(--flow-primary-container);
+}
+[data-appearance] > .panel {
+  margin-top: 0.5rem;
+  border-radius: var(--flow-shape-medium);
+  box-shadow: var(--flow-elevation-dialog);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+[data-appearance][open] > .panel,
+.top-tools[data-open="true"] {
+  animation: reveal-content var(--flow-motion-standard)
+    var(--flow-motion-effects);
+}
+[data-appearance] .field {
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+[data-appearance] .field select {
+  width: 100%;
+  font-size: 1rem;
+}
+@container flow-header (max-width: 58rem) {
+  .top-tools[data-open="true"] {
+    right: min(0.75rem, 12px);
+    padding: min(1rem, 16px);
+    max-width: calc(100% - 24px);
+    width: min(22rem, calc(100% - 24px));
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    overscroll-behavior: contain;
+    border: 1px solid var(--soft-line);
+    max-height: max(
+      38dvh,
+      calc(100dvh - var(--flow-navigation-clearance, 0px) - 5.5rem)
+    );
+  }
+  .top-tools[data-open="true"] > * {
+    flex: none;
+    width: 100%;
+  }
+  .top-tools [data-appearance] > .panel {
+    max-height: none;
+    overflow: visible;
+    box-shadow: none;
+    background: var(--flow-bg);
+    padding: 0.8rem;
+  }
+  .top-tools [data-appearance] > summary {
+    justify-content: space-between;
+  }
+}
+.flow-button,
+.launch,
+.flow-dialog > header button,
+.episode-line,
+.shelf-link,
+.flow-shell nav a,
+[role="tab"],
+[data-appearance] > summary {
+  transition:
+    background-color 160ms,
+    color 160ms,
+    border-color 160ms,
+    box-shadow 160ms,
+    transform 160ms var(--flow-motion-effects);
+}
+@media (hover: hover) {
+  select:not(:disabled):hover,
+  input:not(:disabled):hover,
+  textarea:not(:disabled):hover {
+    border-color: var(--flow-primary);
+  }
+  .flow-dialog > header button:hover,
+  .launch:hover,
+  .flow-shell nav a:hover,
+  [data-appearance] > summary:hover {
+    box-shadow: inset 0 0 0 100px
+      color-mix(in srgb, currentColor 8%, transparent);
+  }
+}
+.flow-scrim {
+  background: rgb(8 10 26 / 0.52);
+}
+.flow-dialog > header {
+  border-color: var(--soft-line);
+}
+.flow-dialog > header p:not(.sr-only) {
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 40rem) {
+  .flow-dialog {
+    border-radius: var(--flow-shape-large);
+  }
+}
+.playback-wait {
+  display: grid;
+  place-items: center;
+  min-height: 9rem;
+}
+.playback-wait progress {
+  accent-color: var(--flow-primary);
+  max-width: 100%;
+}
+.grant-details {
+  display: flex;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  border-top: 1px solid var(--soft-line);
+  padding-top: 0.8rem;
+}
+.grant-details p {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  flex: 1 1 13rem;
+  font-size: 0.8rem;
+  color: var(--flow-muted);
+}
+.grant-details svg,
+.playback-panel a svg {
+  flex: none;
+}
+.playback-panel a {
+  gap: 0.4rem;
+}
+.playback-panel .field {
+  font-weight: 700;
+}
+.playback-panel .field textarea {
+  background: var(--flow-bg);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.playback-panel textarea {
+  font-size: 0.88rem;
+  line-height: 1.6;
+  resize: vertical;
+  width: 100%;
+  min-height: 4.8rem;
+}
+.playback-panel .actions a:not(.launch) {
+  color: var(--flow-primary);
+  font-weight: 650;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 2rem;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+.playback-panel .launch {
+  justify-content: center;
+}
+.playback-panel .player-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+}
+.playback-panel .player-options .launch {
+  background: var(--flow-primary-container);
+  color: var(--flow-on-container);
+}
+.playback-panel [role="status"] {
+  color: var(--flow-on-container);
+  background: var(--flow-primary-container);
+  border-radius: 1rem;
+  padding: 0.75rem 1rem;
+  animation: reveal-content 0.18s ease-out;
+}
+@media (forced-colors: active) {
+  select::picker(select) {
+    border: 1px solid ButtonText;
+  }
+  select:not([multiple], [size]) option:checked {
+    background: Highlight;
+    color: HighlightText;
+  }
+}
+
+@container flow-header (max-width: 18rem) {
+  .flow-shell > div > header > .brand {
+    flex-wrap: nowrap;
+    font-size: clamp(1.1rem, 8cqi, 1.35rem);
+    gap: 6px;
+  }
+  .brand svg {
+    width: 36px;
+    height: 36px;
+    padding: 6px;
+    flex: none;
+  }
+  .flow-shell > div > header .connect,
+  .mobile-more {
+    padding: 8px;
+  }
+  .top-tools[data-open="true"] {
+    padding: 12px;
+    right: 8px;
+    width: calc(100% - 16px);
+    max-width: calc(100% - 16px);
+  }
+  .top-tools [data-appearance] > .panel {
+    padding: 0.5rem 0;
+    background: transparent;
+    border: 0;
+  }
+  #language,
+  [data-appearance] > summary,
+  [data-appearance] .field select {
+    padding-inline: 12px;
+    gap: 8px;
+    overflow-wrap: anywhere;
+  }
+  #language {
+    padding-inline-start: 38px;
+  }
+  .language-control svg {
+    left: 12px;
+  }
+  [data-appearance] .field {
+    overflow-wrap: anywhere;
+  }
+  .top-tools > .flow-button {
+    padding-inline: 10px;
+  }
+}
