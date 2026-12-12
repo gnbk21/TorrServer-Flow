@@ -6,6 +6,7 @@ export async function searchPosters(
   title: string,
   language: string,
   signal?: AbortSignal,
+  movieOnly = false,
 ): Promise<string[]> {
   const base = new URL(config.APIURL || "https://api.themoviedb.org");
   if (
@@ -16,11 +17,17 @@ export async function searchPosters(
     throw new Error("Invalid TMDB configuration");
   base.pathname =
     base.pathname.replace(/\/(?:3|search)(?:\/.*)?$/, "").replace(/\/$/, "") +
-    "/3/search/multi";
+    (movieOnly ? "/3/search/movie" : "/3/search/multi");
   base.search = new URLSearchParams({
     api_key: config.APIKey,
     language: language === "ua" ? "uk" : language,
-    query: title.slice(0, 100),
+    query: (movieOnly
+      ? title.replace(/\s*\(?(?:19|20)\d\d\)?$/, "").trim() || title
+      : title
+    ).slice(0, 100),
+    ...(movieOnly && title.match(/\b(?:19|20)\d{2}\b/)
+      ? { year: title.match(/\b(?:19|20)\d{2}\b/)![0]! }
+      : {}),
   }).toString();
   const controller = new AbortController();
   const cancel = () => controller.abort();

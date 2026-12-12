@@ -1,4 +1,4 @@
-import { orderedVideos } from "../../lib/episodes";
+import { mediaEpisode, presentation, orderedVideos } from "../../lib/episodes";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { flowApi } from "../../api/flow";
 import { useSettings } from "../../hooks/queries";
@@ -119,13 +119,14 @@ export function TorrentFilesDialog({
     const sorter = new Intl.Collator(undefined, { numeric: true });
     return files.slice().sort((a, b) => sorter.compare(a.path, b.path));
   }, [files]);
+  const playable = useMemo(() => presentation(ordered), [ordered]);
   const byID = useMemo(
     () => new Map(ordered.map((file, i) => [file.id, i])),
     [ordered],
   );
   // Parse once per catalog, not on every key press and row render.
   const episodes = useMemo(
-    () => new Map(files.map((file) => [file.id, parseEpisodeInfo(file.path)])),
+    () => new Map(files.map((file) => [file.id, mediaEpisode(file.path)])),
     [files],
   );
   const matches = useMemo(() => {
@@ -184,7 +185,10 @@ export function TorrentFilesDialog({
   }
   const adjacent = (direction: number) => {
     if (!player) return undefined;
-    const target = ordered[(byID.get(player.index) ?? -2) + direction];
+    if (playable.kind !== "series") return;
+    const cursor = playable.main.findIndex((v) => v.id === player.index);
+    if (cursor < 0) return;
+    const target = playable.main[cursor + direction];
     if (!target) return undefined;
     return async () => {
       if (busy) return;
@@ -201,9 +205,12 @@ export function TorrentFilesDialog({
                   target.id,
                   undefined,
                   track || undefined,
+                  "player",
+                  true,
                 )
               ).path
             : torrentsApi.getStreamUrl(torrent.hash, target.id);
+        const progress = viewed.data?.find((v) => v.file_index === target.id);
         openFile(target.id);
         setPlayer({
           url,
@@ -212,6 +219,7 @@ export function TorrentFilesDialog({
           title: parseEpisodeInfo(target.path).displayTitle,
           path: target.path,
           subtitleIndex: track,
+          startSeconds: progress?.completed ? 0 : progress?.timecode,
           followUp: true,
         });
         setFileFilter(target.path);
@@ -481,6 +489,7 @@ export function TorrentFilesDialog({
                     </label>
                   )}
                   <PlaybackLinks
+                    prepareSelected
                     key={itemKey}
                     title={episode.displayTitle}
                     customCaption={caption}

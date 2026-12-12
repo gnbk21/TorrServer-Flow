@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { resumeTarget, orderedVideos, artworkQuery } from "./episodes";
+import {
+  presentation,
+  resumeTarget,
+  orderedVideos,
+  artworkQuery,
+} from "./episodes";
 const files = orderedVideos(
   [
     "Episode 100.mkv",
@@ -39,4 +44,37 @@ it("removes release markers before a consented title lookup", () => {
   expect(artworkQuery("[Fansub] NARUTO Shippuuden RAW HDTV")).toBe(
     "NARUTO Shippuuden",
   );
+});
+
+function library(...paths: string[]) {
+  return presentation(
+    orderedVideos(paths.map((path, i) => ({ path, id: i + 1, length: 4096 }))),
+  );
+}
+it("keeps the feature ahead of trailers, extras and samples", () => {
+  const film = library(
+    "Extras/Trailer.mp4",
+    "Film (2025) 2160p.mkv",
+    "Film.sample.mkv",
+    "Extras/Interview.webm",
+  );
+  expect(film.kind).toBe("movie");
+  expect(film.main.map((v) => v.id)).toEqual([2]);
+  expect(film.extras).toHaveLength(2);
+});
+it("does not auto-advance through unrelated movies or mixed libraries", () => {
+  expect(library("Rome 1960.mkv", "Sky 2024 4K.mkv").kind).toBe("collection");
+  expect(library("Pilot S01E01.mkv", "Film 2021.mkv").kind).toBe("collection");
+  expect(library("300 (2006).mkv").kind).toBe("movie");
+});
+it("orders folder and tagged episodes numerically across seasons", () => {
+  const show = library(
+    "Season 2/04 - Coast.mp4",
+    "Season 1/10 - Home.mp4",
+    "S01E02.mkv",
+    "Show S01E03-E04.mp4",
+    "Extras/Interview.mp4",
+  );
+  expect(show.kind).toBe("series");
+  expect(show.main.map((v) => v.id)).toEqual([3, 4, 2, 1]);
 });

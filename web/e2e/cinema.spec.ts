@@ -140,3 +140,116 @@ test("Cast sender waits for consent and loads an expiring link at the saved posi
   expect(new URL(sent.info.url).pathname).toBe("/flow/play/fixture.signed");
   expect(grants).toBe(1);
 });
+
+test("two phone invitations for one movie have independent grants", async ({
+  page,
+}) => {
+  await library(page);
+  await page.route("**/torrents", (r) =>
+    r.fulfill({
+      json: {
+        hash,
+        title: "Northern Lights (2025)",
+        stat: 3,
+        file_stats: [
+          { id: 1, path: "Extras/Trailer.mp4", length: 4444 },
+          { id: 2, path: "Northern Lights 2025.mkv", length: 888888 },
+        ],
+      },
+    }),
+  );
+  let issued = 0;
+  await page.route("**/flow/playback-link", (r) => {
+    expect(r.request().postDataJSON()).toMatchObject({
+      index: 2,
+      kind: "phone",
+    });
+    return r.fulfill({
+      json: {
+        path: "/flow/play/movie." + String(++issued),
+        id: String(issued),
+        expires_at: new Date(Date.now() + 60000).toISOString(),
+      },
+    });
+  });
+  await page.goto("/#/series/" + hash);
+  await expect(page.locator(".cinema-title")).toContainText("Movie");
+  await expect(page.locator(".episode-tools")).toHaveCount(0);
+  expect(issued).toBe(0);
+  for (const n of [1, 2]) {
+    await page
+      .locator(".cinema-controls")
+      .getByRole("button", { name: "Play on phone" })
+      .click();
+    await expect.poll(() => issued).toBe(n);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  }
+});
+test("season actions affect only the selected season and require confirmation", async ({
+  page,
+}) => {
+  await library(page);
+  await page.route("**/torrents", (r) =>
+    r.fulfill({
+      json: {
+        hash,
+        title: "Blue Sky",
+        stat: 3,
+        file_stats: ["S01E01", "S01E02", "S02E01"].map((path, i) => ({
+          id: i + 1,
+          path: path + ".mp4",
+          length: 100000,
+        })),
+      },
+    }),
+  );
+  let body: unknown;
+  await page.route("**/flow/profile/completion", (r) => {
+    body = r.request().postDataJSON();
+    return r.fulfill({ json: {} });
+  });
+  await page.goto("/#/series/" + hash);
+  await page.locator(".episode-tools select").selectOption("1");
+  await page.locator(".season-actions summary").click();
+  await page.locator(".season-actions details button").first().click();
+  expect(body).toBeUndefined();
+  await page.locator(".season-actions details button").first().click();
+  await expect
+    .poll(() => body)
+    .toEqual({ hash, indices: [1, 2], completed: true });
+});
+
+test("a movie with measured progress restores a single resume action", async ({
+  page,
+}) => {
+  await library(page);
+  await page.route("**/torrents", (r) =>
+    r.fulfill({
+      json: {
+        hash,
+        title: "Northern Lights (2025)",
+        stat: 3,
+        file_stats: [
+          { id: 2, path: "Northern Lights 2025.mp4", length: 8000000 },
+        ],
+      },
+    }),
+  );
+  await page.route("**/viewed", (r) =>
+    r.fulfill({
+      json: [{ hash, file_index: 2, timecode: 1560, duration: 7200 }],
+    }),
+  );
+  await page.goto("/#/series/" + hash);
+  await expect(page.locator(".cinema-title progress")).toHaveAttribute(
+    "value",
+    "1560",
+  );
+  await expect(
+    page
+      .locator(".cinema-controls")
+      .getByRole("button", { name: "Resume", exact: true }),
+  ).toHaveCount(1);
+  await expect(page.locator(".season-actions")).toHaveCount(0);
+});

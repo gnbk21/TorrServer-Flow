@@ -20,11 +20,16 @@ import { viewedApi } from "../../api/viewed";
 import { useSettings } from "../../hooks/queries";
 
 import {
+  subtitleGroup,
   preferredAudio,
   preferredSubtitle,
   trackLanguage,
   type SeriesTracks,
 } from "../../lib/series";
+import { flowApi } from "../../api/flow";
+import { torrentsApi } from "../../api/torrents";
+import { PlaybackLinks } from "../common/PlaybackLinks";
+type Timing = { at: number; delay: number; score: number };
 import { ScreenControls } from "./ScreenControls";
 const CaptionPanel = lazy(() => import("./CaptionPanel"));
 export default function VideoPlayer({
@@ -40,6 +45,8 @@ export default function VideoPlayer({
   navigationFailed,
   followUp = false,
   series,
+  timing,
+  onTiming,
   onRemember,
   saveFailed,
   next,
@@ -48,6 +55,8 @@ export default function VideoPlayer({
   customCaption?: string;
   navigationFailed?: boolean;
   followUp?: boolean;
+  timing?: Record<string, Timing>;
+  onTiming?: (key: string, value?: Timing) => void;
   series?: SeriesTracks;
   onRemember?: (value?: SeriesTracks) => void;
   saveFailed?: boolean;
@@ -87,7 +96,8 @@ export default function VideoPlayer({
     queryFn: ({ signal }) => subtitlesApi.list(hash, index, signal),
     enabled:
       !localTrack &&
-      ((!!series?.captions && manualSubtitle === undefined) ||
+      (((!!series?.captions || !!series?.group) &&
+        manualSubtitle === undefined) ||
         (!!manualSubtitle && !!onRemember)),
     staleTime: 30000,
     retry: false,
@@ -95,7 +105,11 @@ export default function VideoPlayer({
   const subtitleIndex =
     manualSubtitle ??
     (!localTrack && available.data
-      ? preferredSubtitle(available.data.tracks, series?.captions)
+      ? preferredSubtitle(
+          available.data.tracks,
+          series?.captions,
+          series?.group,
+        )
       : undefined);
   const [autoplay, setAutoplay] = useState(() => {
     try {
@@ -112,12 +126,27 @@ export default function VideoPlayer({
   const [alignment, setAlignment] = useState<
     "busy" | "matched" | "uncertain" | "failed"
   >();
+  const timingKey = subtitleIndex
+    ? [hash, index, subtitleIndex, Math.max(0, playingAudio)].join(":")
+    : "";
+  const prior = timing?.[timingKey];
+  const [score, setScore] = useState<number>();
+  const [drift, setDrift] = useState(false);
+  const [markers, setMarkers] = useState<number[]>();
+  const [skip, setSkip] = useState<"intro" | "credits">();
+  const [retry, setRetry] = useState(0);
+  const [replacement, setReplacement] = useState("");
+  const lastTime = useRef(startSeconds);
+  const [failure, setFailure] = useState(0);
+  const [recovering, setRecovering] = useState(false);
   const syncAbort = useRef<AbortController | undefined>(undefined);
   useEffect(() => {
-    setAlignment(undefined);
-    setDelay(0);
+    setAlignment(prior ? "matched" : undefined);
+    setDrift(false);
+    setScore(prior?.score);
+    setDelay(prior?.delay ?? 0);
     return () => syncAbort.current?.abort();
-  }, [subtitle, playingAudio]);
+  }, [subtitle, playingAudio, timingKey, prior?.delay, prior?.score]);
   async function align() {
     if (!video || alignment === "busy") return;
     const start = Math.max(
@@ -144,7 +173,7 @@ export default function VideoPlayer({
     try {
       const result = await api.post<
         object,
-        { matched: boolean; delay: number }
+        { matched: boolean; delay: number; correlation?: number }
       >(
         "/flow/captions/sync",
         { hash, index, start, audio: Math.max(0, playingAudio), cues },
@@ -156,6 +185,16 @@ export default function VideoPlayer({
         Number.isFinite(result.delay) &&
         Math.abs(result.delay) <= 12
       ) {
+        const score = Math.max(0, Math.min(1, result.correlation ?? 0));
+        setScore(score);
+        if (
+          prior &&
+          Math.abs(prior.at - start) >= 120 &&
+          Math.abs(prior.delay - result.delay) >= 0.6
+        ) {
+          setDrift(true);
+        } else if (timingKey && score > 0)
+          onTiming?.(timingKey, { at: start, delay: result.delay, score });
         setDelay(result.delay);
         setAlignment("matched");
       } else setAlignment("uncertain");
@@ -256,11 +295,16 @@ export default function VideoPlayer({
   );
   const languageForAudio = (value: number) =>
     trackLanguage(audioTracks.find((track) => track.Index === value)?.Language);
+  const groupFor = (value?: number) =>
+    subtitleGroup(
+      available.data?.tracks.find((v) => v.file_index === value)?.path,
+    );
   const languageForCaption = (value?: number) =>
     trackLanguage(
       available.data?.tracks.find((track) => track.file_index === value)
         ?.language,
     );
+  const remember = !!series && series.remember !== false;
   const [subtitleError, setSubtitleError] = useState<unknown>();
   const [subtitleAttempt, setSubtitleAttempt] = useState(0);
   const [positionError, setPositionError] = useState(false);
@@ -268,8 +312,13 @@ export default function VideoPlayer({
     if (!video || !settings.data?.TrackTimecode) return;
     let pending = false,
       stopped = false;
-    let queued: { position: number; closing: boolean } | undefined;
-    const send = (sample: { position: number; closing: boolean }) => {
+    let queued:
+      { position: number; closing: boolean; duration?: number } | undefined;
+    const send = (sample: {
+      position: number;
+      closing: boolean;
+      duration?: number;
+    }) => {
       if (
         queryClient.getQueryData<{ TrackTimecode?: boolean }>(["settings"])
           ?.TrackTimecode === false
@@ -277,7 +326,13 @@ export default function VideoPlayer({
         return;
       pending = true;
       void viewedApi
-        .report(hash, index, sample.position, sample.closing)
+        .report(
+          hash,
+          index,
+          sample.position,
+          sample.closing,
+          ...(sample.duration ? [sample.duration] : []),
+        )
         .then(() => {
           if (!stopped) setPositionError(false);
         })
@@ -302,8 +357,18 @@ export default function VideoPlayer({
         video.currentTime < 0
       )
         return;
+      lastTime.current = origin.current + video.currentTime;
       const sample = {
         position: origin.current + video.currentTime,
+        // Only direct media has a reliable total. A remux can report segment length.
+        duration:
+          video.dataset.mode === "direct" &&
+          Number.isFinite(video.duration) &&
+          video.duration > 0 &&
+          video.duration >= video.currentTime &&
+          video.duration <= 604800
+            ? video.duration
+            : undefined,
         closing: closing || queued?.closing === true,
       };
       // Coalesce newly observed positions behind the one in flight. This is
@@ -359,7 +424,7 @@ export default function VideoPlayer({
     setTracks([]);
     setSelected(-1);
     const start = async () => {
-      let source = url;
+      let source = replacement || url;
       let sourceStart = 0;
       let actual = mode;
       try {
@@ -544,7 +609,19 @@ export default function VideoPlayer({
       video.removeAttribute("src");
       video.load();
     };
-  }, [url, hash, index, path, video, audio, queryClient, mode, sid]);
+  }, [
+    url,
+    retry,
+    replacement,
+    hash,
+    index,
+    path,
+    video,
+    audio,
+    queryClient,
+    mode,
+    sid,
+  ]);
   useEffect(
     () => () => {
       if (subtitle && subtitle !== customCaption) URL.revokeObjectURL(subtitle);
@@ -584,6 +661,36 @@ export default function VideoPlayer({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [video]);
+  const recovery = useQuery({
+    queryKey: ["recovery", hash],
+    queryFn: ({ signal }) => torrentsApi.get(hash, signal),
+    enabled: error && preflight,
+    retry: false,
+    staleTime: 5000,
+  });
+  async function recover(renew = false) {
+    setRecovering(true);
+    try {
+      if (renew && (replacement || url).includes("/flow/play/")) {
+        const grant = await flowApi.playbackLink(
+          hash,
+          index,
+          undefined,
+          subtitleIndex || undefined,
+          "player",
+          true,
+        );
+        setReplacement(grant.path);
+      }
+      resumeTime.current = lastTime.current;
+      playWhenReady.current = true;
+      setRetry((v) => v + 1);
+    } catch {
+      setFailure(2);
+    } finally {
+      setRecovering(false);
+    }
+  }
   function syncCues() {
     const list = video?.querySelector("track")?.track?.cues;
     if (!list) return;
@@ -618,7 +725,10 @@ export default function VideoPlayer({
           aria-pressed={active === "direct"}
           variant={active === "direct" ? "primary" : "outline"}
           onClick={() => {
-            if (video && video.readyState >= 1)
+            if (error) {
+              resumeTime.current = lastTime.current;
+              playWhenReady.current = true;
+            } else if (video && video.readyState >= 1)
               resumeTime.current = origin.current + video.currentTime;
             if (mode !== "direct") setAudio(undefined);
             setMode("direct");
@@ -631,7 +741,10 @@ export default function VideoPlayer({
           aria-pressed={active === "remux"}
           variant={active === "remux" ? "primary" : "outline"}
           onClick={() => {
-            if (video && video.readyState >= 1)
+            if (error) {
+              resumeTime.current = lastTime.current;
+              playWhenReady.current = true;
+            } else if (video && video.readyState >= 1)
               resumeTime.current = origin.current + video.currentTime;
             if (mode !== "remux") setAudio(undefined);
             setMode("remux");
@@ -647,7 +760,10 @@ export default function VideoPlayer({
           aria-pressed={active === "gst"}
           variant={active === "gst" ? "primary" : "outline"}
           onClick={() => {
-            if (video && video.readyState >= 1)
+            if (error) {
+              resumeTime.current = lastTime.current;
+              playWhenReady.current = true;
+            } else if (video && video.readyState >= 1)
               resumeTime.current = origin.current + video.currentTime;
             if (mode !== "gst") setAudio(undefined);
             setMode("gst");
@@ -708,6 +824,23 @@ export default function VideoPlayer({
           } as CSSProperties
         }
 
+        onTimeUpdate={(e) => {
+          const media = e.currentTarget;
+          if (!media.readyState || media.seeking || media.error) return;
+          const at = origin.current + media.currentTime;
+          if (!Number.isFinite(at)) return;
+          lastTime.current = at;
+          const from = series?.openingStart ?? 0,
+            end = series?.openingEnd ?? 0,
+            credits = series?.credits ?? 0;
+          setSkip(
+            at >= from && at < end
+              ? "intro"
+              : credits && at >= credits && next
+                ? "credits"
+                : undefined,
+          );
+        }}
         onEnded={() => {
           if (next && autoplay) setCountdown(8);
           void viewedApi
@@ -715,6 +848,7 @@ export default function VideoPlayer({
             .catch(() => setPositionError(true));
         }}
         onError={() => {
+          setFailure(video?.error?.code || 0);
           setActive("");
           setError(true);
         }}
@@ -767,7 +901,38 @@ export default function VideoPlayer({
           </label>
         )}
       </div>
-      {error && <p role="alert">{t("torrent.codecFallback")}</p>}
+      {error && (
+        <section className="recovery panel">
+          <p role="alert">
+            {failure === 2
+              ? t("studio.networkError")
+              : t("torrent.codecFallback")}{" "}
+            {videoCodec && " · " + videoCodec}
+          </p>
+          {recovery.data && (
+            <p>
+              {t("Details")} · {t("torrent.state." + recovery.data.stat)} ·{" "}
+              {recovery.data.active_peers ?? "—"} {t("studio.peers")}
+            </p>
+          )}
+          <div className="actions">
+            <Button disabled={recovering} onClick={() => void recover()}>
+              {t("WAF.Retry")} · {Math.floor(lastTime.current)} s
+            </Button>
+            {(replacement || url).includes("/flow/play/") && (
+              <Button disabled={recovering} onClick={() => void recover(true)}>
+                {t("studio.renew")}
+              </Button>
+            )}
+          </div>
+          <PlaybackLinks
+            title={title}
+            url={torrentsApi.getStreamUrl(hash, index)}
+            subtitleIndex={subtitleIndex || undefined}
+            startSeconds={lastTime.current}
+          />
+        </section>
+      )}
       {!!(
         subtitleError ||
         (available.error &&
@@ -805,7 +970,7 @@ export default function VideoPlayer({
                 resumeTime.current = origin.current + video.currentTime;
               const choice = Number(event.target.value);
               setAudio(choice);
-              if (series)
+              if (remember)
                 onRemember?.({ ...series, audio: languageForAudio(choice) });
             }}
           >
@@ -841,6 +1006,31 @@ export default function VideoPlayer({
         </label>
       )}
       <div className="actions">
+        {skip === "intro" && (
+          <Button
+            onClick={() => {
+              if (video)
+                video.currentTime = Math.max(
+                  0,
+                  (series?.openingEnd || 0) - origin.current,
+                );
+            }}
+          >
+            {t("studio.skipIntro")}
+          </Button>
+        )}
+        {skip === "credits" && next && (
+          <Button
+            onClick={() => {
+              void viewedApi
+                .complete(hash, index, true)
+                .catch(() => setPositionError(true));
+              next();
+            }}
+          >
+            {t("studio.skipCredits")}
+          </Button>
+        )}
         {previous && <Button onClick={previous}>← {t("studio.prev")}</Button>}
         <Button
           onClick={() => {
@@ -886,8 +1076,12 @@ export default function VideoPlayer({
           onChange={(id) => {
             setLocalTrack(undefined);
             setSubtitleIndex(id ?? 0);
-            if (series)
-              onRemember?.({ ...series, captions: languageForCaption(id) });
+            if (remember)
+              onRemember?.({
+                ...series,
+                captions: languageForCaption(id),
+                group: groupFor(id),
+              });
           }}
           onImport={importTrack}
         />
@@ -897,20 +1091,86 @@ export default function VideoPlayer({
           <input
             type="checkbox"
             disabled={!onRemember}
-            checked={!!series}
+            checked={remember}
             onChange={(event) => {
               onRemember?.(
                 event.currentTarget.checked
                   ? {
+                      ...series,
+                      remember: true,
                       audio: languageForAudio(playingAudio),
                       captions: languageForCaption(subtitleIndex),
+                      group: groupFor(subtitleIndex),
                     }
-                  : undefined,
+                  : series?.openingEnd || series?.credits
+                    ? {
+                        remember: false,
+                        openingStart: series.openingStart,
+                        openingEnd: series.openingEnd,
+                        credits: series.credits,
+                      }
+                    : undefined,
               );
             }}
           />
           {t("studio.rememberTracks")}
         </label>
+      )}
+      {(next || previous) && (
+        <details>
+          <summary>{t("studio.markers")}</summary>
+          <div className="actions">
+            {["introFrom", "introTo", "creditsAt"].map((label, i) => {
+              const values = markers ?? [
+                series?.openingStart ?? 0,
+                series?.openingEnd ?? 0,
+                series?.credits ?? 0,
+              ];
+              return (
+                <label key={label} className="field">
+                  {t("studio." + label)} (s)
+                  <input
+                    type="number"
+                    min={0}
+                    max={86400}
+                    step={1}
+                    value={values[i]}
+                    onChange={(e) => {
+                      const updated = [...values];
+                      updated[i] = Math.round(
+                        Math.max(
+                          0,
+                          Math.min(86400, Number(e.target.value) || 0),
+                        ),
+                      );
+                      setMarkers(updated);
+                    }}
+                  />
+                </label>
+              );
+            })}
+            <Button
+              disabled={
+                !markers ||
+                !onRemember ||
+                markers[0]! > markers[1]! ||
+                !!(markers[2] && markers[2] <= markers[1]!)
+              }
+              onClick={() => {
+                if (markers)
+                  onRemember?.({
+                    ...series,
+                    remember,
+                    openingStart: markers[0],
+                    openingEnd: markers[1],
+                    credits: markers[2],
+                  });
+              }}
+            >
+              {t("Save")}
+            </Button>
+          </div>
+        </details>
       )}
       {saveFailed && <p role="alert">{t("status.requestFailed")}</p>}
       <details>
@@ -923,6 +1183,23 @@ export default function VideoPlayer({
             >
               {t("studio.align")}
             </Button>
+            {score !== undefined && score > 0 && (
+              <small>
+                {t("studio.correlation")} {score.toFixed(2)}
+              </small>
+            )}
+            {drift && <span role="status">{t("studio.drift")}</span>}
+            {prior && (
+              <Button
+                disabled={!onTiming}
+                onClick={() => {
+                  onTiming?.(timingKey);
+                  setDelay(0);
+                }}
+              >
+                {t("Clear")}
+              </Button>
+            )}
             {alignment && (
               <span role="status">
                 {alignment === "busy" ? t("Loading") : t("studio." + alignment)}{" "}

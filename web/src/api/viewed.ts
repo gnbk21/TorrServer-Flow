@@ -4,6 +4,7 @@ export interface ViewedItem {
   hash: string;
   file_index: number;
   timecode?: number;
+  duration?: number;
   position_source?: string;
   position_updated_at?: string;
   completed?: boolean;
@@ -15,6 +16,7 @@ export const viewedApi = {
     fileIndex: number,
     timecode: number,
     closing = false,
+    duration?: number,
   ) =>
     apiClient("/viewed", {
       method: "POST",
@@ -24,6 +26,7 @@ export const viewedApi = {
         hash,
         file_index: fileIndex,
         timecode,
+        duration,
         position_source: "internal_player",
       }),
     }),

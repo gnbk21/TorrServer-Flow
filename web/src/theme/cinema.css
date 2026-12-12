@@ -206,3 +206,66 @@
   display: inline-flex;
   align-items: center;
 }
+
+.position-chip {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  padding: 0.3rem 0.65rem;
+  border-radius: 2rem;
+  margin-top: auto;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.season-actions {
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.season-actions summary {
+  cursor: pointer;
+  padding: 0.7rem 0.9rem;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.season-actions details {
+  max-width: 100%;
+}
+.season-actions [aria-pressed="true"] {
+  outline: 2px solid currentColor;
+}
+.cinema-hero:has(.cinema-backdrop):after {
+  background:
+    linear-gradient(0deg, #060817f7, transparent 110%),
+    linear-gradient(100deg, #000b, #06081766);
+}
+.cinema-hero:has(.cinema-backdrop) .cinema-art {
+  box-shadow: 0 0.5rem 2.4rem #0008;
+}
+.cinema-hero:has(.cinema-backdrop) .cinema-title {
+  text-shadow: 0 2px 6px #0008;
+}
+.cinema-episodes button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+.cinema-episodes button {
+  min-height: 64px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cinema-art img,
+  .cinema-backdrop {
+    animation: cinema-appear 0.22s ease-out;
+  }
+  .cinema-episodes button {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s,
+      box-shadow 0.18s;
+  }
+  @keyframes cinema-appear {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

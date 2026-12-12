@@ -43,3 +43,17 @@ it("only selects safe and unambiguous captions of the preferred language", () =>
   ).toBe(10);
   expect(preferredSubtitle([track])).toBeUndefined();
 });
+
+it("remembers the group across episodes even when the tracks change", () => {
+  const other = { ...track, path: "Other/show.srt" };
+  const group = {
+    ...track,
+    file_index: 57,
+    path: "Subs/Team A/show.srt",
+    match: "episode" as const,
+  };
+  expect(preferredSubtitle([other, group], "en", "team a")).toBe(57);
+  expect(
+    preferredSubtitle([other, { ...group, forced: true }], "en", "team a"),
+  ).toBe(10);
+});

@@ -14,8 +14,23 @@ const library = z.object({
     .record(
       z.string(),
       z.object({
+        remember: z.boolean().optional(),
         audio: z.string().optional(),
         captions: z.string().optional(),
+        group: z.string().optional(),
+        openingStart: z.number().optional(),
+        openingEnd: z.number().optional(),
+        credits: z.number().optional(),
+      }),
+    )
+    .default({}),
+  timing: z
+    .record(
+      z.string(),
+      z.object({
+        at: z.number(),
+        delay: z.number().min(-12).max(12),
+        score: z.number().min(0).max(1),
       }),
     )
     .default({}),

@@ -83,14 +83,14 @@
     select = get("select"),
     launch = get("#launch");
   const path = params.get("path") || "";
-  const expiry = Number(params.get("exp"));
+  let expiry = Number(params.get("exp"));
   function unavailable() {
     section.hidden = true;
     status.textContent = expired;
   }
   const match =
     /^\/flow\/play\/([a-zA-Z0-9_.-]+)(?:\/media\.[a-z0-9]{1,8})?$/.exec(path);
-  if (!match || !Number.isFinite(expiry) || expiry <= Date.now())
+  if (!match || !Number.isFinite(expiry))
     return unavailable();
   const url = location.origin + path;
   section.hidden = false;
@@ -195,5 +195,20 @@
       navigator.share({ url }).catch(() => get("textarea").select());
   }
   if (params.has("retry")) status.textContent = recovery;
-  setTimeout(unavailable, Math.min(2147483647, expiry - Date.now()));
+  async function verifyLifetime(){
+    try {
+      const response=await fetch(path+"?lease=1",{cache:"no-store",credentials:"omit"});
+      if(!response.ok)return unavailable();
+      expiry=Date.parse((await response.json()).expires);
+      if(!Number.isFinite(expiry)||expiry<=Date.now())return unavailable();
+      get("time").textContent=until+" "+new Date(expiry).toLocaleString();
+      section.hidden=false;
+      schedule();
+    } catch {unavailable()}
+  }
+  function schedule(){
+    if(expiry<=Date.now())section.hidden=true;
+    setTimeout(verifyLifetime,Math.max(0,Math.min(86400000,expiry-Date.now())));
+  }
+  schedule();
 })();

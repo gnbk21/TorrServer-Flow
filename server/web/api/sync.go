@@ -32,10 +32,10 @@ func synchronizeCaptions(c *gin.Context) {
 		return
 	}
 	input := torr.InternalMediaURL(sets.LoopbackBaseURL()+"/play/"+tor.Hash().HexString()+"/"+strconv.Itoa(in.Index), false)
-	delay, ok, err := remux.Synchronize(c.Request.Context(), input, in.Audio, in.Start, in.Cues)
+	delay, ok, score, err := remux.AnalyzeAlignment(c.Request.Context(), input, in.Audio, in.Start, in.Cues)
 	if err != nil {
 		c.AbortWithStatusJSON(503, gin.H{"error": "Audio sample unavailable"})
 		return
 	}
-	c.JSON(200, gin.H{"matched": ok, "delay": delay})
+	c.JSON(200, gin.H{"matched": ok, "delay": delay, "correlation": score})
 }

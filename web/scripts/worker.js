@@ -59,3 +59,21 @@ self.addEventListener("fetch", (event) => {
     })(),
   );
 });
+
+// Keep the previous worker serving active tabs until an explicit, safe swap.
+self.addEventListener("message", (event) => {
+  if (event.data !== "activate-flow" || !event.source?.id) return;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      if (windows.length !== 1 || windows[0].id !== event.source.id) {
+        event.source.postMessage("flow-other-tabs");
+        return;
+      }
+      await self.skipWaiting();
+    })(),
+  );
+});

@@ -227,15 +227,17 @@ it("reports actual position every five seconds and on pause/close only with trac
     await vi.advanceTimersByTimeAsync(5000);
   });
   expect(viewedApi.report).toHaveBeenCalledWith(props.hash, 2, 42, false);
+  Object.defineProperty(video, "duration", { value: 7260, configurable: true });
+  video.dataset.mode = "direct";
   video.currentTime = 46;
   await act(async () => {
     fireEvent.pause(video);
     await Promise.resolve();
   });
-  expect(viewedApi.report).toHaveBeenCalledWith(props.hash, 2, 46, false);
+  expect(viewedApi.report).toHaveBeenCalledWith(props.hash, 2, 46, false, 7260);
   video.currentTime = 47;
   view.unmount();
-  expect(viewedApi.report).toHaveBeenCalledWith(props.hash, 2, 47, true);
+  expect(viewedApi.report).toHaveBeenCalledWith(props.hash, 2, 47, true, 7260);
 });
 it("does not silently enable position reporting", async () => {
   const view = render(

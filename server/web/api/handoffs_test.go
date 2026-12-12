@@ -71,3 +71,58 @@ func TestSensitiveSettingsGuard(t *testing.T) {
 		t.Fatal("change of provider accepted")
 	}
 }
+
+func TestLeaseBoundaries(t *testing.T) {
+	r := handoffRegistry{items: map[string]*grantState{}}
+	now := time.Now()
+	for _, id := range []string{"rolling", "fixed"} {
+		if err := r.issue("a", handoff{ID: id, Created: now, Renewable: id == "rolling", Expires: now.Add(time.Hour)}); err != nil {
+			t.Fatal(err)
+		}
+		defer r.revoke("a", id)
+	}
+	if _, ok := r.extend("b", "rolling", now, false); ok {
+		t.Fatal("foreign owner")
+	}
+	if _, ok := r.extend("a", "fixed", now.Add(time.Minute), true); ok {
+		t.Fatal("fixed grant extended")
+	}
+	if _, ok := r.extend("a", "fixed", now.Add(time.Hour), false); ok {
+		t.Fatal("revived expired grant")
+	}
+	if _, ok := r.extend("a", "fixed", now, false); !ok {
+		t.Fatal("owner renewal rejected")
+	}
+	for m := 1; m <= 23*60; m += 15 {
+		if _, ok := r.extend("a", "rolling", now.Add(time.Duration(m)*time.Minute), true); !ok {
+			t.Fatal("interrupted", m)
+		}
+	}
+	end, _ := r.extend("a", "rolling", now.Add(23*time.Hour), false)
+	if !end.Equal(now.Add(24 * time.Hour)) {
+		t.Fatal("absolute cap", end)
+	}
+	r.revoke("a", "rolling")
+	if _, ok := r.extend("a", "rolling", now, false); ok {
+		t.Fatal("revived revoked grant")
+	}
+}
+func TestSeasonEditsAreScoped(t *testing.T) {
+	p := userProfile{Viewed: []*sets.Viewed{{Hash: "other", FileIndex: 1, TimeCode: 5}, {Hash: "show", FileIndex: 1, TimeCode: 98}}}
+	markSelection(&p, "show", []int{1, 2}, true, time.Now())
+	markSelection(&p, "show", []int{2}, false, time.Now())
+	if len(p.Viewed) != 3 || p.Viewed[0].Completed != nil || !*p.Viewed[1].Completed || p.Viewed[1].TimeCode != 98 || *p.Viewed[2].Completed {
+		t.Fatal(p.Viewed)
+	}
+}
+
+func TestTimingPreferencesAreBounded(t *testing.T) {
+	if !validShelf([]byte(`{"timing":{"file":{"at":240,"delay":-1.2,"score":0.51}}}`)) {
+		t.Fatal("timing rejected")
+	}
+	for _, s := range []string{`{"timing":{"file":{"delay":-13}}}`, `{"series":{"show":{"openingStart":90,"openingEnd":10}}}`} {
+		if validShelf([]byte(s)) {
+			t.Fatal("invalid marker accepted")
+		}
+	}
+}

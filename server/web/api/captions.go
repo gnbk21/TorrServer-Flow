@@ -286,7 +286,8 @@ func attachCaption(c *gin.Context) {
 		c.AbortWithStatus(401)
 		return
 	}
-	if _, ok := links.use(claim, false); !ok || claim.Viewer != viewerID(c) {
+	lifetime, active := links.use(claim, false)
+	if !active || claim.Viewer != viewerID(c) {
 		c.AbortWithStatus(403)
 		return
 	}
@@ -318,7 +319,7 @@ func attachCaption(c *gin.Context) {
 	}
 	tracksByResource[resource] = temporaryTrack{token, claim.Expires, vtt}
 	trackMu.Unlock()
-	time.AfterFunc(time.Until(time.Unix(claim.Expires, 0)), func() { trackMu.Lock(); delete(tracksByResource, resource); trackMu.Unlock() })
+	context.AfterFunc(lifetime, func() { trackMu.Lock(); delete(tracksByResource, resource); trackMu.Unlock() })
 	c.JSON(200, gin.H{"path": "/flow/play/" + token + resource})
 }
 func serveAttachedCaption(c *gin.Context) {

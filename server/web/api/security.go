@@ -145,6 +145,7 @@ func playbackLink(c *gin.Context) {
 		return
 	}
 	var req struct {
+		Renewable     bool   `json:"renewable,omitempty"`
 		Kind          string `json:"kind"`
 		Hash          string `json:"hash"`
 		Index         int    `json:"index"`
@@ -176,7 +177,13 @@ func playbackLink(c *gin.Context) {
 		abortWithErrorCode(c, 503, "PLAYBACK_SIGNER_UNAVAILABLE", playbackSignerError)
 		return
 	}
-	expires := time.Now().Add(time.Duration(sets.CurrentFlow().PlaybackTokenTTL) * time.Second)
+	issued := time.Now().UTC().Truncate(time.Second)
+	ttl := sets.CurrentFlow().PlaybackTokenTTL
+	if ttl < 30 || ttl > 86400 {
+		c.AbortWithStatus(503)
+		return
+	}
+	expires := issued.Add(time.Duration(ttl) * time.Second)
 	if req.SubtitleIndex < 0 {
 		c.Status(400)
 		return
@@ -192,7 +199,7 @@ func playbackLink(c *gin.Context) {
 		claimHash = normalized
 	}
 	owner, id := viewerID(c), rand.Text()
-	token, err := playbackSigner.Mint(flow.PlaybackClaim{Grant: id, Viewer: owner, Hash: claimHash, Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
+	token, err := playbackSigner.Mint(flow.PlaybackClaim{Grant: id, Viewer: owner, Hash: claimHash, Index: req.Index, Expires: issued.Add(24 * time.Hour).Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
 	if err != nil {
 		c.AbortWithStatus(400)
 		return
@@ -203,7 +210,7 @@ func playbackLink(c *gin.Context) {
 	default:
 		req.Kind = "player"
 	}
-	if links.issue(owner, handoff{ID: id, Name: name, Kind: req.Kind, Created: time.Now().UTC(), Expires: time.Unix(expires.Unix(), 0).UTC()}) != nil {
+	if links.issue(owner, handoff{ID: id, Name: name, Kind: req.Kind, Created: issued, Renewable: req.Renewable, Expires: expires}) != nil {
 		c.AbortWithStatus(429)
 		return
 	}
@@ -232,6 +239,16 @@ func capabilityPlayback(c *gin.Context) {
 		c.AbortWithStatus(401)
 		return
 	}
+	if c.Query("lease") == "1" {
+		info, ok := links.status(claim.Viewer, claim.Grant)
+		if !ok {
+			c.AbortWithStatus(http.StatusGone)
+			return
+		}
+		c.Header("Cache-Control", "private, no-store")
+		c.JSON(200, gin.H{"expires": info.Expires})
+		return
+	}
 	lifetime, ok := links.use(claim, true)
 	if !ok {
 		c.AbortWithStatus(http.StatusGone)
@@ -242,6 +259,7 @@ func capabilityPlayback(c *gin.Context) {
 	defer stop()
 	defer cancel()
 	c.Request = c.Request.WithContext(ctx)
+	links.platform(claim.Grant, c.Request.UserAgent())
 	c.Set("flow.grant", claim.Grant)
 	if strings.HasPrefix(c.Param("resource"), "/user-") {
 		serveAttachedCaption(c)
@@ -282,6 +300,9 @@ func capabilityPlayback(c *gin.Context) {
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Params = append(c.Params, gin.Param{Key: "hash", Value: claim.Hash}, gin.Param{Key: "id", Value: strconv.Itoa(claim.Index)})
 	c.Set("flow.viewer", claim.Viewer)
+	if info, ok := links.status(claim.Viewer, claim.Grant); ok && info.Renewable && c.Request.Method == "GET" {
+		c.Writer = &leaseWriter{ResponseWriter: c.Writer, owner: claim.Viewer, id: claim.Grant, period: min(30*time.Second, info.Expires.Sub(info.Created)/4)}
+	}
 	c.Set(gin.AuthUserKey, "playback-capability")
 	play(c)
 }

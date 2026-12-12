@@ -122,6 +122,11 @@ export default function Torrents() {
       typeof v === "string" && ["recent", "title", "size"].includes(v),
   );
   const [page, setPage] = usePreference("library.page", 1, isPage);
+  const [density, setDensity] = usePreference(
+    "library.density",
+    17,
+    (v): v is number => typeof v === "number" && v >= 14 && v <= 24,
+  );
   const [mode, setMode] = usePreference(
     "library.mode",
     "cards",
@@ -466,7 +471,27 @@ export default function Torrents() {
           {t(query.data?.library_total ? "torrent.noMatches" : "torrent.empty")}
         </div>
       )}
+      {mode === "posters" && (
+        <label className="player-option">
+          {t("studio.posters")}{" "}
+          <input
+            type="range"
+            min="14"
+            max="24"
+            value={density}
+            onChange={(e) => setDensity(+e.target.value)}
+          />
+        </label>
+      )}
       <div
+        style={
+          mode === "posters"
+            ? {
+                gridTemplateColumns:
+                  "repeat(auto-fit,minmax(min(" + density + "rem,100%),1fr))",
+              }
+            : undefined
+        }
         className={
           mode === "posters"
             ? "poster-grid"

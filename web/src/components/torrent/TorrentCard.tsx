@@ -76,7 +76,7 @@ export function TorrentCard({
             className="inline-flex min-h-11 items-center underline"
             href={"#/series/" + torrent.hash}
           >
-            {t("studio.series")} →
+            {t("Details")} →
           </a>
           <p className="text-sm text-slate-400">
             {torrent.category && torrent.category + " · "}

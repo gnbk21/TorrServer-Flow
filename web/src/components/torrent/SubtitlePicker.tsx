@@ -40,14 +40,13 @@ export function SubtitlePicker({
   const selected = query.data?.tracks.find(
     (track) => track.file_index === value,
   );
-  // Share the selected-file capability with PlaybackLinks. Raw subtitle URLs
-  // cannot authorize a download when playback-token protection is enabled.
+  // Keep this download independent from device invitations and renewals.
   const originalURL = torrentsApi.getStreamUrl(hash, index);
   const download = useQuery({
     queryKey: ["playback-link", originalURL, value, "share"],
     queryFn: ({ signal }) =>
       flowApi.playbackLink(hash, index, signal, value, "share"),
-    enabled: !!selected,
+    enabled: open && !!selected,
     refetchOnWindowFocus: false,
     retry: false,
     staleTime: 30000,
@@ -77,6 +76,16 @@ export function SubtitlePicker({
       setBusy(false);
     }
   };
+  const [previewing, setPreviewing] = useState(false);
+  const [sample, setSample] = useState<number>();
+  const preview = useQuery({
+    queryKey: ["caption-sample", hash, index, sample],
+    enabled: open && !!sample,
+    queryFn: async ({ signal }) =>
+      (await subtitlesApi.text(hash, index, sample!, signal)).slice(0, 650),
+    gcTime: 30000,
+    retry: false,
+  });
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t("torrent.sidecars.title")}</summary>
@@ -91,9 +100,14 @@ export function SubtitlePicker({
       <label className="field mt-2">
         {t("torrent.sidecars.select")}
         <select
-          value={value ?? ""}
+          value={previewing ? (sample ?? "") : (value ?? "")}
           onChange={(e) => {
+            if (previewing) {
+              setSample(Number(e.target.value) || undefined);
+              return;
+            }
             onChange(e.target.value ? Number(e.target.value) : undefined);
+            setSample(undefined);
             setCopied(false);
             setManual("");
           }}
@@ -119,7 +133,48 @@ export function SubtitlePicker({
         <p>{t("torrent.sidecars.none")}</p>
       )}
       {query.data?.truncated && <p>{t("torrent.sidecars.truncated")}</p>}
-      {selected && (
+      {query.data?.tracks.length ? (
+        <div className="actions mt-2">
+          <Button
+            aria-pressed={previewing}
+            onClick={() => {
+              setPreviewing(!previewing);
+              setSample(
+                previewing
+                  ? undefined
+                  : (selected?.file_index ??
+                      query.data?.tracks.find((v) => v.size <= 4194304)
+                        ?.file_index),
+              );
+            }}
+          >
+            {previewing ? t("Cancel") : t("studio.sample")}
+          </Button>
+          {previewing && sample && preview.data && (
+            <>
+              <pre className="caption-preview">{preview.data}</pre>
+              <Button
+                onClick={() => {
+                  onChange(sample);
+                  setSample(undefined);
+                  setPreviewing(false);
+                  setManual("");
+                  setCopied(false);
+                }}
+              >
+                {t("settings.apply")}
+              </Button>
+            </>
+          )}
+          {previewing && sample && preview.isPending && (
+            <progress aria-label={t("Loading")} />
+          )}
+          {previewing && preview.error && (
+            <span role="alert">{t("torrent.sidecars.deferred")}</span>
+          )}
+        </div>
+      ) : null}
+      {selected && !previewing && (
         <div className="actions mt-2">
           {download.data?.subtitle_path ? (
             <a

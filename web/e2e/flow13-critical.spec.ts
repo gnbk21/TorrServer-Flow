@@ -444,8 +444,11 @@ test("progressive files remain searchable and sidecars stay metadata-only", asyn
   );
   await expect.poll(() => minted).toBe(1);
   await dialog.getByRole("button", { name: "Share", exact: true }).click();
-  await page.getByRole("button", { name: "Renew link" }).click();
+  // A subtitle download must not own the invitation sent to another device.
   await expect.poll(() => minted).toBe(2);
+  await page.getByRole("button", { name: "Renew link" }).click();
+  await expect.poll(() => minted).toBe(3);
+  expect(reads).toBe(0);
 });
 
 for (const unavailable of [false, true]) {

@@ -6,12 +6,14 @@ import { useVisible } from "../../hooks/queries";
 import { Button } from "../common/Button";
 type Item = {
   id: string;
+  device?: string;
   name: string;
   kind: string;
   created: string;
   expires: string;
   requested?: string;
   delivered?: string;
+  renewable?: boolean;
   revoked: boolean;
 };
 export default function Handoffs() {
@@ -28,6 +30,11 @@ export default function Handoffs() {
     retry: false,
     staleTime: 0,
   });
+  const renew = useMutation({
+    mutationFn: (id: string) =>
+      api.post("/flow/handoffs/" + encodeURIComponent(id) + "/renew", {}),
+    onSuccess: () => list.refetch(),
+  });
   const revoke = useMutation({
     mutationFn: (id: string) =>
       api.post("/flow/handoffs/" + encodeURIComponent(id) + "/revoke", {}),
@@ -43,8 +50,9 @@ export default function Handoffs() {
   });
   return (
     <div className="space-y-3">
+      <h2>{t("studio.devices")}</h2>
       <p>{t("studio.linkHint")}</p>
-      {(list.error || revoke.error) && (
+      {(list.error || revoke.error || renew.error) && (
         <p role="alert">{t("status.requestFailed")}</p>
       )}
       {list.isPending
@@ -56,6 +64,12 @@ export default function Handoffs() {
         <article className="handoff-row" key={row.id}>
           <div>
             <strong>{row.name}</strong>
+            {row.device && (
+              <p>
+                {row.device} ·{" "}
+                {row.requested && new Date(row.requested).toLocaleTimeString()}
+              </p>
+            )}
             <p>
               {t(
                 "studio." +
@@ -78,6 +92,7 @@ export default function Handoffs() {
                         : "issued"),
               )}
             </p>
+            {row.renewable && !row.revoked && <p>{t("studio.lease")}</p>}
             {!row.revoked && (
               <small>
                 {t("torrent.linkExpires", {
@@ -99,9 +114,20 @@ export default function Handoffs() {
                 <Button onClick={() => setConfirm("")}>{t("Cancel")}</Button>
               </div>
             ) : (
-              <Button onClick={() => setConfirm(row.id)}>
-                {t("studio.revoke")}
-              </Button>
+              <div className="actions">
+                {Date.parse(row.expires) <
+                  Date.parse(row.created) + 86400000 && (
+                  <Button
+                    disabled={renew.isPending}
+                    onClick={() => renew.mutate(row.id)}
+                  >
+                    {t("studio.renew")}
+                  </Button>
+                )}
+                <Button onClick={() => setConfirm(row.id)}>
+                  {t("studio.revoke")}
+                </Button>
+              </div>
             ))}
         </article>
       ))}

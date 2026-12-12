@@ -23,6 +23,8 @@ import {
 } from "../../lib/intent";
 import { rankServerAddresses } from "../../lib/network";
 import { useExternalMediaBase } from "../../hooks/mediaBase";
+import { useProfile } from "../../hooks/profile";
+import { preferredSubtitle } from "../../lib/series";
 import { externalMediaURL } from "../../lib/mediaBase";
 import { Button } from "./Button";
 const CastButton = lazy(() => import("./CastButton"));
@@ -50,6 +52,7 @@ function preferred(): Player | undefined {
   }
 }
 export function PlaybackLinks({
+  prepareSelected = false,
   primaryLabel,
   url: originalURL,
   onInternal,
@@ -58,6 +61,7 @@ export function PlaybackLinks({
   title,
   customCaption,
 }: {
+  prepareSelected?: boolean;
   primaryLabel?: string;
   url: string;
   onInternal?: (url: string) => void;
@@ -73,6 +77,14 @@ export function PlaybackLinks({
   const [message, setMessage] = useState("");
   const [address, setAddress] = useState("");
   const [expired, setExpired] = useState(false);
+  const [instance] = useState(() =>
+    Array.from(crypto.getRandomValues(new Uint32Array(3))).join("."),
+  );
+  const [request, setRequest] = useState(0);
+  const [renewable, setRenewable] = useState(false);
+  const [intent, setIntent] = useState(false);
+  const [preparing, setPreparing] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [qr, setQr] = useState("");
   const network = useNetwork();
   const listeners = useRuntime().data?.exposure?.listen_addresses;
@@ -88,8 +100,8 @@ export function PlaybackLinks({
   const protectedStream =
     settings.data?.Flow?.RequirePlaybackToken || !!subtitleIndex;
   const [chosen, setChosen] = useState<number>();
-  const trackId =
-    panel === "phone" ? (chosen ?? subtitleIndex) || undefined : subtitleIndex;
+  const { shelf } = useProfile();
+  const preference = shelf?.series[hash];
   const tracks = useQuery({
     queryKey: ["subtitles", hash, index],
     enabled: panel === "phone" && eligible && !customCaption,
@@ -102,9 +114,30 @@ export function PlaybackLinks({
     staleTime: 30000,
     retry: false,
   });
+  const suggested = tracks.data
+    ? preferredSubtitle(
+        tracks.data.tracks,
+        preference?.captions,
+        preference?.group,
+      )
+    : undefined;
+  const trackId =
+    panel === "phone"
+      ? (chosen ?? subtitleIndex ?? suggested) || undefined
+      : subtitleIndex;
+  const needTrack =
+    panel === "phone" &&
+    !customCaption &&
+    !subtitleIndex &&
+    chosen == null &&
+    !!(preference?.captions || preference?.group) &&
+    tracks.isPending;
   const link = useQuery({
     queryKey: [
       "playback-link",
+      instance,
+      panel === "links" || panel === "phone" ? request : 0,
+      panel === "links" ? false : renewable,
       originalURL,
       trackId,
       panel === "phone" ? "phone" : panel === "links" ? "share" : "player",
@@ -116,11 +149,14 @@ export function PlaybackLinks({
         signal,
         trackId,
         panel === "phone" ? "phone" : panel === "links" ? "share" : "player",
+        renewable && panel !== "links",
       ),
     enabled:
       eligible &&
-      (!!panel || (!!player && (player !== "browser" || protectedStream))),
-    staleTime: 30000,
+      !needTrack &&
+      (!!panel ||
+        ((intent || prepareSelected) && !!player && player !== "browser")),
+    staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
     gcTime: 60000,
@@ -179,7 +215,7 @@ export function PlaybackLinks({
   const watch = "/watch#" + fragment;
   const phone =
     valid &&
-    (!customCaption || !attached.isPending) &&
+    (!customCaption || !!attached.data?.path) &&
     panel === "phone" &&
     base
       ? base + watch
@@ -240,10 +276,43 @@ export function PlaybackLinks({
   const show = (next: typeof panel) => {
     setMessage("");
     setClosing(false);
+    setExpired(false);
+    setRequest((v) => v + 1);
     setPanel(next);
     if (next === "phone") setChosen(undefined);
-    if (expired) void link.refetch();
+    if (next === "choose" && expired) void link.refetch();
   };
+  async function primary() {
+    setFailed(false);
+    if (player === "browser" && onInternal) {
+      if (!protectedStream || valid) {
+        browser();
+        return;
+      }
+      if (!eligible) return show("choose");
+      setPreparing(true);
+      setFailed(false);
+      try {
+        const grant = await flowApi.playbackLink(
+          hash,
+          index,
+          undefined,
+          trackId,
+          "player",
+          true,
+        );
+        const direct = new URL(grant.path, location.origin);
+        if (input.searchParams.has("ss"))
+          direct.searchParams.set("ss", input.searchParams.get("ss")!);
+        onInternal(direct.href);
+      } catch {
+        setFailed(true);
+        show("choose");
+      } finally {
+        setPreparing(false);
+      }
+    } else show("choose");
+  }
   const copy = async () => {
     try {
       await copyText(url);
@@ -260,11 +329,11 @@ export function PlaybackLinks({
         <Button
           variant="primary"
           icon={<Play size={17} />}
-          onClick={() =>
-            player === "browser" && onInternal && (!protectedStream || valid)
-              ? browser()
-              : show("choose")
-          }
+          disabled={preparing}
+          onPointerEnter={(e) => {
+            if (e.pointerType === "mouse") setIntent(true);
+          }}
+          onClick={() => void primary()}
         >
           {primaryLabel ||
             (player === "browser"
@@ -272,6 +341,7 @@ export function PlaybackLinks({
               : t("studio.play"))}
         </Button>
       )}
+      {failed && <span role="alert">{t("torrent.linkFailed")}</span>}
       <Button icon={<ChevronDown size={15} />} onClick={() => show("choose")}>
         {t("studio.change")}
       </Button>
@@ -324,10 +394,24 @@ export function PlaybackLinks({
             onClose={() => setClosing(true)}
             onAfterClose={() => {
               setPanel(undefined);
+              setIntent(false);
               setClosing(false);
             }}
           >
             <div className="space-y-3 playback-panel">
+              {panel !== "links" && (
+                <label className="player-option">
+                  <input
+                    type="checkbox"
+                    checked={renewable}
+                    onChange={(e) => {
+                      setRenewable(e.target.checked);
+                      setRequest((v) => v + 1);
+                    }}
+                  />
+                  {t("studio.lease")}
+                </label>
+              )}
               {panel === "choose" && onInternal && (
                 <Button
                   variant="primary"
@@ -339,11 +423,12 @@ export function PlaybackLinks({
                   {t("torrent.internalPlayer")}
                 </Button>
               )}
-              {(link.isFetching || attached.isFetching) && !valid && (
-                <div className="playback-wait">
-                  <progress aria-label={t("Loading")} />
-                </div>
-              )}
+              {(link.isFetching || attached.isFetching || needTrack) &&
+                !valid && (
+                  <div className="playback-wait">
+                    <progress aria-label={t("Loading")} />
+                  </div>
+                )}
               {attached.error && (
                 <p role="alert">{t("torrent.sidecars.deferred")}</p>
               )}

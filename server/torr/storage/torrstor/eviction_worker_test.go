@@ -132,6 +132,21 @@ func TestEvictPassReconcilesDroppedPieceFinishedAlert(t *testing.T) {
 		t.Fatal("cache was not opened for added torrent")
 	}
 
+	if !tor.HasPiece(0) || !tor.HasPiece(1) {
+		t.Fatal("native pieces did not become available")
+	}
+	// writePiece schedules a trim after every block. evictPass requires its
+	// caller to own the guard, including while arranging this over-budget
+	// snapshot. Otherwise a queued trim can evict piece 0 before our pass.
+	if !cache.evicting.CompareAndSwap(false, true) {
+		t.Fatal("unexpected active eviction during fixture setup")
+	}
+	defer func() {
+		cache.evicting.Store(false)
+		if cache.evictAgain.Load() {
+			cache.evictIfOverCapacity()
+		}
+	}()
 	if _, err := cache.writePiece(0, 0, p0); err != nil {
 		t.Fatalf("writePiece(0): %v", err)
 	}

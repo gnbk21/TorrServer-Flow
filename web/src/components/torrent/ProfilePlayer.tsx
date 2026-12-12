@@ -11,6 +11,20 @@ export default function ProfilePlayer(props: Props) {
   return (
     <VideoPlayer
       {...props}
+      timing={shelf?.timing}
+      onTiming={
+        shelf && !save.isPending
+          ? (key, value) => {
+              const timing = Object.fromEntries(
+                Object.entries(shelf.timing)
+                  .filter(([id]) => id !== key)
+                  .slice(-499),
+              );
+              if (value) timing[key] = value;
+              save.mutate({ timing });
+            }
+          : undefined
+      }
       series={shelf?.series[hash]}
       subtitleIndex={
         props.subtitleIndex ?? shelf?.subtitles[hash + ":" + index]

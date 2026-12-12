@@ -2,6 +2,7 @@ import { z } from "zod";
 import { api } from "./client";
 const positionSchema = z.object({
   timecode: z.number().finite().nonnegative(),
+  duration: z.number().positive().optional(),
   position_source: z.string().optional(),
   position_updated_at: z.string().optional(),
   completed: z.boolean().optional(),
@@ -18,6 +19,7 @@ export const recentSchema = z.object({
         last_opened_at: z.string(),
         file_path: z.string(),
         title: z.string(),
+        poster: z.string().optional(),
         viewed: positionSchema.optional(),
       }),
     )

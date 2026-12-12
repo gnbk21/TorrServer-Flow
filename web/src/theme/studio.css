@@ -687,3 +687,100 @@ p.panel[role="status"] {
 .handoff-row small {
   font-size: 0.875rem;
 }
+
+.continue-item {
+  display: flow-root;
+  overflow-wrap: anywhere;
+}
+.continue-item > img {
+  float: inline-start;
+  width: clamp(4rem, 20%, 8rem);
+  aspect-ratio: 2/3;
+  border-radius: 1rem;
+  object-fit: cover;
+  margin-inline-end: 1rem;
+  margin-bottom: 1rem;
+}
+.continue-item > .actions {
+  clear: both;
+}
+.continue-item h3 {
+  font-size: clamp(1.1rem, 1.45vw, 1.45rem);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.poster-grid .library-row article {
+  transition:
+    box-shadow 0.18s,
+    border-color 0.18s;
+}
+@media (hover: hover) {
+  .poster-grid .library-row article:hover,
+  .continue-item:hover {
+    box-shadow: 0 6px 20px #0001;
+    border-color: var(--flow-accent, currentColor);
+  }
+}
+.recovery {
+  margin-block: 0.85rem;
+  display: grid;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.recovery .actions {
+  flex-wrap: wrap;
+}
+.recovery button {
+  max-width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .poster-grid .library-row article {
+    transition: none;
+  }
+}
+
+.watch-progress {
+  width: 100%;
+  height: 0.42rem;
+  border-radius: 999px;
+  accent-color: var(--flow-primary, #7770db);
+  overflow: hidden;
+}
+.cinema-controls {
+  position: relative;
+  isolation: isolate;
+}
+.art-tint {
+  position: absolute;
+  inset: -0.5rem;
+  overflow: hidden;
+  border-radius: 2rem;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.075;
+}
+.art-tint img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) saturate(1.25);
+}
+
+.watch-progress::-webkit-progress-bar {
+  background: color-mix(in srgb, currentColor 19%, transparent);
+  border-radius: inherit;
+}
+.watch-progress::-webkit-progress-value {
+  background: var(--flow-primary, #6768cd);
+  border-radius: inherit;
+}
+.cinema-hero .watch-progress::-webkit-progress-value {
+  background: #b9c4ff;
+}
+.watch-progress::-moz-progress-bar {
+  background: var(--flow-primary, #6768cd);
+  border-radius: inherit;
+}
+.cinema-hero .watch-progress::-moz-progress-bar {
+  background: #b9c4ff;
+}

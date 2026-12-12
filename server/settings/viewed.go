@@ -15,6 +15,7 @@ var viewedMu sync.RWMutex
 // Viewed marks one torrent file as watched. TimeCode is the playback position
 // in seconds; it is stored only while BTSets.TrackTimecode is on (otherwise 0).
 type Viewed struct {
+	Duration          float64    `json:"duration,omitempty"`
 	PositionSource    string     `json:"position_source,omitempty"`
 	PositionUpdatedAt *time.Time `json:"position_updated_at,omitempty"`
 	Completed         *bool      `json:"completed,omitempty"`

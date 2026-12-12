@@ -103,7 +103,17 @@ export function RecentPlayback() {
           const saved = row.viewed?.completed ? 0 : row.viewed?.timecode || 0;
           const position = restart === key ? 0 : saved;
           return (
-            <article key={key} className="panel space-y-3">
+            <article key={key} className="panel space-y-3 continue-item">
+              {row.poster && (
+                <img
+                  alt=""
+                  src={row.poster}
+                  loading="lazy"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={(e) => (e.currentTarget.hidden = true)}
+                />
+              )}
               <h3 className="font-semibold break-words">
                 <a href={"#/series/" + row.hash}>{row.title} →</a>
               </h3>
@@ -127,6 +137,14 @@ export function RecentPlayback() {
                     ? ` · ${new Date(row.viewed.position_updated_at).toLocaleString()}`
                     : ""}
                 </p>
+              )}
+              {saved > 0 && !!row.viewed?.duration && (
+                <progress
+                  className="watch-progress"
+                  value={saved}
+                  max={row.viewed.duration}
+                  aria-label={t("recent.position")}
+                />
               )}
               {row.viewed?.completed !== undefined && (
                 <p>

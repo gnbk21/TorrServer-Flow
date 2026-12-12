@@ -52,7 +52,7 @@ func TestDHTColdMagnetFindsPeersAfterDelayedBootstrap(t *testing.T) {
 		"enable_dht": true, "enable_lsd": false, "enable_upnp": false, "enable_natpmp": false,
 		"dht_bootstrap_nodes": node.LocalAddr().String(), "dht_ignore_dark_internet": false,
 		"dht_enforce_node_id": false, "dht_restrict_routing_ips": false, "dht_restrict_search_ips": false,
-		"listen_interfaces": net.JoinHostPort(local.String(), "0"), "dht_announce_interval": 60,
+		"listen_interfaces": net.JoinHostPort(local.String(), strconv.Itoa(dhtFixturePort(t, local))), "dht_announce_interval": 60,
 		"alert_mask": 0x7fffffff,
 	})
 	if err != nil {
@@ -218,7 +218,7 @@ func TestDHTRestoredNodeIsContactedWithoutPublicBootstrap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s, err := NewSessionWithDHT(SessionConfig{"enable_dht": true, "enable_upnp": false, "enable_natpmp": false, "dht_bootstrap_nodes": "", "dht_ignore_dark_internet": false, "listen_interfaces": net.JoinHostPort(local.String(), "0"), "alert_mask": 0x7fffffff}, state)
+	s, err := NewSessionWithDHT(SessionConfig{"enable_dht": true, "enable_upnp": false, "enable_natpmp": false, "dht_bootstrap_nodes": "", "dht_ignore_dark_internet": false, "listen_interfaces": net.JoinHostPort(local.String(), strconv.Itoa(dhtFixturePort(t, local))), "alert_mask": 0x7fffffff}, state)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -290,26 +290,7 @@ func TestDHTRestoredNodeIsContactedWithoutPublicBootstrap(t *testing.T) {
 	// A free UDP port can still belong to an existing TCP listener. Libtorrent
 	// binds both protocols and may then choose another port, which would make
 	// this fixture's exact-source-port assertion fail for the wrong reason.
-	var newPort int
-	for attempt := 0; attempt < 8; attempt++ {
-		tcpReservation, reserveErr := net.ListenTCP("tcp4", &net.TCPAddr{IP: local})
-		if reserveErr != nil {
-			t.Fatal(reserveErr)
-		}
-		port := tcpReservation.Addr().(*net.TCPAddr).Port
-		udpReservation, reserveErr := net.ListenUDP("udp4", &net.UDPAddr{IP: local, Port: port})
-		if reserveErr != nil {
-			tcpReservation.Close()
-			continue
-		}
-		newPort = port
-		udpReservation.Close()
-		tcpReservation.Close()
-		break
-	}
-	if newPort == 0 {
-		t.Fatal("could not reserve a matching TCP/UDP fixture port")
-	}
+	newPort := dhtFixturePort(t, local)
 	if err := s.ApplySettings(SessionConfig{"listen_interfaces": net.JoinHostPort(local.String(), strconv.Itoa(newPort))}); err != nil {
 		t.Fatal(err)
 	}
@@ -345,4 +326,31 @@ func TestDHTRestoredNodeIsContactedWithoutPublicBootstrap(t *testing.T) {
 	if data, err := s.DHTState(); err != nil || len(data) == 0 {
 		t.Fatalf("native snapshot: %v", err)
 	}
+}
+
+// Check both transports before creating a session. On Windows an ephemeral
+// TCP port can be excluded for UDP, preventing the local DHT from starting.
+func dhtFixturePort(t *testing.T, local net.IP) int {
+	t.Helper()
+	var newPort int
+	for attempt := 0; attempt < 8; attempt++ {
+		tcpReservation, reserveErr := net.ListenTCP("tcp4", &net.TCPAddr{IP: local})
+		if reserveErr != nil {
+			t.Fatal(reserveErr)
+		}
+		port := tcpReservation.Addr().(*net.TCPAddr).Port
+		udpReservation, reserveErr := net.ListenUDP("udp4", &net.UDPAddr{IP: local, Port: port})
+		if reserveErr != nil {
+			tcpReservation.Close()
+			continue
+		}
+		newPort = port
+		udpReservation.Close()
+		tcpReservation.Close()
+		break
+	}
+	if newPort == 0 {
+		t.Fatal("could not reserve a matching TCP/UDP fixture port")
+	}
+	return newPort
 }

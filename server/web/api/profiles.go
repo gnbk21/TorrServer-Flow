@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"server/diagnostics"
+	"server/flow"
 	sets "server/settings"
 	"server/torr"
 	"sort"
@@ -115,6 +116,7 @@ func withProfile(c *gin.Context, mutate bool, fn func(*userProfile) bool) {
 
 func validShelf(raw json.RawMessage) bool {
 	var shelf struct {
+		Timing      map[string]struct{ At, Delay, Score float64 }
 		Favorites   []string
 		Collections map[string][]string
 		Queue       []struct {
@@ -122,7 +124,8 @@ func validShelf(raw json.RawMessage) bool {
 			Index       int
 		}
 		Series map[string]struct {
-			Audio, Captions string
+			Audio, Captions, Group            string
+			OpeningStart, OpeningEnd, Credits int
 		}
 		Filters        map[string]map[string]string
 		Subtitles      map[string]int
@@ -134,8 +137,16 @@ func validShelf(raw json.RawMessage) bool {
 	if len(shelf.Language) > 12 || (shelf.Sort != "" && shelf.Sort != "recent" && shelf.Sort != "title" && shelf.Sort != "size") {
 		return false
 	}
+	if len(shelf.Timing) > 500 {
+		return false
+	}
+	for key, v := range shelf.Timing {
+		if len(key) < 1 || len(key) > 130 || v.At < 0 || v.At > 86400 || v.Delay < -12 || v.Delay > 12 || v.Score < 0 || v.Score > 1 {
+			return false
+		}
+	}
 	for hash, tracks := range shelf.Series {
-		if len(hash) == 0 || len(hash) > 128 || len(tracks.Audio) > 16 || len(tracks.Captions) > 16 {
+		if len(hash) == 0 || len(hash) > 128 || len(tracks.Audio) > 16 || len(tracks.Captions) > 16 || len(tracks.Group) > 240 || tracks.OpeningStart < 0 || tracks.OpeningEnd < tracks.OpeningStart || tracks.OpeningEnd > 86400 || tracks.Credits < 0 || tracks.Credits > 86400 {
 			return false
 		}
 	}
@@ -188,7 +199,7 @@ func profile(c *gin.Context) {
 }
 
 func profileViewed(c *gin.Context, req viewedReqJS) {
-	if req.Action != "list" && (req.Hash == "" || len(req.Hash) > 128 || req.FileIndex < 1 || req.TimeCode < 0 || (req.Action != "set" && req.Action != "rem")) {
+	if req.Action != "list" && (req.Hash == "" || len(req.Hash) > 128 || req.FileIndex < 1 || req.TimeCode < 0 || req.Duration < 0 || req.Duration > 604800 || (req.Duration > 0 && req.Duration < req.TimeCode) || (req.Action != "set" && req.Action != "rem")) {
 		c.AbortWithStatus(400)
 		return
 	}
@@ -203,7 +214,11 @@ func profileViewed(c *gin.Context, req viewedReqJS) {
 				filtered = append(filtered, v)
 			} else if req.Completed == nil {
 				req.Completed = v.Completed
+				if req.Duration == 0 && v.Duration >= req.TimeCode {
+					req.Duration = v.Duration
+				}
 			} else {
+				req.Duration = v.Duration
 				req.TimeCode = v.TimeCode
 				req.PositionSource = v.PositionSource
 			}
@@ -216,6 +231,7 @@ func profileViewed(c *gin.Context, req viewedReqJS) {
 			now := time.Now().UTC()
 			if !sets.BTsets().TrackTimecode {
 				req.TimeCode = 0
+				req.Duration = 0
 			}
 			req.PositionUpdatedAt = &now
 			filtered = append(filtered, req.Viewed)
@@ -303,4 +319,69 @@ func profileStream(c *gin.Context) *http.Request {
 			_ = diagnostics.AtomicPrivateFile(path, out)
 		}
 	})
+}
+
+// Save an entire selection in one locked profile update, preserving positions
+// and avoiding a burst of requests or partial commits on long seasons.
+func profileCompletion(c *gin.Context) {
+	var q struct {
+		Hash      string
+		Indices   []int
+		Completed *bool
+	}
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 64<<10)
+	if c.ShouldBindJSON(&q) != nil || q.Completed == nil || len(q.Indices) == 0 || len(q.Indices) > 4096 {
+		c.AbortWithStatus(400)
+		return
+	}
+	hash, ok := flow.NormalizeLookupInfoHash(q.Hash)
+	if !ok {
+		c.AbortWithStatus(400)
+		return
+	}
+	info := torr.GetTorrentInfo(hash)
+	if info == nil {
+		c.AbortWithStatus(404)
+		return
+	}
+	valid := map[int]bool{}
+	for _, f := range info.Status().FileStats {
+		valid[f.Id] = true
+	}
+	for _, i := range q.Indices {
+		if i < 1 || !valid[i] {
+			c.AbortWithStatus(400)
+			return
+		}
+		delete(valid, i)
+	}
+	withProfile(c, true, func(p *userProfile) bool {
+		markSelection(p, hash, q.Indices, *q.Completed, time.Now().UTC())
+		return true
+	})
+}
+
+func markSelection(p *userProfile, hash string, indices []int, completed bool, now time.Time) {
+	rows := map[int]*sets.Viewed{}
+	for _, v := range p.Viewed {
+		if v.Hash == hash {
+			rows[v.FileIndex] = v
+		}
+	}
+	for _, i := range indices {
+		v := rows[i]
+		if v == nil {
+			v = &sets.Viewed{Hash: hash, FileIndex: i}
+			p.Viewed = append(p.Viewed, v)
+		}
+		v.Completed = &completed
+		// A manual reset must not make an old timestamp the newest resume target.
+		if completed {
+			v.PositionUpdatedAt = &now
+		} else {
+			v.TimeCode = 0
+			v.PositionSource = ""
+			v.PositionUpdatedAt = nil
+		}
+	}
 }

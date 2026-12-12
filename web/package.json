@@ -1,6 +1,6 @@
 {
   "name": "torrserver-flow-web",
-  "version": "1.4.0",
+  "version": "1.6.0-preview.5",
   "private": true,
   "type": "module",
   "scripts": {

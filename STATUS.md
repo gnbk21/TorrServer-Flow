@@ -1,7 +1,6 @@
 # Current project status
 
-Updated 8 December 2026. This is the current status; dated audit sections
-describe the revisions tested at those dates and do not override this table.
+Updated 13 December 2026. Flow 1.6.0 is in personal preview. See [candidate notes and remaining checks](RELEASE_1_6_0_NOTES.md). The 1.5.0 records below describe the previous release. They do not approve publication of 1.6.0.
 
 | Area | Current state | Remaining gate |
 | --- | --- | --- |

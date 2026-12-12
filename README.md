@@ -1,5 +1,7 @@
 # TorrServer-Flow
 
+> **Development preview** · [Flow 1.6.0 changes, device setup and upgrade guide](RELEASE_1_6_0_NOTES.md). Stable approval is pending. Keep personal state out of release packages.
+
 TorrServer-Flow is a GitHub fork of [TorrServer](https://github.com/YouROK/TorrServer) that carries forward the [TorrServer-LT](https://github.com/trinity-aml/TorrServer-LT) `libtorrent` engine (`v2.1.3`), focused on reliable torrent streaming from a PC or home server to Android players (especially **Just Player** launched from **Lampa**) over a local network.
 
 It preserves TorrServer's piece cache, settings format, and HTTP API while adding an embedded Material 3 web interface, adaptive streaming controls, episode preparation, playback diagnostics, and verified Windows/container packaging.

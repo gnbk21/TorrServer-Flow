@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { flowApi } from "../../api/flow";
 import { Button } from "./Button";
@@ -7,8 +7,18 @@ type CastRequest = {
   currentTime?: number;
   autoplay: boolean;
 };
-type CastSession = { loadMedia: (req: CastRequest) => Promise<unknown> };
+type CastSession = {
+  getMediaSession?: () => {
+    playerState?: string;
+    idleReason?: string;
+    media?: { contentId?: string };
+  } | null;
+  getCastDevice?: () => { friendlyName?: string };
+  loadMedia: (req: CastRequest) => Promise<unknown>;
+};
 type Sender = {
+  addEventListener?: (type: string, fn: () => void) => void;
+  removeEventListener?: (type: string, fn: () => void) => void;
   setOptions: (opts: object) => void;
   getCurrentSession: () => CastSession | null;
   requestSession: () => Promise<void>;
@@ -102,6 +112,38 @@ export default function CastButton({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [sent, setSent] = useState(false);
+  const [receiver, setReceiver] = useState("");
+  const [target, setTarget] = useState("");
+  useEffect(() => {
+    if (!sender) return;
+    function observe() {
+      const session = sender?.getCurrentSession();
+      const media = session?.getMediaSession?.();
+      setReceiver(session?.getCastDevice?.()?.friendlyName || "");
+      if (!session) {
+        setSent(false);
+        return;
+      }
+      if (!session.getMediaSession) return;
+      if (media?.idleReason === "ERROR") {
+        setError(true);
+        setSent(false);
+        return;
+      }
+      if (!media || media.playerState === "IDLE") {
+        setSent(false);
+        return;
+      }
+      if (media.media?.contentId) setSent(media.media.contentId === target);
+    }
+    observe();
+    sender.addEventListener?.("sessionstatechanged", observe);
+    const timer = setInterval(observe, 2500);
+    return () => {
+      clearInterval(timer);
+      sender.removeEventListener?.("sessionstatechanged", observe);
+    };
+  }, [sender, target]);
   async function run() {
     setBusy(true);
     setError(false);
@@ -125,6 +167,7 @@ export default function CastButton({
         undefined,
         track,
         "cast",
+        true,
       );
       const url = new URL(grant.path, base);
       let mime =
@@ -156,6 +199,7 @@ export default function CastButton({
       if (info.tracks) req.activeTrackIds = [1];
       req.currentTime = remux ? 0 : start || 0;
       await session.loadMedia(req);
+      setTarget(url.href);
       setSent(true);
     } catch {
       setError(true);
@@ -172,6 +216,7 @@ export default function CastButton({
             ? t("studio.castTo")
             : "Chromecast"}
       </Button>
+      {receiver && <small role="status">{receiver}</small>}
       {error && <span role="alert">{t("studio.screenError")}</span>}
     </>
   );

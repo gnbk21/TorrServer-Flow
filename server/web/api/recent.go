@@ -28,9 +28,10 @@ func recent(c *gin.Context) {
 		return
 	}
 	type recentCandidate struct {
-		row   config.RecentItem
-		file  string
-		title string
+		row    config.RecentItem
+		file   string
+		title  string
+		poster string
 	}
 	candidates := make([]recentCandidate, 0, len(rows))
 	hashes := make([]string, 0, len(rows))
@@ -43,10 +44,11 @@ func recent(c *gin.Context) {
 		if file == "" {
 			continue
 		}
+		summary := torrent.LibrarySummary()
 		candidates = append(candidates, recentCandidate{
 			row:   row,
 			file:  file,
-			title: torrent.LibrarySummary().Title,
+			title: summary.Title, poster: summary.Poster,
 		})
 		hashes = append(hashes, row.Hash)
 	}
@@ -77,7 +79,7 @@ func recent(c *gin.Context) {
 			"file_index":     cand.row.FileIndex,
 			"last_opened_at": cand.row.LastOpenedAt,
 			"file_path":      cand.file,
-			"title":          cand.title,
+			"title":          cand.title, "poster": cand.poster,
 		}
 		if viewed, ok := viewedIndex[viewedLookupKey{hash: cand.row.Hash, index: cand.row.FileIndex}]; ok {
 			item["viewed"] = viewed

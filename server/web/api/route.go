@@ -34,6 +34,8 @@ func SetupRoute(route gin.IRouter) {
 	authorized.POST("/flow/playback-link", playbackLink)
 	authorized.GET("/flow/handoffs", handoffs)
 	authorized.POST("/flow/handoffs/:id/revoke", handoffs)
+	authorized.POST("/flow/handoffs/:id/renew", renewHandoff)
+	authorized.POST("/flow/profile/completion", profileCompletion)
 	route.GET("/flow/play/:token", capabilityPlayback)
 	route.HEAD("/flow/play/:token", capabilityPlayback)
 	route.GET("/flow/play/:token/*resource", capabilityPlayback)
