@@ -50,6 +50,10 @@ func viewed(c *gin.Context) {
 		req.Viewed = &sets.Viewed{}
 	}
 
+	if c.GetHeader("X-Flow-Profile") == "1" {
+		profileViewed(c, req)
+		return
+	}
 	switch req.Action {
 	case "set":
 		{

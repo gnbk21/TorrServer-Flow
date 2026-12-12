@@ -3,6 +3,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import {
+  useFlowEvents,
   useFlowDiagnostics,
   useFlow,
   useActiveTorrent,
@@ -231,4 +232,66 @@ it("keeps one polling owner when multiple cards observe the shared snapshot", as
   });
   expect(request).toHaveBeenCalledTimes(4);
   f.client.clear();
+});
+
+it("rejects malformed event snapshots, restores polling on stale data, and reconnects while idle", async () => {
+  vi.useFakeTimers();
+  const sources: Stream[] = [];
+  class Stream extends EventTarget {
+    static CLOSED = 2;
+    readyState = 1;
+    onerror?: () => void;
+    constructor() {
+      super();
+      sources.push(this);
+    }
+    close() {
+      this.readyState = Stream.CLOSED;
+    }
+    snapshot(data: string) {
+      this.dispatchEvent(new MessageEvent("snapshot", { data }));
+    }
+  }
+  vi.stubGlobal("EventSource", Stream);
+  const snapshot = JSON.stringify({
+    network: {
+      state: "ADDRESS_READY",
+      connectivity: "ONLINE",
+      addresses: [],
+      checked_at: "now",
+      changed_at: "now",
+      next_check_seconds: 15,
+      reannounce_count: 0,
+    },
+  });
+  const hook = renderHook(() => useFlowEvents());
+  try {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200);
+    });
+    const stream = sources[0]!;
+    await act(async () => stream.snapshot(snapshot));
+    expect(hook.result.current).toBe(true);
+    await act(async () => stream.snapshot("{"));
+    expect(hook.result.current).toBe(false);
+    await act(async () => stream.snapshot(snapshot));
+    expect(hook.result.current).toBe(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15010);
+    });
+    expect(hook.result.current).toBe(false);
+    act(() => {
+      stream.close();
+      stream.onerror?.();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30010);
+    });
+    expect(sources.length).toBe(2);
+    await act(async () => sources[1]!.snapshot(snapshot));
+    expect(hook.result.current).toBe(true);
+  } finally {
+    hook.unmount();
+    vi.unstubAllGlobals();
+  }
 });

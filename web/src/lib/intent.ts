@@ -22,20 +22,41 @@ export function safeStreamUrl(value: string): URL {
 }
 export function buildAndroidIntent(
   streamUrl: string,
-  player: "just" | "vlc" = "just",
+  player: "just" | "pro" | "flow" | "vlc" = "just",
   startSeconds?: number,
+  recovery?: string,
 ): string {
   const url = safeStreamUrl(streamUrl);
   const data = url.href.slice(url.protocol.length + 2).replace(/;/g, "%3B");
   const position =
-    player === "just" &&
+    (player === "just" || player === "flow") &&
     startSeconds !== undefined &&
     Number.isFinite(startSeconds) &&
     startSeconds > 0 &&
     startSeconds * 1000 <= 2147483647
       ? `i.position=${Math.floor(startSeconds * 1000)};`
       : "";
-  return `intent://${data}#Intent;scheme=${url.protocol.slice(0, -1)};package=${player === "just" ? "com.brouken.player" : "org.videolan.vlc"};type=video/*;${position}S.browser_fallback_url=${encodeURIComponent(url.href)};end`;
+  const packages = {
+    pro: "app.justplayerpro.android",
+    flow: "com.brouken.player.flow",
+    just: "com.brouken.player",
+    vlc: "org.videolan.vlc",
+  };
+  const recoveryURL = recovery || url.origin + "/watch#retry=1";
+  const fallback =
+    "S.browser_fallback_url=" + encodeURIComponent(recoveryURL) + ";";
+  return (
+    "intent://" +
+    data +
+    "#Intent;scheme=" +
+    url.protocol.slice(0, -1) +
+    ";package=" +
+    packages[player] +
+    ";type=video/*;" +
+    position +
+    fallback +
+    "end"
+  );
 }
 export function buildIntentUrls(
   streamUrl: string,

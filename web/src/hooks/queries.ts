@@ -83,7 +83,9 @@ function setSSEConnected(next: boolean) {
   notifySSEListeners();
 }
 
+let freshness: ReturnType<typeof setTimeout> | undefined;
 function closeSSE() {
+  clearTimeout(freshness);
   if (sseReconcileTimer !== undefined) {
     clearTimeout(sseReconcileTimer);
     sseReconcileTimer = undefined;
@@ -131,45 +133,59 @@ function connectSSENow() {
     : "/flow/events";
   const source = new EventSource(endpoint, { withCredentials: true });
   sseSource = source;
+  let snapshotSequence = 0;
   source.addEventListener("snapshot", (event) => {
     if (sseSource !== source) return;
-    setSSEConnected(true);
+    snapshotSequence++;
     try {
       const payload = JSON.parse((event as MessageEvent<string>).data) as {
         tray?: unknown;
         network?: unknown;
         flows?: Record<string, unknown>;
       };
-      if (payload.tray) {
+      const net = networkSchema.safeParse(payload.network);
+      if (!net.success || (!payload.flows && key)) {
+        setSSEConnected(false);
+        return;
+      }
+      queryClient.setQueryData(["network"], net.data);
+      if (payload.tray && typeof payload.tray === "object") {
         queryClient.setQueryData(["tray"], payload.tray);
       }
-      if (payload.network) {
-        const net = networkSchema.safeParse(payload.network);
-        if (net.success) {
-          queryClient.setQueryData(["network"], net.data);
-        }
-      }
-      if (payload.flows) {
-        for (const [hash, snapshot] of Object.entries(payload.flows)) {
-          void parseObservedFlow(snapshot)
-            .then((observed) => {
-              queryClient.setQueryData(["flow", hash], observed);
-            })
-            .catch(() => {});
-        }
-      }
+      const hashes = key ? key.split(",") : [];
+      const sequence = ++snapshotSequence;
+      void Promise.all(
+        hashes.map(
+          async (hash) =>
+            [hash, await parseObservedFlow(payload.flows?.[hash])] as const,
+        ),
+      )
+        .then((entries) => {
+          if (sseSource !== source || sequence !== snapshotSequence) return;
+          for (const [hash, observed] of entries)
+            queryClient.setQueryData(["flow", hash], observed);
+          setSSEConnected(true);
+          clearTimeout(freshness);
+          freshness = setTimeout(() => setSSEConnected(false), 15000);
+        })
+        .catch(() => {
+          if (sseSource === source && sequence === snapshotSequence)
+            setSSEConnected(false);
+        });
     } catch {
-      /* ignore malformed SSE frame */
+      setSSEConnected(false);
     }
   });
   source.onerror = () => {
     if (sseSource !== source) return;
     setSSEConnected(false);
+    snapshotSequence++;
     if (source.readyState === EventSource.CLOSED) {
       source.close();
       sseSource = null;
       sseCurrentKey = "";
       sseDisabledUntil = Date.now() + 30_000;
+      scheduleSSEReconcile();
     }
   };
 }
@@ -187,7 +203,10 @@ function scheduleSSEReconcile() {
   if (sseReconcileTimer !== undefined) {
     clearTimeout(sseReconcileTimer);
   }
-  sseReconcileTimer = setTimeout(connectSSENow, 150);
+  sseReconcileTimer = setTimeout(
+    connectSSENow,
+    Math.max(150, sseDisabledUntil - Date.now()),
+  );
 }
 
 function subscribeSSEStore(listener: () => void) {
@@ -239,13 +258,13 @@ export function useLibrary() {
             : pollingDelay(5000),
   });
 }
-export function useLibraryPage(filter: LibraryFilter) {
+export function useLibraryPage(filter: LibraryFilter, refreshMs = 5000) {
   const visible = useVisibilityGate(["library", filter]);
   return useQuery({
     queryKey: ["library", filter],
     queryFn: ({ signal }) => libraryApi.page(filter, signal),
     enabled: visible,
-    refetchInterval: visible ? pollingDelay(5000) : false,
+    refetchInterval: visible ? pollingDelay(refreshMs) : false,
   });
 }
 export function useActive<T = ActiveSnapshot>(

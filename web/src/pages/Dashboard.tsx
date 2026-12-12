@@ -1,3 +1,5 @@
+import { useLibraryPage } from "../hooks/queries";
+import { Link as ShelfLink } from "react-router-dom";
 import { redactDiagnostic } from "../lib/redact";
 import { useState, lazy, Suspense, useEffect } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
@@ -16,11 +18,7 @@ import { Link } from "react-router-dom";
 import { Button } from "../components/common/Button";
 import type { Torrent } from "../types/torrent";
 const SessionCard = lazy(() => import("../components/flow/SessionCard"));
-const RecentPlayback = lazy(() =>
-  import("../components/torrent/RecentPlayback").then((module) => ({
-    default: module.RecentPlayback,
-  })),
-);
+import { RecentPlayback } from "../components/torrent/RecentPlayback";
 const FlowHealthPanel = lazy(() =>
   import("../components/flow/FlowHealthPanel").then((module) => ({
     default: module.FlowHealthPanel,
@@ -79,13 +77,25 @@ export default function Dashboard() {
     )
     .map((item) => item.torrent);
   const [unmeasuredFiles, setUnmeasuredFiles] = useState<Torrent>();
+  // Keep the small recent shelf on a slower refresh than live sessions.
+  // On legacy servers a shelf refresh downloads the entire torrent catalog.
+  const latest = useLibraryPage(
+    {
+      q: "",
+      sort: "recent",
+      category: "",
+      page: 1,
+      limit: 6,
+    },
+    30000,
+  );
   const bt = runtime.data?.bt;
   return (
     <div
-      className="space-y-5"
+      className="space-y-5 overview"
       aria-busy={activity.isPending || runtime.isPending}
     >
-      <h1 className="text-2xl font-semibold">{t("nav.dashboard")}</h1>
+      <h1 className="text-2xl font-semibold">{t("studio.overview")}</h1>
       {(activity.isPending || runtime.isPending) && (
         <span role="status" className="sr-only">
           {t("Loading")}
@@ -135,6 +145,59 @@ export default function Dashboard() {
         </section>
       ) : (
         <section className="panel min-h-52 space-y-3">
+          <Link
+            className="wave-art"
+            aria-label={t("torrent.files")}
+            to={
+              latest.data?.items[0]
+                ? "/torrents?prepare=" + latest.data.items[0].hash
+                : "/torrents"
+            }
+          >
+            <svg aria-hidden="true" viewBox="0 0 420 210" fill="none">
+              <circle
+                cx="262"
+                cy="101"
+                r="126"
+                fill="currentColor"
+                opacity=".09"
+              />
+              <circle
+                cx="262"
+                cy="101"
+                r="97"
+                fill="currentColor"
+                opacity=".14"
+              />
+              {Array.from({ length: 13 }, (_, n) => (
+                <path
+                  key={n}
+                  d={
+                    "M0 " +
+                    (99 + n * 8) +
+                    " C105 " +
+                    (98 + n * 12) +
+                    " 105 " +
+                    (6 + n * 5) +
+                    " 229 " +
+                    (64 + n * 9) +
+                    " S370 " +
+                    (163 + n * 3) +
+                    " 438 " +
+                    (8 + n * 8)
+                  }
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  opacity=".35"
+                />
+              ))}
+              <circle cx="262" cy="101" r="60" fill="currentColor" />
+              <path
+                d="M249 77Q249 72 254 75L291 98Q296 101 291 104L254 127Q249 130 249 125Z"
+                fill="var(--flow-on-primary)"
+              />
+            </svg>
+          </Link>
           <h2 className="text-xl">{t("dashboard.idle")}</h2>
           <p className="text-slate-300">{t("dashboard.idleHint")}</p>
           <div className="actions">
@@ -166,6 +229,39 @@ export default function Dashboard() {
       >
         <RecentPlayback />
       </Suspense>
+      {latest.isPending && (
+        <section className="shelf-placeholder" aria-busy="true">
+          <h2>{t("studio.added")}</h2>
+          <div className="recent-strip">
+            {Array.from({ length: 6 }, (_, n) => (
+              <div key={n} className="shelf-link" aria-hidden="true">
+                <span />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+      {!!latest.data?.items.length && (
+        <section className="space-y-3">
+          <h2>{t("studio.added")}</h2>
+          <div className="recent-strip">
+            {latest.data.items.map((item) => (
+              <ShelfLink
+                className="shelf-link"
+                key={item.hash}
+                to={"/torrents?prepare=" + item.hash}
+              >
+                {item.poster ? (
+                  <img alt="" loading="lazy" src={item.poster} />
+                ) : (
+                  <span aria-hidden="true">▶</span>
+                )}
+                <strong>{item.title || item.name || item.hash}</strong>
+              </ShelfLink>
+            ))}
+          </div>
+        </section>
+      )}
       <section className="panel space-y-4">
         <h2 className="font-semibold">
           <Button

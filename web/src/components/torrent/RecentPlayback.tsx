@@ -9,7 +9,9 @@ import { useVisibilityGate } from "../../hooks/queries";
 import { formatDuration } from "../../lib/format";
 import { Button } from "../common/Button";
 import { Loading, RequestError } from "../common/RequestState";
-import { PlaybackLinks } from "../common/PlaybackLinks";
+const PlaybackLinks = lazy(() =>
+  import("../common/PlaybackLinks").then((m) => ({ default: m.PlaybackLinks })),
+);
 const Modal = lazy(() =>
   import("../common/Modal").then((module) => ({ default: module.Modal })),
 );
@@ -55,8 +57,21 @@ export function RecentPlayback() {
     recent.error instanceof ApiError && recent.error.status === 404;
   return (
     <section className="panel min-h-52 space-y-4">
-      <h2 className="text-xl">{t("recent.title")}</h2>
-      <p className="text-sm">{t("recent.hint")}</p>
+      <h2 className="text-xl">
+        {t(
+          recent.data?.items.some(
+            (row) => row.viewed?.timecode && !row.viewed.completed,
+          )
+            ? "studio.continue"
+            : "recent.title",
+        )}
+      </h2>
+      {recent.data?.items.length ? (
+        <details className="text-sm">
+          <summary>{t("torrent.compatibility.title")}</summary>
+          {t("recent.hint")} {t("recent.handoff")}
+        </details>
+      ) : null}
       {recent.isPending && <Loading />}
       {unsupported && <p role="status">{t("recent.unavailable")}</p>}
       {recent.error && !unsupported && (
@@ -67,94 +82,110 @@ export function RecentPlayback() {
       {recent.data?.enabled && !recent.data.items.length && (
         <p>{t("recent.empty")}</p>
       )}
-      {recent.data?.items.slice(0, limit).map((row) => {
-        const key = `${row.hash}:${row.file_index}`;
-        const position = row.viewed?.timecode ?? 0;
-        return (
-          <article key={key} className="panel space-y-3">
-            <h3 className="font-semibold break-words">{row.title}</h3>
-            <p className="font-mono text-sm break-all">{row.file_path}</p>
-            <p>
-              {t("recent.opened")}:{" "}
-              {new Date(row.last_opened_at).toLocaleString()}
-            </p>
-            {position > 0 && (
-              <p>
-                {t(
-                  row.viewed?.position_source === "legacy_saved" ||
-                    !row.viewed?.position_source
-                    ? "recent.legacyPosition"
-                    : "recent.position",
-                )}
-                : {formatDuration(position)}
-                {row.viewed?.position_updated_at
-                  ? ` · ${new Date(row.viewed.position_updated_at).toLocaleString()}`
-                  : ""}
+      {recent.data?.items
+        .slice()
+        .sort(
+          (a, b) =>
+            Number(!!b.viewed?.timecode && !b.viewed.completed) -
+            Number(!!a.viewed?.timecode && !a.viewed.completed),
+        )
+        .slice(0, limit)
+        .map((row) => {
+          const key = `${row.hash}:${row.file_index}`;
+          const position = row.viewed?.timecode ?? 0;
+          return (
+            <article key={key} className="panel space-y-3">
+              <h3 className="font-semibold break-words">{row.title}</h3>
+              <p title={row.file_path} className="text-sm break-all">
+                {row.file_path.split(/[\\/]/).pop()}
               </p>
-            )}
-            {row.viewed?.completed !== undefined && (
               <p>
-                {t(
-                  row.viewed.completed
-                    ? "recent.complete"
-                    : "recent.notComplete",
-                )}
+                {t("recent.opened")}:{" "}
+                {new Date(row.last_opened_at).toLocaleString()}
               </p>
-            )}
-            {position > 0 && (
-              <Button
-                aria-pressed={resuming === key}
-                onClick={() => setResuming(resuming === key ? undefined : key)}
-              >
-                {t("recent.resume")} · {formatDuration(position)}
-              </Button>
-            )}
-            <PlaybackLinks
-              url={torrentsApi.getStreamUrl(row.hash, row.file_index)}
-              startSeconds={resuming === key ? position : undefined}
-              onInternal={(url) =>
-                setPlayer({
-                  url,
-                  hash: row.hash,
-                  index: row.file_index,
-                  path: row.file_path,
-                  title: row.title,
-                  startSeconds: resuming === key ? position : 0,
-                })
-              }
-            />
-            <p className="text-xs">{t("recent.handoff")}</p>
-            <div className="actions">
-              <Button
-                disabled={busy || recent.data?.read_only}
-                onClick={() =>
-                  void mutate(() =>
-                    viewedApi.complete(
-                      row.hash,
-                      row.file_index,
-                      !row.viewed?.completed,
-                    ),
-                  )
-                }
-              >
-                {t(
-                  row.viewed?.completed
-                    ? "recent.uncomplete"
-                    : "recent.markComplete",
-                )}
-              </Button>
-              <Button
-                disabled={busy || recent.data?.read_only}
-                onClick={() =>
-                  void mutate(() => recentApi.remove(row.hash, row.file_index))
-                }
-              >
-                {t("Delete")}
-              </Button>
-            </div>
-          </article>
-        );
-      })}
+              {position > 0 && (
+                <p>
+                  {t(
+                    row.viewed?.position_source === "legacy_saved" ||
+                      !row.viewed?.position_source
+                      ? "recent.legacyPosition"
+                      : "recent.position",
+                  )}
+                  : {formatDuration(position)}
+                  {row.viewed?.position_updated_at
+                    ? ` · ${new Date(row.viewed.position_updated_at).toLocaleString()}`
+                    : ""}
+                </p>
+              )}
+              {row.viewed?.completed !== undefined && (
+                <p>
+                  {t(
+                    row.viewed.completed
+                      ? "recent.complete"
+                      : "recent.notComplete",
+                  )}
+                </p>
+              )}
+              {position > 0 && (
+                <Button
+                  aria-pressed={resuming === key}
+                  onClick={() =>
+                    setResuming(resuming === key ? undefined : key)
+                  }
+                >
+                  {t("recent.resume")} · {formatDuration(position)}
+                </Button>
+              )}
+              <Suspense fallback={<Loading />}>
+                <PlaybackLinks
+                  title={row.file_path.split(/[\\/]/).pop()}
+                  url={torrentsApi.getStreamUrl(row.hash, row.file_index)}
+                  startSeconds={resuming === key ? position : undefined}
+                  onInternal={(url) =>
+                    setPlayer({
+                      url,
+                      hash: row.hash,
+                      index: row.file_index,
+                      path: row.file_path,
+                      title: row.title,
+                      startSeconds: resuming === key ? position : 0,
+                    })
+                  }
+                />
+              </Suspense>
+              <div className="actions">
+                <Button
+                  disabled={busy || recent.data?.read_only}
+                  onClick={() =>
+                    void mutate(() =>
+                      viewedApi.complete(
+                        row.hash,
+                        row.file_index,
+                        !row.viewed?.completed,
+                      ),
+                    )
+                  }
+                >
+                  {t(
+                    row.viewed?.completed
+                      ? "recent.uncomplete"
+                      : "recent.markComplete",
+                  )}
+                </Button>
+                <Button
+                  disabled={busy || recent.data?.read_only}
+                  onClick={() =>
+                    void mutate(() =>
+                      recentApi.remove(row.hash, row.file_index),
+                    )
+                  }
+                >
+                  {t("Delete")}
+                </Button>
+              </div>
+            </article>
+          );
+        })}
       {recent.data && recent.data.items.length > limit && (
         <Button onClick={() => setLimit((value) => value + 10)}>
           {t("torrent.moreFiles")} ({recent.data.items.length - limit})

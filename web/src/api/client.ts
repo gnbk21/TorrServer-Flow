@@ -95,6 +95,8 @@ export async function apiClient<T>(
     headers.set("Content-Type", "application/json");
   }
 
+  if (["/viewed", "/flow/recent"].includes(url.pathname))
+    headers.set("X-Flow-Profile", "1");
   const controller = new AbortController();
   const abort = () => controller.abort(options.signal?.reason);
   if (options.signal?.aborted) abort();

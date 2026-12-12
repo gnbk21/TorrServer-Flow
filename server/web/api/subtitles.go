@@ -141,7 +141,11 @@ func capabilityResource(c *gin.Context, torrent *torr.Torrent, claim flow.Playba
 			expected := "/media." + selected.Format
 			localized := "/media." + selected.Language + "." + selected.Format
 			if resource == expected || selected.Language != "" && resource == localized {
-				serveSelectedSubtitle(c, torrent, claim.Index, claim.SubtitleIndex, "original")
+				format := "original"
+				if c.Query("format") == "vtt" {
+					format = "vtt"
+				}
+				serveSelectedSubtitle(c, torrent, claim.Index, claim.SubtitleIndex, format)
 				return true
 			}
 		}

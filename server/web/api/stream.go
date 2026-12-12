@@ -237,7 +237,7 @@ func stream(c *gin.Context) {
 		if !preload && shouldPreloadOnPlay(c.Request) {
 			torr.PreloadOnPlay(c.Request.Context(), tor, index)
 		}
-		tor.Stream(index, c.Request, c.Writer)
+		tor.Stream(index, profileStream(c), c.Writer)
 		return
 	}
 }
@@ -408,7 +408,7 @@ func streamNoAuth(c *gin.Context) {
 		if !preload && shouldPreloadOnPlay(c.Request) {
 			torr.PreloadOnPlay(c.Request.Context(), tor, index)
 		}
-		tor.Stream(index, c.Request, c.Writer)
+		tor.Stream(index, profileStream(c), c.Writer)
 		return
 	}
 	c.Header("WWW-Authenticate", "Basic realm=Authorization Required")

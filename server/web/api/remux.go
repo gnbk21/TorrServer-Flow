@@ -2,7 +2,9 @@ package api
 
 import (
 	"errors"
+	"math"
 	"net/http"
+	"server/flow"
 	"strconv"
 	"strings"
 
@@ -18,7 +20,29 @@ type remuxStatusResponse struct {
 }
 
 func remuxStatus(c *gin.Context) {
-	c.JSON(http.StatusOK, remuxStatusResponse{Available: remux.Available()})
+	if c.Query("start") == "" {
+		c.JSON(http.StatusOK, remuxStatusResponse{Available: remux.Available()})
+		return
+	}
+	target, err := strconv.ParseFloat(c.Query("start"), 64)
+	hash, ok := flow.NormalizeLookupInfoHash(c.Query("hash"))
+	index, e := strconv.Atoi(c.Query("index"))
+	if !ok || e != nil || index < 1 || err != nil || math.IsNaN(target) || target <= 0 || target > 86400 {
+		c.AbortWithStatus(400)
+		return
+	}
+	tor := torr.GetTorrent(hash)
+	if tor == nil || tor.SubtitleVideoPath(index) == "" {
+		c.AbortWithStatus(404)
+		return
+	}
+	input := torr.InternalMediaURL(sets.LoopbackBaseURL()+"/play/"+tor.Hash().HexString()+"/"+strconv.Itoa(index), false)
+	origin, err := remux.SeekOrigin(c.Request.Context(), input, target)
+	if err != nil {
+		abortWithErrorCode(c, 503, "REMUX_SEEK_UNAVAILABLE", err)
+		return
+	}
+	c.JSON(200, gin.H{"available": remux.Available(), "origin": origin})
 }
 
 func wantsAudioRemux(c *gin.Context) bool {
@@ -42,7 +66,7 @@ func serveAudioRemux(c *gin.Context, tor *torr.Torrent, fileID int) {
 	var startSeconds float64
 	if raw := strings.TrimSpace(c.Query("start")); raw != "" {
 		parsed, err := strconv.ParseFloat(raw, 64)
-		if err != nil || parsed < 0 || parsed > 86400 {
+		if err != nil || math.IsNaN(parsed) || parsed < 0 || parsed > 86400 {
 			abortWithJSONError(c, http.StatusBadRequest, errors.New("invalid start offset"))
 			return
 		}

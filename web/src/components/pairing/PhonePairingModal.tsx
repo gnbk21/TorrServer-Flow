@@ -15,11 +15,13 @@ export interface PhonePairingModalProps {
   isOpen: boolean;
   onClose: () => void;
   serverIps?: string[];
+  reviewAccess?: (origin: string) => void;
 }
 export function PhonePairingModal({
   isOpen,
   onClose,
   serverIps,
+  reviewAccess,
 }: PhonePairingModalProps) {
   const { t } = useTranslation();
   const visible = useVisible();
@@ -34,6 +36,7 @@ export function PhonePairingModal({
   const [manualSelection, setManualSelection] = useState(false);
   const [qr, setQr] = useState("");
   const [qrPending, setQrPending] = useState(false);
+  const [manual, setManual] = useState("");
   const [message, setMessage] = useState("");
   const initial = addresses.find((a) => !a.isLoopback)?.url || "";
   useEffect(() => {
@@ -86,8 +89,14 @@ export function PhonePairingModal({
   }, [safe, isOpen, visible]);
   const copy = (value: string) =>
     copyText(value)
-      .then(() => setMessage(t("torrent.copied")))
-      .catch(() => setMessage(t("pairing.copyFailed")));
+      .then(() => {
+        setManual("");
+        setMessage(t("torrent.copied"));
+      })
+      .catch(() => {
+        setManual(value);
+        setMessage(t("pairing.copyFailed"));
+      });
   return (
     <Modal
       isOpen={isOpen}
@@ -127,7 +136,15 @@ export function PhonePairingModal({
           />
         </label>
         {!safe && <p role="status">{t("pairing.invalidAddress")}</p>}
-        <GuidedPhoneSetup base={safe} visible={isOpen && visible} />
+        <GuidedPhoneSetup
+          key={safe}
+          base={safe}
+          onReview={(origin) => {
+            onClose();
+            reviewAccess?.(origin);
+          }}
+          visible={isOpen && visible}
+        />
         {safe && (
           <>
             <div className="panel space-y-2 text-sm">
@@ -186,6 +203,15 @@ export function PhonePairingModal({
           </>
         )}
         <p className="text-sm text-slate-400">{t("pairing.authHint")}</p>
+        {(manual && manual.startsWith(safe + "/")) ||
+        (manual && manual === safe) ? (
+          <textarea
+            aria-label="URL"
+            value={manual}
+            readOnly
+            onFocus={(e) => e.target.select()}
+          />
+        ) : null}
         {message && <p role="status">{message}</p>}
       </div>
     </Modal>

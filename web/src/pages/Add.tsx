@@ -8,12 +8,17 @@ import { RequestError, Loading } from "../components/common/RequestState";
 export default function Add() {
   const { t } = useTranslation();
   const settings = useSettings();
+  const [source, setSource] = useState("");
   const [open, setOpen] = useState(false);
   return (
     <div className="space-y-5">
-      <div className="actions">
-        <h1 className="text-2xl font-semibold mr-auto">{t("nav.add")}</h1>
-        <Button onClick={() => setOpen(true)}>{t("Add")}</Button>
+      <div className="actions add-hero">
+        <h1 className="text-2xl font-semibold mr-auto">
+          {t("studio.discover")}
+        </h1>
+        <Button variant="primary" onClick={() => setOpen(true)}>
+          {t("Add")}
+        </Button>
       </div>
       {settings.isPending ? (
         <Loading />
@@ -21,6 +26,10 @@ export default function Add() {
         <RequestError error={settings.error} retry={() => settings.refetch()} />
       ) : (
         <SearchPanel
+          onMagnet={(v) => {
+            setSource(v);
+            setOpen(true);
+          }}
           onTorrentAdded={() => void refreshLibrary()}
           enabledSources={{
             rutor: settings.data?.EnableRutorSearch,
@@ -35,7 +44,11 @@ export default function Add() {
       {open && (
         <AddTorrentModal
           isOpen
-          onClose={() => setOpen(false)}
+          initialSource={source}
+          onClose={() => {
+            setSource("");
+            setOpen(false);
+          }}
           onSuccess={() => void refreshLibrary()}
         />
       )}

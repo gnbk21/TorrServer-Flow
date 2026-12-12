@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./theme/expressive.css";
+@import "./theme/studio.css";
 @theme {
   --color-flow-bg: #090d16;
   --color-slate-950: var(--flow-bg);
@@ -67,7 +68,8 @@
   :focus-visible {
     outline: 2px solid var(--flow-accent);
     outline-offset: 3px;
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--flow-accent) 28%, transparent);
+    box-shadow: 0 0 0 4px
+      color-mix(in srgb, var(--flow-accent) 28%, transparent);
   }
   input,
   textarea,

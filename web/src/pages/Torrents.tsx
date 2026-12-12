@@ -1,5 +1,15 @@
+import { Organizer, type Filters } from "../components/torrent/Organizer";
+import { useProfile } from "../hooks/profile";
 import { torrentMagnet } from "../lib/torrentLink";
-import { useState, useEffect, useMemo, useRef, lazy, Suspense } from "react";
+import {
+  useCallback,
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  lazy,
+  Suspense,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
@@ -91,6 +101,7 @@ function LiveTorrentCard(props: TorrentCardProps) {
 }
 export default function Torrents() {
   const { t } = useTranslation();
+  const [expanded, setExpanded] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const prepareHash = searchParams.get("prepare")?.trim() || "";
   const prepareFileRaw = searchParams.get("file");
@@ -117,14 +128,46 @@ export default function Torrents() {
   const [mode, setMode] = usePreference(
     "library.mode",
     "cards",
-    (v): v is string => v === "cards" || v === "list",
+    (v): v is string => v === "cards" || v === "list" || v === "posters",
   );
   const [search, setSearch] = useState(filter);
   useEffect(() => {
     const timer = setTimeout(() => setSearch(filter), 250);
     return () => clearTimeout(timer);
   }, [filter]);
-  const query = useLibraryPage({ q: search, category, sort, page, limit: 50 });
+  const { shelf, save } = useProfile();
+  const [selected, setSelected] = useState<string[]>([]);
+  const [extra, setExtra] = useState<Filters>({
+    scope: "",
+    extension: "",
+    resolution: "",
+  });
+  const [ordered, setOrdered] = useState(false);
+  const order = ordered ? sort : shelf?.sort || sort;
+  const query = useLibraryPage({
+    q: search,
+    category,
+    sort: order,
+    page,
+    limit: 50,
+    ...extra,
+  });
+  const apply = (
+    v: Partial<Filters> & { q?: string; sort?: string; category?: string },
+  ) => {
+    if (v.q !== undefined) setFilter(v.q);
+    if (v.sort) {
+      setOrdered(true);
+      setSort(v.sort);
+    }
+    if (v.category !== undefined) setCategory(v.category);
+    setExtra((old) => ({
+      scope: v.scope ?? old.scope,
+      resolution: v.resolution ?? old.resolution,
+      extension: v.extension ?? old.extension,
+    }));
+    setPage(1);
+  };
   const activity = useActive(selectNoActivityData);
   useLibraryScroll(!!query.data);
   const [add, setAdd] = useState(false);
@@ -144,6 +187,7 @@ export default function Torrents() {
     };
   }, []);
   const [error, setError] = useState<unknown>();
+  const [manual, setManual] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<Set<string>>(new Set());
   const pages = Math.max(1, Math.ceil((query.data?.total || 0) / 50));
@@ -172,155 +216,66 @@ export default function Torrents() {
       });
     return () => request.abort();
   }, [prepareHash, visibleRows]);
-  const act = async (
-    key: string,
-    fn: () => Promise<unknown>,
-    refresh = true,
-  ) => {
-    setError(undefined);
-    setBusy((previous) => new Set(previous).add(key));
-    try {
-      await fn();
-      if (refresh) await refreshLibrary();
-    } catch (e) {
-      if (!(e instanceof DOMException && e.name === "AbortError")) setError(e);
-    } finally {
-      setBusy((previous) => {
-        const next = new Set(previous);
-        next.delete(key);
-        return next;
-      });
-    }
-  };
-  const copy = (value: string) =>
-    act(
-      "clipboard",
-      async () => {
-        await copyText(value);
-        setNotice(t("torrent.copied"));
-      },
-      false,
-    );
-  const exportData = async (format: LibraryExportFormat) => {
-    const body = formatLibraryExport(await loadLibraryExport(), format);
-    const url = URL.createObjectURL(
-      new Blob([body], {
-        type: format === "json" ? "application/json" : "text/plain",
-      }),
-    );
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `flow-library.${format === "json" ? "json" : "txt"}`;
-    anchor.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-  };
-  return (
-    <div className="space-y-5">
-      <div className="actions">
-        <h1 className="text-2xl font-semibold mr-auto">{t("nav.torrents")}</h1>
-        <Button variant="primary" onClick={() => setAdd(true)}>
-          {t("Add")}
-        </Button>
-        <details>
-          <summary>{t("ExportLibrary")}</summary>
-          <p className="text-sm text-slate-400 max-w-xl">
-            {t("torrent.exportPrivacy")}
-          </p>
-          <div className="actions">
-            {(["json", "magnets", "torrs"] as const).map((format) => (
-              <Button
-                disabled={busy.has("export")}
-                key={format}
-                onClick={() =>
-                  void act("export", () => exportData(format), false)
+  const act = useCallback(
+    async (key: string, fn: () => Promise<unknown>, refresh = true) => {
+      setError(undefined);
+      setBusy((previous) => new Set(previous).add(key));
+      try {
+        await fn();
+        if (refresh) await refreshLibrary();
+      } catch (e) {
+        if (!(e instanceof DOMException && e.name === "AbortError"))
+          setError(e);
+      } finally {
+        setBusy((previous) => {
+          const next = new Set(previous);
+          next.delete(key);
+          return next;
+        });
+      }
+    },
+    [],
+  );
+  const copy = useCallback(
+    (value: string) =>
+      act(
+        "clipboard",
+        async () => {
+          setManual("");
+          setNotice("");
+          try {
+            await copyText(value);
+            setNotice(t("torrent.copied"));
+          } catch {
+            setManual(value);
+          }
+        },
+        false,
+      ),
+    [act, t],
+  );
+  // Preserve the cards while typing, opening diagnostics or editing metadata.
+  const renderedRows = useMemo(
+    () =>
+      visibleRows.map((row) => (
+        <div key={row.hash} className="library-row">
+          {shelf && (
+            <label className="select-item">
+              <input
+                type="checkbox"
+                checked={selected.includes(row.hash)}
+                onChange={(e) =>
+                  setSelected(
+                    e.target.checked
+                      ? [...selected, row.hash]
+                      : selected.filter((v) => v !== row.hash),
+                  )
                 }
-              >
-                {format}
-              </Button>
-            ))}
-          </div>
-        </details>
-      </div>
-      <label className="field max-w-xs">
-        {t("torrent.view")}
-        <select value={mode} onChange={(e) => setMode(e.target.value)}>
-          <option value="cards">{t("torrent.cards")}</option>
-          <option value="list">{t("torrent.list")}</option>
-        </select>
-      </label>
-      <div className="grid sm:grid-cols-3 gap-3">
-        <label className="field">
-          {t("Search")}
-          <input
-            value={filter}
-            maxLength={256}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setPage(1);
-            }}
-          />
-        </label>
-        <label className="field">
-          {t("Category")}
-          <select
-            value={category}
-            onChange={(e) => {
-              setCategory(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="">{t("All")}</option>
-            <option value="uncategorized">{t("Uncategorized")}</option>
-            {(query.data?.categories || []).map((value) => (
-              <option key={value} value={`category:${value}`}>
-                {value}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          {t("torrent.sort")}
-          <select
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value);
-              setPage(1);
-            }}
-          >
-            {["recent", "title", "size"].map((value) => (
-              <option key={value} value={value}>
-                {t(`torrent.${value}`)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {query.isPending && <Loading />}
-      {query.error && (
-        <RequestError
-          error={query.error}
-          retry={() => query.refetch()}
-          stale={!!query.data}
-        />
-      )}{" "}
-      {activity.error && (
-        <RequestError
-          error={activity.error}
-          retry={() => activity.refetch()}
-          stale={!!query.data}
-        />
-      )}
-      {!!error && <RequestError error={error} />}{" "}
-      {notice && <p role="status">{notice}</p>}
-      {!query.isPending && !query.error && !visibleRows.length && (
-        <div className="panel">
-          {t(query.data?.library_total ? "torrent.noMatches" : "torrent.empty")}
-        </div>
-      )}
-      <div
-        className={mode === "cards" ? "grid xl:grid-cols-2 gap-4" : "space-y-3"}
-      >
-        {visibleRows.map((row) => (
+              />
+              {shelf.favorites.includes(row.hash) ? "★ " : ""}
+              {t("studio.select")}
+            </label>
+          )}
           <LiveTorrentCard
             busy={busy.has(row.hash)}
             compact={mode === "list"}
@@ -361,7 +316,169 @@ export default function Torrents() {
             onCopyMagnet={() => copy(torrentMagnet(row.hash))}
             onCopyPlaylist={() => copy(torrentsApi.getPlaylistUrl(row.hash))}
           />
-        ))}
+        </div>
+      )),
+    [act, copy, busy, visibleRows, mode, selected, shelf, t],
+  );
+  const exportData = async (format: LibraryExportFormat) => {
+    const body = formatLibraryExport(await loadLibraryExport(), format);
+    const url = URL.createObjectURL(
+      new Blob([body], {
+        type: format === "json" ? "application/json" : "text/plain",
+      }),
+    );
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `flow-library.${format === "json" ? "json" : "txt"}`;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return (
+    <div className="space-y-5">
+      <div className="actions">
+        <h1 className="text-2xl font-semibold mr-auto">
+          {t("studio.library")}
+        </h1>
+        <Button variant="primary" onClick={() => setAdd(true)}>
+          {t("Add")}
+        </Button>
+        <details>
+          <summary>{t("ExportLibrary")}</summary>
+          <p className="text-sm text-slate-400 max-w-xl">
+            {t("torrent.exportPrivacy")}
+          </p>
+          <div className="actions">
+            {(["json", "magnets", "torrs"] as const).map((format) => (
+              <Button
+                disabled={busy.has("export")}
+                key={format}
+                onClick={() =>
+                  void act("export", () => exportData(format), false)
+                }
+              >
+                {format}
+              </Button>
+            ))}
+          </div>
+        </details>
+      </div>
+      <label className="field">
+        {t("Search")}
+        <input
+          value={filter}
+          maxLength={256}
+          onChange={(e) => {
+            setFilter(e.target.value);
+            setPage(1);
+          }}
+        />
+      </label>
+      <button
+        className="toggle-filters flow-button flow-button-tonal px-5 min-h-11"
+        aria-expanded={expanded || !!selected.length}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {t("studio.filter")} · {t("studio.organize")}
+      </button>
+      <div
+        className="library-options space-y-3"
+        data-open={expanded || !!selected.length}
+      >
+        <Organizer
+          filters={{ ...extra, q: filter, category, sort: order }}
+          apply={apply}
+          selected={selected}
+        />
+        <div className="grid sm:grid-cols-3 gap-3">
+          <label className="field max-w-xs">
+            {t("torrent.view")}
+            <select value={mode} onChange={(e) => setMode(e.target.value)}>
+              <option value="posters">{t("studio.posters")}</option>
+              <option value="cards">{t("torrent.cards")}</option>
+              <option value="list">{t("torrent.list")}</option>
+            </select>
+          </label>
+          <label className="field">
+            {t("Category")}
+            <select
+              value={category}
+              onChange={(e) => {
+                setCategory(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">{t("All")}</option>
+              <option value="uncategorized">{t("Uncategorized")}</option>
+              {(query.data?.categories || []).map((value) => (
+                <option key={value} value={`category:${value}`}>
+                  {value}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            {t("torrent.sort")}
+            <select
+              value={order}
+              onChange={(e) => {
+                setOrdered(true);
+                setSort(e.target.value);
+                if (shelf) save.mutate({ sort: e.target.value });
+                setPage(1);
+              }}
+            >
+              {["recent", "title", "size"].map((value) => (
+                <option key={value} value={value}>
+                  {t(`torrent.${value}`)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      </div>{" "}
+      {query.isPending && <Loading />}
+      {query.error && (
+        <RequestError
+          error={query.error}
+          retry={() => query.refetch()}
+          stale={!!query.data}
+        />
+      )}{" "}
+      {activity.error && (
+        <RequestError
+          error={activity.error}
+          retry={() => activity.refetch()}
+          stale={!!query.data}
+        />
+      )}
+      {!!error && <RequestError error={error} />}{" "}
+      {notice && <p role="status">{notice}</p>}
+      {manual && (
+        <label className="field">
+          {t("pairing.copyFailed")}
+          <textarea
+            autoFocus
+            readOnly
+            value={manual}
+            onFocus={(e) => e.target.select()}
+          />
+        </label>
+      )}
+      {!query.isPending && !query.error && !visibleRows.length && (
+        <div className="panel">
+          {t(query.data?.library_total ? "torrent.noMatches" : "torrent.empty")}
+        </div>
+      )}
+      <div
+        className={
+          mode === "posters"
+            ? "poster-grid"
+            : mode === "cards"
+              ? "grid xl:grid-cols-2 gap-4"
+              : "space-y-3"
+        }
+      >
+        {renderedRows}
       </div>
       {pages > 1 && (
         <nav className="actions" aria-label={t("torrent.pagination")}>
@@ -393,7 +510,9 @@ export default function Torrents() {
         <TorrentFilesDialog
           isOpen
           torrent={files}
-          focusFileIndex={files.hash === prepareHash ? prepareFileIndex : undefined}
+          focusFileIndex={
+            files.hash === prepareHash ? prepareFileIndex : undefined
+          }
           onClose={() => {
             setFiles(undefined);
             if (prepareHash) {

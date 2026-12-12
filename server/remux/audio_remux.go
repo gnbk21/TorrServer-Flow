@@ -3,15 +3,18 @@ package remux
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -78,7 +81,7 @@ func BuildAudioRemuxArgs(inputURL string, audioTrack int, startSeconds float64) 
 	if audioTrack < -1 || audioTrack > 31 {
 		return nil, ErrInvalidArg
 	}
-	if startSeconds < 0 || startSeconds > 86400 {
+	if math.IsNaN(startSeconds) || startSeconds < 0 || startSeconds > 86400 {
 		return nil, ErrInvalidArg
 	}
 	args := []string{
@@ -235,4 +238,46 @@ func ExtractSubtitle(ctx context.Context, inputURL string, streamIndex int, targ
 		return nil, waitErr
 	}
 	return data, nil
+}
+
+// SeekOrigin measures the first keyframe demuxed after an input-side seek.
+// Stream copy preserves pre-roll. The player must seek through that interval
+// and add its original timestamp when reporting each subsequent bookmark.
+func SeekOrigin(ctx context.Context, input string, target float64) (float64, error) {
+	if target <= 0 || target > 86400 || math.IsNaN(target) {
+		return 0, ErrInvalidArg
+	}
+	select {
+	case remuxSlots <- struct{}{}:
+		defer func() { <-remuxSlots }()
+	default:
+		return 0, ErrBusy
+	}
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
+	interval := strconv.FormatFloat(target, 'f', 3, 64) + "%+#1"
+	cmd := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-select_streams", "v:0", "-read_intervals", interval, "-show_packets", "-show_entries", "packet=pts_time,flags:format=start_time", "-of", "json", "-i", input)
+	raw, err := cmd.Output()
+	if err != nil {
+		return 0, ErrUnavailable
+	}
+	var out struct {
+		Packets []struct {
+			Pts   string `json:"pts_time"`
+			Flags string
+		}
+		Format struct {
+			Start string `json:"start_time"`
+		}
+	}
+	if json.Unmarshal(raw, &out) != nil || len(out.Packets) != 1 || !strings.Contains(out.Packets[0].Flags, "K") {
+		return 0, ErrUnavailable
+	}
+	pts, err := strconv.ParseFloat(out.Packets[0].Pts, 64)
+	base, _ := strconv.ParseFloat(out.Format.Start, 64)
+	origin := math.Max(0, pts-base)
+	if err != nil || math.IsNaN(origin) || origin > target+0.1 || target-origin > 60 {
+		return 0, ErrUnavailable
+	}
+	return math.Min(target, origin), nil
 }

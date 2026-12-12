@@ -153,7 +153,7 @@ func (t *Torrent) Stream(fileID int, req *http.Request, resp http.ResponseWriter
 			if recorder.Status == http.StatusOK || recorder.Status == http.StatusPartialContent {
 				t.flowFirstByte(fileID, group, flowSeq, started, ttfb)
 				if recentEligible {
-					t.queueRecentOpen(fileID, group, "")
+					t.queueRecentOpen(fileID, group, "", req)
 				}
 			}
 		}
@@ -176,7 +176,7 @@ func (t *Torrent) Stream(fileID int, req *http.Request, resp http.ResponseWriter
 		observer := flow.NewResponseRecorder(resp)
 		observer.OnFirstByte = func(time.Duration) {
 			if observer.Status == http.StatusOK || observer.Status == http.StatusPartialContent {
-				t.queueRecentOpen(fileID, group, recentSession)
+				t.queueRecentOpen(fileID, group, recentSession, req)
 			}
 		}
 		resp = observer

@@ -31,15 +31,22 @@ export interface EpisodeInfo {
   isEpisode: boolean;
   season?: number;
   episode?: number;
+  endEpisode?: number;
   displayTitle: string;
   code?: string;
+}
+function validEnd(start: number, end?: string) {
+  return end && Number(end) > start ? Number(end) : undefined;
+}
+function suffix(start: number, end?: string) {
+  return validEnd(start, end) ? "–" + end : "";
 }
 export function parseEpisodeInfo(filename: string): EpisodeInfo {
   const name = filename.split(/[\\/]/).pop() || filename;
   const patterns = [
-    /(?:^|[\s._-])s(\d{1,2})[\s._-]*e(\d{1,3})(?=$|[\s._-])/i,
-    /(?:^|[\s._-])(\d{1,2})x(\d{1,3})(?=$|[\s._-])/i,
-    /(?:^|[\s._-])season[\s._-]*(\d{1,2})[\s._-]*episode[\s._-]*(\d{1,3})(?=$|[\s._-])/i,
+    /(?:^|[\s._-])s(\d{1,2})[\s._-]*e(\d{1,3})(?:-e?(\d{1,3}))?(?=$|[\s._-])/i,
+    /(?:^|[\s._-])(\d{1,2})x(\d{1,3})(?:-e?(\d{1,3}))?(?=$|[\s._-])/i,
+    /(?:^|[\s._-])season[\s._-]*(\d{1,2})[\s._-]*episode[\s._-]*(\d{1,3})(?:-e?(\d{1,3}))?(?=$|[\s._-])/i,
   ];
   for (const pattern of patterns) {
     const match = pattern.exec(name);
@@ -47,19 +54,38 @@ export function parseEpisodeInfo(filename: string): EpisodeInfo {
       const season = Number(match[1]),
         episode = Number(match[2]);
       const code = `S${String(season).padStart(2, "0")}E${String(episode).padStart(2, "0")}`;
-      return { isEpisode: true, season, episode, code, displayTitle: name };
+      return {
+        isEpisode: true,
+        season,
+        episode,
+        endEpisode: validEnd(episode, match[3]),
+        code: code + suffix(episode, match[3]),
+        displayTitle: name,
+      };
     }
   }
   const match =
-    /(?:^|[\s._-])(?:episode|ep|e)[\s._-]*(\d{1,3})(?=$|[\s._-])/i.exec(name);
+    /(?:^|[\s._-])(?:episode|ep|e)[\s._-]*(\d{1,3})(?:-e?(\d{1,3}))?(?=$|[\s._-])/i.exec(
+      name,
+    );
   if (match?.[1]) {
     const episode = Number(match[1]);
     return {
       isEpisode: true,
       episode,
-      code: `E${String(episode).padStart(2, "0")}`,
+      endEpisode: validEnd(episode, match[2]),
+      code: `E${String(episode).padStart(2, "0")}` + suffix(episode, match[2]),
       displayTitle: name,
     };
   }
+  const absolute = /(?:^|[\s._-])(\d{3})(?:-(\d{3}))?(?=$|[\s._-])/i.exec(name);
+  if (absolute && Number(absolute[1]) > 0)
+    return {
+      isEpisode: true,
+      episode: Number(absolute[1]),
+      endEpisode: validEnd(Number(absolute[1]), absolute[2]),
+      code: "E" + absolute[1] + suffix(Number(absolute[1]), absolute[2]),
+      displayTitle: name,
+    };
   return { isEpisode: false, displayTitle: name };
 }

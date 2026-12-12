@@ -1,8 +1,9 @@
+import { api } from "../api/client";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { getSettingsMetadata } from "../api/settingsMetadata";
 import { useEffect, useState, useCallback, lazy, Suspense } from "react";
-import { settingsMetadataSchema } from "../api/settingsMetadata";
+
 import type { BTSettings, TorznabConfig } from "../types/settings";
 import { useForm, type RegisterOptions } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -160,7 +161,24 @@ export default function Settings() {
     };
   }>();
   const { setDirty } = useDirty();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const review = searchParams.get("review") || "";
+  const presets = useQuery({
+    queryKey: ["presets"],
+    queryFn: ({ signal }) =>
+      api.get<Record<string, Record<string, SettingsValue>>>(
+        "/flow/presets",
+        signal,
+      ),
+    staleTime: Infinity,
+    retry: false,
+  });
+  useEffect(() => {
+    if (review) {
+      setTab("security");
+      setVisited((old) => new Set([...old, "security"]));
+    }
+  }, [review]);
   const [tab, setTab] = useState(() => {
     const tab = searchParams.get("tab");
     return tab && Object.hasOwn(groups, tab) ? tab : "general";
@@ -394,7 +412,7 @@ export default function Settings() {
       !metadata.data?.fields[key]?.deprecated &&
       !metadata.data?.fields[key]?.read_only &&
       (search.trim()
-        ? `${labelFor(key)} ${hintFor(key)}`
+        ? `${key} ${labelFor(key)} ${hintFor(key)}`
             .toLocaleLowerCase()
             .includes(search.trim().toLocaleLowerCase())
         : tab === "flow"
@@ -458,7 +476,16 @@ export default function Settings() {
             </summary>
             <ul className="list-disc pl-5">
               {changed.map((key) => (
-                <li key={key}>{labelFor(key)}</li>
+                <li key={key}>
+                  {labelFor(key)}
+                  {(typeof values[key] === "number" ||
+                    typeof values[key] === "boolean") && (
+                    <span>
+                      {" "}
+                      · {String(originalFields[key])} → {String(values[key])}
+                    </span>
+                  )}
+                </li>
               ))}
             </ul>
           </details>
@@ -474,12 +501,13 @@ export default function Settings() {
               : "—",
           })}
         </p>
-        <p className="text-sm text-slate-400">
-          {t("settings.metadata.interactions")}
-        </p>
+
         {configuration.data && (
           <details className="text-xs break-all">
             <summary>{t("settings.identity")}</summary>
+            <p className="text-sm text-slate-400 break-normal">
+              {t("settings.metadata.interactions")}
+            </p>
             <p>{configuration.data.executable}</p>
             <p>{configuration.data.data_path}</p>
             <p>{configuration.data.revision}</p>
@@ -612,11 +640,45 @@ export default function Settings() {
           </Suspense>
         )}
       </div>
+      {review && /^https?:\/\/[^\s/?#@,]+$/.test(review) && (
+        <section className="panel space-y-3">
+          <h2>{t("studio.review")}</h2>
+          <strong>{review}</strong>
+          <p>{t("settings.managementOriginsHelp")}</p>
+          <Button
+            onClick={() => {
+              const origins = String(values["Flow.ManagementOrigins"] || "")
+                .split(/[\s,]+/)
+                .filter(Boolean);
+              setValue(
+                "Flow.ManagementOrigins",
+                [...new Set([...origins, review])].join(","),
+                { shouldDirty: true },
+              );
+              setSearchParams({ tab: "security" });
+              setSearch("ManagementOrigins");
+            }}
+          >
+            {t("studio.allow")}
+          </Button>
+        </section>
+      )}
       <form
         id="flow-settings-form"
         onSubmit={handleSubmit(submit)}
         className="space-y-5"
       >
+        {keys.some((k) => changed.includes(k)) && (
+          <Button
+            onClick={() =>
+              keys.forEach((k) =>
+                setValue(k, originalFields[k]!, { shouldDirty: true }),
+              )
+            }
+          >
+            {t("studio.resetGroup")}
+          </Button>
+        )}
         {tab === "flow" && (
           <div className="space-y-3">
             <p className="panel text-sm">{t("settings.flowHint")}</p>
@@ -624,77 +686,34 @@ export default function Settings() {
               <span className="text-xs text-slate-400">
                 {t("settings.presets.label")}:
               </span>
-              {(
-                [
-                  {
-                    id: "conservative",
-                    label: "settings.presets.conservative",
-                    values: {
-                      "Flow.Enabled": true,
-                      "Flow.SwarmProfile": "conservative",
-                      "Flow.ScarcePieceHints": false,
-                      "Flow.RateAwareDeadlines": false,
-                      "Flow.CapacityAwareRequests": false,
-                      "Flow.FrontierRecovery": false,
-                      "Flow.AdaptivePeerRequests": false,
-                      "Flow.AdaptiveUrgentHorizon": false,
-                      "Flow.ContainerBurstHints": false,
-                      "Flow.StartupBufferSeconds": 8,
-                      "Flow.TargetBufferSeconds": 45,
-                      "Flow.MaxBufferSeconds": 180,
-                    },
-                  },
-                  {
-                    id: "adaptive",
-                    label: "settings.presets.adaptive",
-                    values: {
-                      "Flow.Enabled": true,
-                      "Flow.SwarmProfile": "adaptive",
-                      "Flow.CapacityAwareRequests": true,
-                      "Flow.FrontierRecovery": true,
-                      "Flow.AdaptivePeerRequests": true,
-                      "Flow.ContainerBurstHints": true,
-                      "Flow.ScarcePieceHints": false,
-                      "Flow.RateAwareDeadlines": false,
-                      "Flow.AdaptiveUrgentHorizon": false,
-                      "Flow.StartupBufferSeconds": 6,
-                      "Flow.TargetBufferSeconds": 45,
-                      "Flow.MaxBufferSeconds": 180,
-                    },
-                  },
-                  {
-                    id: "high-bitrate-4k",
-                    label: "settings.presets.highBitrate4k",
-                    values: {
-                      "Flow.Enabled": true,
-                      "Flow.SwarmProfile": "adaptive",
-                      "Flow.CapacityAwareRequests": true,
-                      "Flow.FrontierRecovery": true,
-                      "Flow.AdaptivePeerRequests": true,
-                      "Flow.AdaptiveUrgentHorizon": true,
-                      "Flow.ContainerBurstHints": true,
-                      "Flow.RateAwareDeadlines": true,
-                      "Flow.ScarcePieceHints": false,
-                      "Flow.BootstrapHeadMB": 32,
-                      "Flow.StartupBufferMinMB": 64,
-                      "Flow.StartupBufferMaxMB": 256,
-                      "Flow.TargetBufferSeconds": 60,
-                      "Flow.MaxBufferSeconds": 240,
-                    },
-                  },
-                ] as const
-              ).map((preset) => (
-                <Button
-                  key={preset.id}
-                  onClick={() => {
-                    for (const [k, v] of Object.entries(preset.values)) {
-                      setValue(k, v as SettingsValue, { shouldDirty: true });
-                    }
-                  }}
-                >
-                  {t(preset.label)}
-                </Button>
-              ))}
+              {presets.data &&
+                !Object.values(presets.data).some((fields) =>
+                  Object.entries(fields).every(([key, v]) => values[key] === v),
+                ) && <strong>{t("settings.profiles.custom")}</strong>}
+              {presets.error && <RequestError error={presets.error} />}
+              {Object.entries(presets.data || {})
+                .map(([id, fields]) => ({
+                  id,
+                  label:
+                    "settings.presets." +
+                    (id === "high-bitrate-4k" ? "highBitrate4k" : id),
+                  values: fields,
+                }))
+                .map((preset) => (
+                  <Button
+                    key={preset.id}
+                    aria-pressed={Object.entries(preset.values).every(
+                      ([key, v]) => values[key] === v,
+                    )}
+                    onClick={() => {
+                      for (const [k, v] of Object.entries(preset.values)) {
+                        setValue(k, v as SettingsValue, { shouldDirty: true });
+                      }
+                    }}
+                  >
+                    {t(preset.label)}
+                  </Button>
+                ))}
             </div>
           </div>
         )}
@@ -734,6 +753,16 @@ export default function Settings() {
                 key={key}
               >
                 <label htmlFor={field(key)}>{label}</label>
+                {changed.includes(key) && (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      setValue(key, originalFields[key]!, { shouldDirty: true })
+                    }
+                  >
+                    {t("studio.undo")}
+                  </Button>
+                )}
                 {changed.includes(key) && (
                   <span className="text-xs text-primary">
                     {t("settings.changed")}
@@ -920,34 +949,36 @@ export default function Settings() {
           })}
         </div>
       </form>
-      <div
-        ref={actionsRef}
-        data-settings-actions
-        className="actions sticky bottom-20 lg:bottom-3 panel"
-      >
-        <Button
-          type="submit"
-          form="flow-settings-form"
-          variant="primary"
-          disabled={
-            !formState.isDirty ||
-            saving ||
-            !draftRevision ||
-            !!configuration.data?.applying ||
-            conflict ||
-            integrationDirty ||
-            certificateDirty
-          }
+      {(formState.isDirty || saving) && (
+        <div
+          ref={actionsRef}
+          data-settings-actions
+          className="actions sticky bottom-20 lg:bottom-3 panel"
         >
-          {t("settings.apply")}
-        </Button>
-        <Button disabled={!formState.isDirty || saving} onClick={discard}>
-          {t("settings.discard")}
-        </Button>
-        <p className="text-xs text-slate-400" role="status">
-          {t(dirty ? "settings.unsaved" : "settings.savedState")}
-        </p>
-      </div>
+          <Button
+            type="submit"
+            form="flow-settings-form"
+            variant="primary"
+            disabled={
+              !formState.isDirty ||
+              saving ||
+              !draftRevision ||
+              !!configuration.data?.applying ||
+              conflict ||
+              integrationDirty ||
+              certificateDirty
+            }
+          >
+            {t("settings.apply")}
+          </Button>
+          <Button disabled={!formState.isDirty || saving} onClick={discard}>
+            {t("settings.discard")}
+          </Button>
+          <p className="text-xs text-slate-400" role="status">
+            {t(dirty ? "settings.unsaved" : "settings.savedState")}
+          </p>
+        </div>
+      )}
       {(visited.has("integrations") ||
         visited.has("advanced") ||
         visited.has("security")) && (
@@ -1168,7 +1199,13 @@ function IndexerRows({
           onChange(
             JSON.stringify([
               ...rows,
-              { Name: "", Host: "", Key: "", CatType: "default", Categories: "" },
+              {
+                Name: "",
+                Host: "",
+                Key: "",
+                CatType: "default",
+                Categories: "",
+              },
             ]),
           )
         }

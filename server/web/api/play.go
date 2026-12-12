@@ -102,5 +102,5 @@ func play(c *gin.Context) {
 		return
 	}
 
-	tor.Stream(index, c.Request, c.Writer)
+	tor.Stream(index, profileStream(c), c.Writer)
 }

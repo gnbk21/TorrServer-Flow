@@ -1,9 +1,11 @@
 package torr
 
 import (
+	"path"
 	"server/settings"
 	"server/torr/state"
 	"server/torr/storage/torrstor"
+	"strings"
 	"time"
 )
 
@@ -71,4 +73,15 @@ func (t *Torrent) PlaybackFileSummary(index int) *state.TorrentFileStat {
 		return &state.TorrentFileStat{Id: index, Path: file.Path, Length: file.Length}
 	}
 	return nil
+}
+
+// Search cached metadata only, without opening readers or starting peers.
+func (t *Torrent) MatchesLibraryFile(term, extension, resolution string) bool {
+	for _, f := range t.subtitleFiles() {
+		name := strings.ToLower(f.Path)
+		if strings.Contains(name, term) && (extension == "" || path.Ext(name) == "."+extension) && strings.Contains(name, resolution) {
+			return true
+		}
+	}
+	return false
 }

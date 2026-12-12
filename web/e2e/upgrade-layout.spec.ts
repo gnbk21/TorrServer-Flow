@@ -96,6 +96,9 @@ for (const [width, height] of [
     await expect(page.locator("#Flow__SwarmProfile")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));
     const actions = page.locator(".actions.sticky");
+    await expect(actions).toHaveCount(0);
+    await page.locator("#Flow__SwarmProfile").selectOption("adaptive");
+
     const navigation = page.locator("nav.lg\\:hidden");
     await expect
       .poll(async () => {
@@ -120,7 +123,6 @@ for (const [width, height] of [
         (element) => (element as HTMLButtonElement).form?.id,
       ),
     ).toBe("flow-settings-form");
-    await page.locator("#Flow__SwarmProfile").selectOption("adaptive");
     await expect(submit).toBeEnabled();
     await submit.click();
     await expect(page.getByRole("dialog")).toBeVisible();

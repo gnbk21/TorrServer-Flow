@@ -101,8 +101,25 @@ func MatchSubtitles(files []EpisodeFile, videoID int) ([]SubtitleCandidate, bool
 		}
 		value := normalizedSubtitlePath(f.Path)
 		subdir := path.Dir(value)
+		// Some packs put every season's tracks in a separate Subtitles/team
+		// tree. Only allow exact stems there and require the same pack root.
+		central := false
 		if subdir != dir && !(path.Dir(subdir) == dir && (path.Base(subdir) == "subs" || path.Base(subdir) == "subtitles")) {
-			continue
+			if strings.HasPrefix(subdir, "/") || strings.Contains(subdir, "..") {
+				continue
+			}
+			parent := subdir
+			for depth := 0; depth < 4 && parent != "." && parent != "/"; depth++ {
+				if path.Base(parent) == "subtitles" || path.Base(parent) == "subs" {
+					root := path.Dir(parent)
+					central = dir == root || (root != "." && strings.HasPrefix(dir, root+"/"))
+					break
+				}
+				parent = path.Dir(parent)
+			}
+			if !central {
+				continue
+			}
 		}
 		base := strings.TrimSuffix(path.Base(value), ext)
 		row := SubtitleCandidate{FileIndex: f.ID, Path: f.Path, Size: f.Length, Format: ext[1:]}
@@ -130,6 +147,20 @@ func MatchSubtitles(files []EpisodeFile, videoID int) ([]SubtitleCandidate, bool
 		candidateStem := strings.Join(tokens, " ")
 		if candidateStem == foldStem(stem) {
 			row.Match = "exact"
+			if central {
+				for _, other := range files {
+					if other.ID == video.ID || SubtitleExtension(other.Path) != "" {
+						continue
+					}
+					name := path.Base(normalizedSubtitlePath(other.Path))
+					if foldStem(strings.TrimSuffix(name, path.Ext(name))) == candidateStem {
+						row.Match = "ambiguous"
+						break
+					}
+				}
+			}
+		} else if central {
+			continue
 		} else {
 			_, vp, vs, ve, vok := parseEpisodeIdentity(videoPath, true)
 			_, sp, ss, se, sok := parseEpisodeIdentity(path.Join(dir, strings.TrimSuffix(path.Base(value), ext)+".mkv"), true)

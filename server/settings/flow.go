@@ -135,7 +135,16 @@ func ApplyFlowPreset(f *FlowSettings, preset string) bool {
 	if f == nil {
 		return false
 	}
-	switch strings.ToLower(strings.TrimSpace(preset)) {
+	name := strings.ToLower(strings.TrimSpace(preset))
+	if name != "adaptive" && name != "high-bitrate-4k" && name != "conservative" {
+		return false
+	}
+	d := DefaultFlowSettings()
+	f.StartupBufferSeconds = d.StartupBufferSeconds
+	f.StartupBufferMinMB = d.StartupBufferMinMB
+	f.StartupBufferMaxMB = d.StartupBufferMaxMB
+	f.BootstrapHeadMB = d.BootstrapHeadMB
+	switch name {
 	case "conservative":
 		f.Enabled = true
 		f.SwarmProfile = "conservative"

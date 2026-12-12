@@ -25,6 +25,7 @@ export function SubtitlePicker({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<unknown>();
+  const [manual, setManual] = useState("");
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const enabled = useVisibilityGate(["subtitles", hash, index], open);
@@ -52,18 +53,23 @@ export function SubtitlePicker({
   });
   const copy = async () => {
     if (!value) return;
+    setManual("");
+    setCopied(false);
     setBusy(true);
     setError(undefined);
     try {
       const link = await flowApi.playbackLink(hash, index, undefined, value);
       if (!link.subtitle_path) throw new Error("Subtitle link is unavailable");
-      await copyText(
-        externalMediaURL(
-          new URL(link.subtitle_path, window.location.origin).href,
-          mediaBase.data,
-        ),
+      const url = externalMediaURL(
+        new URL(link.subtitle_path, window.location.origin).href,
+        mediaBase.data,
       );
-      setCopied(true);
+      try {
+        await copyText(url);
+        setCopied(true);
+      } catch {
+        setManual(url);
+      }
     } catch (e) {
       setError(e);
     } finally {
@@ -88,6 +94,7 @@ export function SubtitlePicker({
           onChange={(e) => {
             onChange(e.target.value ? Number(e.target.value) : undefined);
             setCopied(false);
+            setManual("");
           }}
         >
           <option value="">{t("status.disabled")}</option>
@@ -133,6 +140,16 @@ export function SubtitlePicker({
       )}
       {selected && download.error && (
         <RequestError error={download.error} retry={() => download.refetch()} />
+      )}
+      {manual && (
+        <label className="field">
+          {t("pairing.copyFailed")}
+          <textarea
+            value={manual}
+            readOnly
+            onFocus={(e) => e.target.select()}
+          />
+        </label>
       )}
       {copied && <p role="status">{t("torrent.copied")}</p>}
       {!!error && <RequestError error={error} />}

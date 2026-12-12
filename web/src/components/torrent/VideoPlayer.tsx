@@ -1,4 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import {
+  type CSSProperties,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type Hls from "hls.js";
@@ -6,9 +13,12 @@ import { integrationsApi, type GstSettings } from "../../api/integrations";
 import { Modal } from "../common/Modal";
 import { Button } from "../common/Button";
 import { subtitlesApi } from "../../api/subtitles";
+import { browserAdvice } from "../../lib/compatibility";
+import { api } from "../../api/client";
 import { viewedApi } from "../../api/viewed";
 import { useSettings } from "../../hooks/queries";
 
+const CaptionPanel = lazy(() => import("./CaptionPanel"));
 export default function VideoPlayer({
   url,
   title,
@@ -17,8 +27,14 @@ export default function VideoPlayer({
   path,
   onClose,
   startSeconds = 0,
-  subtitleIndex,
+  subtitleIndex: initialSubtitle,
+  customCaption,
+  next,
+  previous,
 }: {
+  customCaption?: string;
+  next?: () => void;
+  previous?: () => void;
   url: string;
   title: string;
   hash: string;
@@ -39,9 +55,72 @@ export default function VideoPlayer({
   const [selected, setSelected] = useState(-1);
   const [gstEnabled, setGstEnabled] = useState(false);
   const [gstConfig, setGstConfig] = useState<GstSettings["config"]>();
+  const [localTrack, setLocalTrack] = useState(customCaption);
+  function importTrack(url: string) {
+    setSubtitleIndex(undefined);
+    setLocalTrack(url);
+  }
+  const [subtitleIndex, setSubtitleIndex] = useState(initialSubtitle);
+  const [countdown, setCountdown] = useState<number>();
+  const [captionSize, setCaptionSize] = useState(100);
+  const [delay, setDelay] = useState(0);
+  const [bottom, setBottom] = useState(90);
+  const [font, setFont] = useState("sans-serif");
+  const [outline, setOutline] = useState(true);
+  const [background, setBackground] = useState(true);
+  const [sid] = useState(() =>
+    Array.from(crypto.getRandomValues(new Uint8Array(12)), (v) =>
+      v.toString(16).padStart(2, "0"),
+    ).join(""),
+  );
+  const origin = useRef(0);
+  const [offset, setOffset] = useState(0);
+  const [active, setActive] = useState("");
+  const [reason, setReason] = useState("");
   const [audio, setAudio] = useState(-1);
   const resumeTime = useRef(startSeconds);
   const [mode, setMode] = useState<"direct" | "remux" | "gst">("direct");
+  const preflight = !!video && /^[a-f0-9]{40,64}$/i.test(hash);
+  const gstAvailable = useQuery({
+    queryKey: ["gst-settings"],
+    queryFn: ({ signal }) => integrationsApi.getGst(signal),
+    enabled: preflight,
+    staleTime: 30000,
+    retry: false,
+  });
+  const ffmpeg = useQuery({
+    queryKey: ["remux-status"],
+    queryFn: ({ signal }) => integrationsApi.getRemuxStatus(signal),
+    enabled: preflight,
+    staleTime: 30000,
+    retry: false,
+  });
+  const cached = useQuery({
+    queryKey: ["player-media", hash, index],
+    queryFn: ({ signal }) =>
+      api.get<{
+        known: boolean;
+        media?: {
+          tracks?: {
+            type: string;
+            codec: string;
+            title?: string;
+            language?: string;
+          }[];
+          container?: string;
+        };
+      }>("/flow/media/" + encodeURIComponent(hash) + "/" + index, signal),
+    enabled: preflight,
+    retry: false,
+    staleTime: 10000,
+  });
+  const media = cached.data?.media;
+  const videoCodec = media?.tracks?.find((v) => v.type === "video")?.codec;
+  const canPlay = (mime: string) => video?.canPlayType(mime) || "";
+  const advice = browserAdvice(media?.container, videoCodec, canPlay);
+  const noRemux =
+    ffmpeg.data?.available === false ||
+    browserAdvice("mp4", videoCodec, canPlay) === "unconfirmed";
   const probe = useQuery({
     queryKey: ["gst-probe", hash, index],
     queryFn: ({ signal }) => integrationsApi.getGstProbe(hash, index, signal),
@@ -52,7 +131,18 @@ export default function VideoPlayer({
     refetchOnWindowFocus: false,
   });
   const audioTracks =
-    probe.data?.Tracks?.filter((track) => track.Type === "audio") || [];
+    active === "gst"
+      ? probe.data?.Tracks?.filter((track) => track.Type === "audio") || []
+      : active === "remux"
+        ? media?.tracks
+            ?.filter((v) => v.type === "audio")
+            .map((v, i) => ({
+              Index: i,
+              Title: v.title,
+              Language: v.language,
+              Codec: v.codec,
+            })) || []
+        : [];
   const [subtitleError, setSubtitleError] = useState<unknown>();
   const [subtitleAttempt, setSubtitleAttempt] = useState(0);
   const [positionError, setPositionError] = useState(false);
@@ -87,13 +177,15 @@ export default function VideoPlayer({
       if (
         queryClient.getQueryData<{ TrackTimecode?: boolean }>(["settings"])
           ?.TrackTimecode === false ||
+        video.seeking ||
+        video.error ||
         video.readyState < 1 ||
         !Number.isFinite(video.currentTime) ||
         video.currentTime < 0
       )
         return;
       const sample = {
-        position: video.currentTime,
+        position: origin.current + video.currentTime,
         closing: closing || queued?.closing === true,
       };
       // Coalesce newly observed positions behind the one in flight. This is
@@ -118,7 +210,8 @@ export default function VideoPlayer({
     };
   }, [video, hash, index, settings.data?.TrackTimecode, queryClient]);
   useEffect(() => {
-    setSubtitle(undefined);
+    setSubtitleError(undefined);
+    setSubtitle(subtitleIndex ? undefined : localTrack);
     if (!subtitleIndex) return;
     const controller = new AbortController();
     setSubtitleError(undefined);
@@ -134,7 +227,7 @@ export default function VideoPlayer({
         if (!controller.signal.aborted) setSubtitleError(error);
       });
     return () => controller.abort();
-  }, [hash, index, subtitleIndex, subtitleAttempt]);
+  }, [hash, index, subtitleIndex, subtitleAttempt, localTrack]);
   useEffect(() => {
     const controller = new AbortController();
     let stopped = false;
@@ -142,11 +235,15 @@ export default function VideoPlayer({
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     if (!video) return;
     setError(false);
+    setActive("");
+    setReason("");
     setGstEnabled(false);
     setTracks([]);
     setSelected(-1);
     const start = async () => {
       let source = url;
+      let sourceStart = 0;
+      let actual = mode;
       try {
         if (mode === "remux") {
           const remux = await integrationsApi.getRemuxStatus(controller.signal);
@@ -161,7 +258,22 @@ export default function VideoPlayer({
               /* ignore invalid base URL in tests */
             }
             const startAt = resumeTime.current;
-            resumeTime.current = 0;
+            if (startAt > 0) {
+              const measured = await integrationsApi.remuxOrigin(
+                hash,
+                index,
+                startAt,
+                controller.signal,
+              );
+              if (stopped) return;
+              if (
+                !Number.isFinite(measured.origin) ||
+                measured.origin < 0 ||
+                measured.origin > startAt
+              )
+                throw new Error("ffprobe");
+              sourceStart = measured.origin;
+            }
             source = integrationsApi.getRemuxPlayUrl(
               hash,
               index,
@@ -170,8 +282,8 @@ export default function VideoPlayer({
               ss,
             );
           } else {
-            setError(true);
-            return;
+            setReason("FFmpeg");
+            actual = "direct";
           }
         } else if (mode === "gst") {
           const gst = await integrationsApi.getGst(controller.signal);
@@ -187,27 +299,34 @@ export default function VideoPlayer({
             });
             if (stopped) return;
             setGstEnabled(true);
-            source = integrationsApi.getGstMasterUrl(hash, index, audio);
+            source = integrationsApi.getGstMasterUrl(hash, index, audio, sid);
             let heartbeatPending = false;
             heartbeat = setInterval(() => {
               if (heartbeatPending) return;
               heartbeatPending = true;
               void integrationsApi
-                .getGstHeartbeat(hash, controller.signal)
+                .getGstHeartbeat(hash + "." + sid, controller.signal)
                 .catch(() => {})
                 .finally(() => {
                   heartbeatPending = false;
                 });
             }, 30000);
           } else {
-            setError(true);
+            setReason("GStreamer");
+            actual = "direct";
           }
         }
       } catch {
-        if (stopped)
-          return; /* Direct playback remains available without GST. */
+        if (stopped) return;
+        actual = "direct";
+        sourceStart = 0;
+        setReason(mode === "gst" ? "GStreamer" : "FFmpeg / ffprobe");
       }
       if (stopped) return;
+      if (actual === "remux") resumeTime.current -= sourceStart;
+      origin.current = sourceStart;
+      setOffset(sourceStart);
+      video.dataset.mode = actual;
       if (
         /\.m3u8(?:\?|$)/.test(source) &&
         !video.canPlayType("application/vnd.apple.mpegurl")
@@ -293,39 +412,106 @@ export default function VideoPlayer({
       video.removeAttribute("src");
       video.load();
     };
-  }, [url, hash, index, path, video, audio, queryClient, mode]);
+  }, [url, hash, index, path, video, audio, queryClient, mode, sid]);
   useEffect(
     () => () => {
-      if (subtitle) URL.revokeObjectURL(subtitle);
+      if (subtitle && subtitle !== customCaption) URL.revokeObjectURL(subtitle);
     },
-    [subtitle],
+    [subtitle, customCaption],
   );
+  useEffect(() => {
+    if (countdown === undefined) return;
+    const timer = setTimeout(() => {
+      if (countdown <= 1) next?.();
+      else setCountdown(countdown - 1);
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [countdown, next]);
+  useEffect(() => {
+    if (!video) return;
+    const key = (event: KeyboardEvent) => {
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest("input,video,select,textarea,button,a")
+      )
+        return;
+      if (event.key === " ") {
+        event.preventDefault();
+        if (video.paused) void video.play().catch(() => setError(true));
+        else video.pause();
+      }
+      if (event.key === "ArrowRight" || event.key === "ArrowLeft")
+        video.currentTime = Math.max(
+          0,
+          video.currentTime + (event.key === "ArrowRight" ? 10 : -10),
+        );
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [video]);
+  function syncCues() {
+    const list = video?.querySelector("track")?.track?.cues;
+    if (!list) return;
+    for (const cue of Array.from(list)) {
+      const item = cue as VTTCue & { original?: number[] };
+      const [start, end] = (item.original ??= [cue.startTime, cue.endTime]);
+      cue.startTime = Math.max(0, start! + delay - offset);
+      cue.endTime = Math.max(0, end! + delay - offset);
+      item.line = bottom;
+      item.snapToLines = false;
+    }
+  }
+  useEffect(syncCues, [video, delay, offset, bottom]);
   return (
     <Modal isOpen onClose={onClose} title={title} maxWidth="4xl">
-      <p className="mb-3 text-sm">{t("torrent.compatibility.direct")}</p>
+      {reason && (
+        <p role="status">
+          {reason} · {t("studio.fallback")}
+        </p>
+      )}
+      {!active && !error && <p role="status">{t("Loading")}</p>}
+      {preflight && (
+        <p className="text-sm">
+          {t("torrent.compatibility." + advice)}{" "}
+          {noRemux && " · FFmpeg " + t("status.disabled")}{" "}
+          {gstAvailable.data?.built_in === false &&
+            " · GStreamer " + t("status.disabled")}
+        </p>
+      )}
       <div className="actions mb-3">
         <Button
-          variant={mode === "direct" ? "primary" : "outline"}
+          aria-pressed={active === "direct"}
+          variant={active === "direct" ? "primary" : "outline"}
           onClick={() => {
-            resumeTime.current = video?.currentTime || 0;
+            if (video && video.readyState >= 1)
+              resumeTime.current = origin.current + video.currentTime;
             setMode("direct");
           }}
         >
           {t("torrent.compatibility.directMode")}
         </Button>
         <Button
-          variant={mode === "remux" ? "primary" : "outline"}
+          disabled={noRemux || (preflight && ffmpeg.isPending)}
+          aria-pressed={active === "remux"}
+          variant={active === "remux" ? "primary" : "outline"}
           onClick={() => {
-            resumeTime.current = video?.currentTime || 0;
+            if (video && video.readyState >= 1)
+              resumeTime.current = origin.current + video.currentTime;
             setMode("remux");
           }}
         >
           {t("torrent.compatibility.remuxMode")}
         </Button>
         <Button
-          variant={mode === "gst" ? "primary" : "outline"}
+          disabled={
+            gstAvailable.data?.built_in === false ||
+            (preflight && gstAvailable.isPending)
+          }
+          aria-pressed={active === "gst"}
+          variant={active === "gst" ? "primary" : "outline"}
           onClick={() => {
-            resumeTime.current = video?.currentTime || 0;
+            if (video && video.readyState >= 1)
+              resumeTime.current = origin.current + video.currentTime;
             setMode("gst");
           }}
         >
@@ -372,17 +558,43 @@ export default function VideoPlayer({
         ref={setVideo}
         controls
         playsInline
-        className="w-full"
-        onError={() => setError(true)}
+        className="w-full studio-player"
+        style={
+          {
+            "--caption-size": captionSize + "%",
+            "--caption-font": font,
+            "--caption-bg": background ? "#000b" : "transparent",
+            "--caption-shadow": outline
+              ? "0 1px 3px black, 1px 0 2px black, -1px 0 2px black"
+              : "none",
+          } as CSSProperties
+        }
+
+        onEnded={() => {
+          if (next) setCountdown(8);
+          void viewedApi
+            .complete(hash, index, true)
+            .catch(() => setPositionError(true));
+        }}
+        onError={() => {
+          setActive("");
+          setError(true);
+        }}
+        onPlaying={() => {
+          setActive(video?.dataset.mode || "");
+          setCountdown(undefined);
+        }}
         onLoadedMetadata={() => {
           if (video && resumeTime.current > 0) {
             video.currentTime = resumeTime.current;
             resumeTime.current = 0;
           }
+          if (video?.dataset.mode) setActive(video.dataset.mode);
         }}
       >
         {subtitle && (
           <track
+            onLoad={syncCues}
             kind="subtitles"
             src={subtitle}
             label={t("torrent.subtitles")}
@@ -399,6 +611,11 @@ export default function VideoPlayer({
           </Button>
         </div>
       )}
+      {settings.data?.TrackTimecode === false && (
+        <small>
+          {t("settings.fields.TrackTimecode")} · {t("studio.tracking")}
+        </small>
+      )}
       {positionError && <p role="status">{t("recent.positionFailed")}</p>}
       {audioTracks.length > 1 && (
         <label className="field">
@@ -406,7 +623,8 @@ export default function VideoPlayer({
           <select
             value={audio}
             onChange={(event) => {
-              resumeTime.current = video?.currentTime || 0;
+              if (video && video.readyState >= 1)
+                resumeTime.current = origin.current + video.currentTime;
               setAudio(Number(event.target.value));
             }}
           >
@@ -441,20 +659,108 @@ export default function VideoPlayer({
           </select>
         </label>
       )}
-      <label className="field mt-3">
-        {t("torrent.subtitles")}
+      <div className="actions">
+        {previous && <Button onClick={previous}>← {t("studio.prev")}</Button>}
+        <Button
+          onClick={() => {
+            if (origin.current) {
+              resumeTime.current = 0;
+              setMode("direct");
+            } else if (video) video.currentTime = 0;
+          }}
+        >
+          {t("studio.restart")}
+        </Button>
+        {next && (
+          <Button onClick={next}>
+            {t("studio.next")} → {countdown}
+          </Button>
+        )}
+        {countdown !== undefined && (
+          <Button onClick={() => setCountdown(undefined)}>
+            {t("studio.cancel")}
+          </Button>
+        )}
+      </div>
+      <label className="field">
+        {t("torrent.subtitles")} · WebVTT
         <input
           type="file"
           accept=".vtt,text/vtt"
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file)
-              setSubtitle(
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file && file.size <= 8 * 1024 * 1024)
+              importTrack(
                 URL.createObjectURL(new Blob([file], { type: "text/vtt" })),
               );
           }}
         />
       </label>
+      <Suspense fallback={null}>
+        <CaptionPanel
+          hash={hash}
+          index={index}
+          path={path}
+          value={subtitleIndex}
+          onChange={(id) => {
+            setLocalTrack(undefined);
+            setSubtitleIndex(id);
+          }}
+          onImport={importTrack}
+        />
+      </Suspense>
+      <details>
+        <summary>{t("studio.style")}</summary>
+        <div className="actions">
+          <label>
+            ± s{" "}
+            <input
+              type="number"
+              step="0.1"
+              value={delay}
+              onChange={(e) => setDelay(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            Aa {captionSize}%
+            <input
+              type="range"
+              min="60"
+              max="220"
+              value={captionSize}
+              onChange={(e) => setCaptionSize(Number(e.target.value))}
+            />
+          </label>
+          <label>
+            ↕ {bottom}%
+            <input
+              type="range"
+              min="0"
+              max="95"
+              value={bottom}
+              onChange={(e) => setBottom(Number(e.target.value))}
+            />
+          </label>
+          <select
+            aria-label="Font"
+            value={font}
+            onChange={(e) => setFont(e.target.value)}
+          >
+            {["sans-serif", "serif", "monospace"].map((f) => (
+              <option key={f}>{f}</option>
+            ))}
+          </select>
+          <Button aria-pressed={outline} onClick={() => setOutline(!outline)}>
+            {t("studio.outline")}
+          </Button>
+          <Button
+            aria-pressed={background}
+            onClick={() => setBackground(!background)}
+          >
+            {t("studio.background")}
+          </Button>
+        </div>
+      </details>
       <a
         className="inline-flex min-h-11 items-center underline"
         href={url}

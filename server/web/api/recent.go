@@ -10,7 +10,19 @@ import (
 
 func recent(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
-	rows, err := config.ListRecent()
+	var rows []config.RecentItem
+	var err error
+	var personal *userProfile
+	if c.GetHeader("X-Flow-Profile") == "1" {
+		profileMu.Lock()
+		personal, err = loadProfile(c)
+		profileMu.Unlock()
+		if err == nil {
+			rows = personal.Recent
+		}
+	} else {
+		rows, err = config.ListRecent()
+	}
 	if err != nil {
 		abortWithErrorCode(c, 500, "RECENT_HISTORY_UNAVAILABLE", err, 1)
 		return
@@ -42,7 +54,14 @@ func recent(c *gin.Context) {
 		hash  string
 		index int
 	}
-	viewedByHash := config.ListViewedBatch(hashes)
+	viewedByHash := map[string][]*config.Viewed{}
+	if personal != nil {
+		for _, v := range personal.Viewed {
+			viewedByHash[v.Hash] = append(viewedByHash[v.Hash], v)
+		}
+	} else {
+		viewedByHash = config.ListViewedBatch(hashes)
+	}
 	viewedIndex := make(map[viewedLookupKey]*config.Viewed)
 	for h, entries := range viewedByHash {
 		for _, v := range entries {
@@ -80,6 +99,10 @@ func recentControl(c *gin.Context) {
 	}
 	if config.ReadOnly {
 		abortWithErrorCode(c, 403, "READ_ONLY", errors.New("database is read-only"), 1)
+		return
+	}
+	if c.GetHeader("X-Flow-Profile") == "1" {
+		profileHistory(c, request.Hash, request.Index, request.Action == "clear")
 		return
 	}
 	if err := config.RemoveRecent(request.Hash, request.Index, request.Action == "clear"); err != nil {

@@ -56,7 +56,7 @@ test("dashboard shortcut paints loading before a cold Library finishes", async (
     ).toBeVisible();
     await page
       .locator("#main")
-      .getByRole("link", { name: "Torrents", exact: true })
+      .getByRole("link", { name: "Library", exact: true })
       .click();
     await expect(page.locator("#main").getByRole("status")).toBeVisible();
     release();
@@ -94,6 +94,7 @@ for (const palette of ["iris", "lagoon", "rose"])
           await Promise.all(
             element
               .getAnimations({ subtree: true })
+              .filter((a) => a.effect?.getTiming().iterations !== Infinity)
               .map((animation) => animation.finished.catch(() => {})),
           );
         });
@@ -187,6 +188,7 @@ for (const language of ["en", "ru", "ua", "bg", "fr", "ro", "zh"]) {
     );
     await page.goto("/#/torrents");
     await expect(page.getByRole("article")).toHaveCount(1);
+    await page.locator(".mobile-more").click();
     await page
       .getByRole("button", {
         name: labels.app.expressive.commands,
@@ -266,13 +268,29 @@ test("Recent retains truthful provenance and explicit resume handoff", async ({
   await expect(
     page.getByText("Explicitly marked complete", { exact: true }),
   ).toHaveCount(0);
+  await page.route("**/flow/playback-link", (route) =>
+    route.fulfill({
+      json: {
+        path: "/flow/play/test",
+        expires_at: new Date(Date.now() + 300000).toISOString(),
+      },
+    }),
+  );
+  const choose = page.getByRole("button", {
+    name: "Choose player",
+    exact: true,
+  });
+  await choose.click();
   const link = page.getByRole("link", {
-    name: "Play in Just Player",
+    name: "Just Player",
     exact: true,
   });
   await expect(link).not.toHaveAttribute("href", /i.position=/);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: /Use saved position/ }).click();
+  await choose.click();
   await expect(link).toHaveAttribute("href", /i.position=42500;/);
+  await page.keyboard.press("Escape");
   await page
     .getByRole("button", { name: "Clear Recent history", exact: true })
     .click();
@@ -392,7 +410,9 @@ test("progressive files remain searchable and sidecars stay metadata-only", asyn
   await page.goto("/#/torrents");
   await page.getByRole("button", { name: "Files / Play", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.locator("article")).toHaveCount(100);
+  await expect(dialog.locator(".episode-line")).toHaveCount(100);
+  await expect(dialog.locator("article")).toHaveCount(0);
+  expect(minted).toBe(0);
   expect(lists).toBe(0);
   expect(reads).toBe(0);
   await dialog
@@ -402,9 +422,16 @@ test("progressive files remain searchable and sidecars stay metadata-only", asyn
   await expect(
     dialog.getByText(filename, { exact: false }).first(),
   ).toBeVisible();
+  await dialog
+    .locator("summary")
+    .filter({ hasText: /^Subtitles$/ })
+    .click();
   await dialog.getByText("Torrent subtitles", { exact: true }).click();
   await expect.poll(() => lists).toBe(1);
-  await dialog.locator("select").selectOption("211");
+  await dialog
+    .locator("select")
+    .filter({ has: page.locator('option[value="211"]') })
+    .selectOption("211");
   expect(reads).toBe(0);
   await expect(
     dialog.getByRole("link", {
@@ -416,7 +443,8 @@ test("progressive files remain searchable and sidecars stay metadata-only", asyn
     /^\/flow\/play\/fixture-subtitle-claim\/media\.srt$/,
   );
   await expect.poll(() => minted).toBe(1);
-  await dialog.getByRole("button", { name: /expiring link/i }).click();
+  await dialog.getByRole("button", { name: "Share", exact: true }).click();
+  await page.getByRole("button", { name: "Renew link" }).click();
   await expect.poll(() => minted).toBe(2);
 });
 
@@ -456,6 +484,7 @@ for (const unavailable of [false, true]) {
         await Promise.all(
           element
             .getAnimations({ subtree: true })
+            .filter((a) => a.effect?.getTiming().iterations !== Infinity)
             .map((animation) => animation.finished.catch(() => {})),
         );
       });

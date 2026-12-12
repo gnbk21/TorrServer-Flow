@@ -17,9 +17,12 @@ import {
   NavLink,
   useBlocker,
   useNavigate,
+  useLocation,
 } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
+  Waves,
+  Ellipsis,
   Activity,
   Library,
   Search,
@@ -43,7 +46,23 @@ import { Appearance } from "./components/common/Appearance";
 import { ObservedPlayback } from "./components/flow/ObservedPlayback";
 import { immediateNavigation } from "./lib/navigation";
 import { Loading, RequestError } from "./components/common/RequestState";
-const Dashboard = lazy(() => import("./pages/Dashboard"));
+import Dashboard from "./pages/Dashboard";
+import { libraryApi } from "./api/library";
+import { recentApi } from "./api/recent";
+
+// Let the first screen's two independent playback requests run alongside
+// router initialization. Mounted observers share their in-flight queries.
+if (!document.hidden && ["", "#", "#/"].includes(location.hash)) {
+  void queryClient.prefetchQuery({
+    queryKey: ["active"],
+    queryFn: ({ signal }) => libraryApi.active(signal),
+  });
+  void queryClient.prefetchQuery({
+    queryKey: ["recent"],
+    queryFn: ({ signal }) => recentApi.get(signal),
+    retry: false,
+  });
+}
 const Torrents = lazy(() => import("./pages/Torrents"));
 const Add = lazy(() => import("./pages/Add"));
 const Settings = lazy(() => import("./pages/Settings"));
@@ -61,9 +80,16 @@ const Commands = lazy(() =>
   })),
 );
 function Shell() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (pathname !== "/torrents") window.scrollTo(0, 0);
+    setToolsOpen(false);
+  }, [pathname]);
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setToolsOpen(false);
       if (
         !event.isComposing &&
         !event.altKey &&
@@ -217,10 +243,13 @@ function Shell() {
       <aside className="hidden lg:flex fixed left-0 inset-y-0 w-60 p-5 bg-slate-900 border-r border-slate-800 flex-col gap-8">
         <div>
           <strong className="text-xl">
-            TorrServer<span className="text-blue-400"> Flow</span>
+            <span className="brand">
+              <Waves />
+              Flow
+            </span>
           </strong>
-          <p className="text-xs text-slate-400 break-all mt-2">
-            {version.data || "—"}
+          <p title={version.data} className="text-xs text-slate-400 mt-2">
+            {version.data?.split(".Flow-").pop() || "—"}
           </p>
         </div>
         <nav className="space-y-2">
@@ -235,7 +264,7 @@ function Shell() {
               }
             >
               <Icon size={20} />
-              {t(`nav.${key}`)}
+              {t("nav." + key)}
             </NavLink>
           ))}
         </nav>
@@ -245,54 +274,73 @@ function Shell() {
           ref={header}
           className="sticky top-0 z-20 bg-slate-950/95 border-b border-slate-800 p-3 flex flex-wrap gap-3 items-center"
         >
+          <span className="brand lg:hidden">
+            <Waves />
+            Flow
+          </span>
           <strong
             className="mr-auto w-full sm:w-auto min-h-6 truncate text-sm lg:text-base"
             title={t(`status.${status}`)}
           >
             {t(`status.${status}`)}
           </strong>
-          <label className="sr-only" htmlFor="language">
-            {t("Language")}
-          </label>
-          <select
-            id="language"
-            className="max-w-32 text-sm"
-            value={i18n.resolvedLanguage || "en"}
-            onChange={(e) => void i18n.changeLanguage(e.target.value)}
-          >
-            {Object.entries({
-              en: "English",
-              ru: "Русский",
-              ua: "Українська",
-              bg: "Български",
-              fr: "Français",
-              ro: "Română",
-              zh: "中文",
-            }).map(([code, label]) => (
-              <option key={code} value={code}>
-                {label}
-              </option>
-            ))}
-          </select>
           <Button
+            className="connect"
+            aria-label={t("pairing.connect")}
             onClick={() => setPairing(true)}
             icon={<Smartphone size={18} />}
           >
-            {t("pairing.connect")}
-          </Button>
-          <Appearance />
-          <Button
-            aria-keyshortcuts="Control+k Meta+k"
-            onClick={() => setCommandsOpen(true)}
-          >
-            {t("app.expressive.commands")}
+            <span>{t("pairing.connect")}</span>
           </Button>
           <Button
-            disabled={controlling || !tray.data || !!tray.error}
-            onClick={() => void control()}
+            className="mobile-more"
+            aria-label={t("Actions")}
+            aria-expanded={toolsOpen}
+            onClick={() => setToolsOpen(!toolsOpen)}
           >
-            {t(paused ? "flow.resume" : "flow.pause")}
+            <Ellipsis />
           </Button>
+          <div className="top-tools" data-open={toolsOpen}>
+            <label className="sr-only" htmlFor="language">
+              {t("Language")}
+            </label>
+            <select
+              id="language"
+              className="max-w-32 text-sm"
+              value={i18n.resolvedLanguage || "en"}
+              onChange={(e) => void i18n.changeLanguage(e.target.value)}
+            >
+              {Object.entries({
+                en: "English",
+                ru: "Русский",
+                ua: "Українська",
+                bg: "Български",
+                fr: "Français",
+                ro: "Română",
+                zh: "中文",
+              }).map(([code, label]) => (
+                <option key={code} value={code}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            <Appearance />
+            <Button
+              aria-keyshortcuts="Control+k Meta+k"
+              onClick={() => {
+                setToolsOpen(false);
+                setCommandsOpen(true);
+              }}
+            >
+              {t("app.expressive.commands")}
+            </Button>
+            <Button
+              disabled={controlling || !tray.data || !!tray.error}
+              onClick={() => void control()}
+            >
+              {t(paused ? "flow.resume" : "flow.pause")}
+            </Button>
+          </div>
         </header>
         <ObservedPlayback />
         <main
@@ -333,7 +381,7 @@ function Shell() {
             }
           >
             <Icon size={20} />
-            {t(`nav.${key}`)}
+            {t("nav." + key)}
           </NavLink>
         ))}
       </nav>
@@ -342,6 +390,11 @@ function Shell() {
           <Pairing
             isOpen
             onClose={() => setPairing(false)}
+            reviewAccess={(origin) =>
+              navigate(
+                "/settings?tab=security&review=" + encodeURIComponent(origin),
+              )
+            }
             serverIps={network.data?.addresses ?? undefined}
           />
         </Suspense>
@@ -379,6 +432,7 @@ function Shell() {
                     "[data-appearance] summary",
                   );
                   const details = summary?.closest("details");
+                  setToolsOpen(true);
                   if (details) details.open = true;
                   summary?.focus();
                 },

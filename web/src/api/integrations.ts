@@ -43,8 +43,8 @@ export interface GstProbe {
   }[];
 }
 export const integrationsApi = {
-  getGstMasterUrl: (hash: string, index: number, audio = -1) =>
-    `${window.location.origin}/gst/${encodeURIComponent(hash)}/master.m3u8?${new URLSearchParams({ index: String(index), audio: String(audio) })}`,
+  getGstMasterUrl: (hash: string, index: number, audio = -1, sid?: string) =>
+    `${window.location.origin}/gst/${encodeURIComponent(hash)}/master.m3u8?${new URLSearchParams({ index: String(index), audio: String(audio), ...(sid ? { sid } : {}) })}`,
   getGstHeartbeat: (hash: string, signal?: AbortSignal) =>
     api.get(`/gst/${encodeURIComponent(hash)}/heartbeat`, signal),
   getGstHealth: (signal?: AbortSignal) =>
@@ -88,6 +88,22 @@ export const integrationsApi = {
     }),
   getRemuxStatus: (signal?: AbortSignal) =>
     api.get<{ available: boolean }>("/flow/remux", signal),
+  remuxOrigin: (
+    hash: string,
+    index: number,
+    start: number,
+    signal: AbortSignal,
+  ) =>
+    api.get<{ origin: number }>(
+      "/flow/remux?" +
+        new URLSearchParams({
+          hash,
+          index: String(index),
+          start: start.toFixed(3),
+        }),
+      signal,
+      10000,
+    ),
   getRemuxPlayUrl: (
     hash: string,
     index: number,
@@ -97,7 +113,7 @@ export const integrationsApi = {
   ) => {
     const params = new URLSearchParams({ remux: "audio" });
     if (audio >= 0) params.set("audio", String(audio));
-    if (startSeconds > 0) params.set("start", startSeconds.toFixed(1));
+    if (startSeconds > 0) params.set("start", startSeconds.toFixed(3));
     if (sessionToken) params.set("ss", sessionToken);
     return `${window.location.origin}/play/${encodeURIComponent(hash)}/${index}?${params}`;
   },

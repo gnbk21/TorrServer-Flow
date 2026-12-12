@@ -1,11 +1,15 @@
 package api
 
 import (
+	"encoding/json"
 	"github.com/gin-gonic/gin"
 	"net/http"
+	sets "server/settings"
 	"server/torr"
 	"server/torr/state"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -26,14 +30,74 @@ func flowLibrary(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid library filter"})
 		return
 	}
+	scope := c.Query("scope")
+	var prefs struct {
+		Favorites   []string
+		Collections map[string][]string
+	}
+	var marks []*sets.Viewed
+	if scope != "" && scope != "active" && scope != "added" {
+		profileMu.Lock()
+		p, err := loadProfile(c)
+		profileMu.Unlock()
+		if err != nil || json.Unmarshal(p.Library, &prefs) != nil {
+			c.AbortWithStatus(500)
+			return
+		}
+		marks = p.Viewed
+	}
+	term := strings.ToLower(strings.TrimSpace(query))
+	extension, resolution := c.Query("extension"), c.Query("resolution")
 	rows := []state.TorrentStatus{}
+	weekAgo := time.Now().Add(-7 * 24 * time.Hour).Unix()
 	for _, torrent := range torr.LibraryTorrents() {
 		if c.Request.Context().Err() != nil {
 			return
 		}
-		rows = append(rows, torrent.LibrarySummary())
+		row := torrent.LibrarySummary()
+		switch scope {
+		case "added":
+			if row.Timestamp < weekAgo {
+				continue
+			}
+		case "favorites":
+			if !slices.Contains(prefs.Favorites, row.Hash) {
+				continue
+			}
+		case "active":
+			if row.ActiveReaders < 1 {
+				continue
+			}
+		case "completed", "progress", "unwatched":
+			watched, progress := false, false
+			for _, v := range marks {
+				if v.Hash == row.Hash {
+					if (v.Completed != nil && *v.Completed) || (v.Completed == nil && v.TimeCode == 0) {
+						watched = true
+					} else if v.TimeCode > 0 {
+						progress = true
+					}
+				}
+			}
+			if scope == "completed" && !watched || scope == "progress" && !progress || scope == "unwatched" && (watched || progress) {
+				continue
+			}
+		case "":
+		default:
+			if !slices.Contains(prefs.Collections[strings.TrimPrefix(scope, "collection:")], row.Hash) {
+				continue
+			}
+		}
+		fileTerm := term
+		if strings.Contains(strings.ToLower(row.Title+" "+row.Name), term) {
+			fileTerm = ""
+		}
+		if (fileTerm != "" || extension != "" || resolution != "") && !torrent.MatchesLibraryFile(fileTerm, extension, resolution) {
+			continue
+		}
+		rows = append(rows, row)
 	}
-	out := projectLibrary(rows, query, category, order, page, limit)
+	out := projectLibrary(rows, "", category, order, page, limit)
 	out.SampledAt = time.Now().UTC().Format(time.RFC3339Nano)
 	c.JSON(http.StatusOK, out)
 }

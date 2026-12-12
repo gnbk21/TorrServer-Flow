@@ -10,9 +10,11 @@ import { RequestError } from "../common/RequestState";
 
 export function GuidedPhoneSetup({
   base,
+  onReview,
   visible,
 }: {
   base: string;
+  onReview?: (origin: string) => void;
   visible: boolean;
 }) {
   const { t } = useTranslation();
@@ -45,7 +47,10 @@ export function GuidedPhoneSetup({
   }, [proofUrl, visible, expired]);
   useEffect(() => {
     if (!created) return;
-    const timer = setTimeout(() => setExpired(true), 300000);
+    const timer = setTimeout(
+      () => setExpired(true),
+      Math.max(0, Date.parse(created.proof.expires_at) - Date.now()),
+    );
     return () => clearTimeout(timer);
   }, [created]);
   const status = useQuery({
@@ -137,6 +142,12 @@ export function GuidedPhoneSetup({
                     dangerouslySetInnerHTML={{ __html: qr }}
                   />
                 )}
+                <textarea
+                  readOnly
+                  aria-label="URL"
+                  value={proofUrl}
+                  onFocus={(e) => e.target.select()}
+                />
                 <Button onClick={() => void copyText(proofUrl).catch(setError)}>
                   {t("pairing.guide.copy")}
                 </Button>
@@ -158,7 +169,14 @@ export function GuidedPhoneSetup({
           {created?.auth_required && <p>{t("pairing.authHint")}</p>}
           {current?.evidence.map((e, i) => (
             <p key={`${e.at}:${i}`} className="break-words">
-              {t(`pairing.guide.${e.code}`)} {e.origin || ""}
+              {t(`pairing.guide.${e.code}`)} {e.origin || ""}{" "}
+              {e.code === "MANAGEMENT_ORIGIN_DENIED" &&
+                e.origin &&
+                onReview && (
+                  <Button onClick={() => onReview(e.origin!)}>
+                    {t("studio.review")}
+                  </Button>
+                )}
             </p>
           ))}
         </li>

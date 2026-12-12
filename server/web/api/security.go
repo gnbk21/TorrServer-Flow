@@ -184,7 +184,7 @@ func playbackLink(c *gin.Context) {
 	if normalized, ok := flow.NormalizeLookupInfoHash(req.Hash); ok {
 		claimHash = normalized
 	}
-	token, err := playbackSigner.Mint(flow.PlaybackClaim{Hash: claimHash, Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
+	token, err := playbackSigner.Mint(flow.PlaybackClaim{Viewer: viewerID(c), Hash: claimHash, Index: req.Index, Expires: expires.Unix(), SubtitleIndex: req.SubtitleIndex}, time.Now())
 	if err != nil {
 		c.AbortWithStatus(400)
 		return
@@ -207,6 +207,10 @@ func capabilityPlayback(c *gin.Context) {
 	claim, err := playbackSigner.Verify(c.Param("token"), time.Now())
 	if err != nil {
 		c.AbortWithStatus(401)
+		return
+	}
+	if strings.HasPrefix(c.Param("resource"), "/user-") {
+		serveAttachedCaption(c)
 		return
 	}
 	// Validate named resources against cached metadata before entering the
@@ -243,6 +247,7 @@ func capabilityPlayback(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
 	c.Header("Referrer-Policy", "no-referrer")
 	c.Params = append(c.Params, gin.Param{Key: "hash", Value: claim.Hash}, gin.Param{Key: "id", Value: strconv.Itoa(claim.Index)})
+	c.Set("flow.viewer", claim.Viewer)
 	c.Set(gin.AuthUserKey, "playback-capability")
 	play(c)
 }

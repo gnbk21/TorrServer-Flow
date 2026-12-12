@@ -1,5 +1,14 @@
+import { flowApi } from "../../api/flow";
+import { useSettings } from "../../hooks/queries";
 import { pollingDelay } from "../../api/client";
-import { useEffect, useState, lazy, Suspense, useDeferredValue } from "react";
+import {
+  useEffect,
+  useState,
+  useMemo,
+  lazy,
+  Suspense,
+  useDeferredValue,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../common/Modal";
@@ -8,7 +17,8 @@ import { PlaybackLinks } from "../common/PlaybackLinks";
 import { PrepareEpisode } from "./PrepareEpisode";
 import { WebSeeds } from "./WebSeeds";
 import { MediaInformation } from "./MediaInformation";
-import { SubtitlePicker } from "./SubtitlePicker";
+import { useProfile } from "../../hooks/profile";
+const CaptionPanel = lazy(() => import("./CaptionPanel"));
 import { RequestError, Loading } from "../common/RequestState";
 import { torrentsApi } from "../../api/torrents";
 import { viewedApi } from "../../api/viewed";
@@ -35,6 +45,17 @@ export function TorrentFilesDialog({
   focusFileIndex,
 }: TorrentFilesDialogProps) {
   const { t } = useTranslation();
+  const settings = useSettings();
+  const { shelf, save } = useProfile();
+  const [active, setActive] = useState<number>();
+  const [extras, setExtras] = useState(false);
+  const [caption, setCaption] = useState<string>();
+  useEffect(
+    () => () => {
+      if (caption) URL.revokeObjectURL(caption);
+    },
+    [caption],
+  );
   const [cacheOpen, setCacheOpen] = useState(false);
   const [player, setPlayer] = useState<{
     url: string;
@@ -74,28 +95,125 @@ export function TorrentFilesDialog({
     setError(undefined);
     setPlayer(undefined);
     setFileFilter("");
-    setVisibleLimit(
-      typeof focusFileIndex === "number" && focusFileIndex >= 0
-        ? Math.max(100, focusFileIndex + 20)
-        : 100,
-    );
+    setVisibleLimit(100);
+    let last = 0;
+    try {
+      last = Number(sessionStorage.getItem("episode:" + torrent.hash));
+    } catch {
+      /* Optional device preferences. */
+    }
+    setActive(focusFileIndex ?? (last || undefined));
     setSubtitles({});
     setResumeFile(undefined);
   }, [torrent.hash, focusFileIndex]);
-  const files = info.data?.file_stats || torrent.file_stats || [];
-  const matches = files.filter((file) =>
-    file.path.normalize("NFKC").toLocaleLowerCase().includes(deferredFilter),
+  const files = useMemo(
+    () => info.data?.file_stats || torrent.file_stats || [],
+    [info.data?.file_stats, torrent.file_stats],
   );
+  const ordered = useMemo(() => {
+    const videos = files.filter(
+      (file) =>
+        /\.(mp4|mkv|m4v|avi|webm|mov|ts|m2ts|mpg|mpeg|flv|wmv|ogv|3gp|vob|mts)$/i.test(
+          file.path,
+        ) && !/(?:^|[\\/ ._-])sample(?:[\\/ ._-]|$)/i.test(file.path),
+    );
+    const sorter = new Intl.Collator(undefined, { numeric: true });
+    return (videos.length ? videos : files)
+      .slice()
+      .sort((a, b) => sorter.compare(a.path, b.path));
+  }, [files]);
+  const byID = useMemo(
+    () => new Map(ordered.map((file, i) => [file.id, i])),
+    [ordered],
+  );
+  const matches = useMemo(() => {
+    const pool = extras ? files.filter((v) => !byID.has(v.id)) : ordered;
+    if (!deferredFilter) return pool;
+    if (!extras && /^\d{1,3}$/.test(deferredFilter)) {
+      const episode = Number(deferredFilter);
+      const exact = pool.filter((file) => {
+        const parsed = parseEpisodeInfo(file.path);
+        const end = parsed.endEpisode;
+        return (
+          parsed.episode === episode ||
+          (end && episode > Number(parsed.episode) && episode <= Number(end))
+        );
+      });
+      if (exact.length) return exact;
+    }
+    return pool.filter((file) =>
+      file.path.normalize("NFKC").toLocaleLowerCase().includes(deferredFilter),
+    );
+  }, [files, extras, ordered, byID, deferredFilter]);
   const groups = new Map<string, TorrentFile[]>();
-  for (const file of matches.slice(0, visibleLimit)) {
+  const selected =
+    active ?? (matches.length === 1 ? matches[0]?.id : undefined);
+  const selectedAt = matches.findIndex((v) => v.id === selected);
+  const pageStart =
+    selectedAt >= visibleLimit ? Math.floor(selectedAt / 100) * 100 : 0;
+  for (const file of matches.slice(pageStart, pageStart + visibleLimit)) {
     const directory = file.path.split(/[\\/]/).slice(0, -1).join("/") || "/";
-    groups.set(directory, [...(groups.get(directory) || []), file]);
+    const season = parseEpisodeInfo(file.path).season;
+    const group =
+      season == null
+        ? directory
+        : directory + " · S" + String(season).padStart(2, "0");
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group)!.push(file);
   }
+  function openFile(id: number) {
+    setCaption(undefined);
+    setActive(id);
+    try {
+      sessionStorage.setItem("episode:" + torrent.hash, String(id));
+    } catch {
+      /* Optional device preferences. */
+    }
+  }
+  const adjacent = (direction: number) => {
+    if (!player) return undefined;
+    const target = ordered[(byID.get(player.index) ?? -2) + direction];
+    if (!target) return undefined;
+    return async () => {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const track =
+          shelf?.subtitles[torrent.hash + ":" + target.id] || undefined;
+        const url =
+          settings.data?.Flow?.RequirePlaybackToken || track
+            ? (
+                await flowApi.playbackLink(
+                  torrent.hash,
+                  target.id,
+                  undefined,
+                  track,
+                )
+              ).path
+            : torrentsApi.getStreamUrl(torrent.hash, target.id);
+        openFile(target.id);
+        setPlayer({
+          url,
+          hash: torrent.hash,
+          index: target.id,
+          title: parseEpisodeInfo(target.path).displayTitle,
+          path: target.path,
+          subtitleIndex: track,
+        });
+        setFileFilter(target.path);
+        setResumeFile(undefined);
+      } catch (err) {
+        setPlayer(undefined);
+        setError(err);
+      } finally {
+        setBusy(false);
+      }
+    };
+  };
   const toggle = async (id: number, marked: boolean) => {
     setBusy(true);
     try {
-      if (marked) await viewedApi.remove(torrent.hash, id);
-      else await viewedApi.set(torrent.hash, id);
+      await viewedApi.complete(torrent.hash, id, !marked);
       await viewed.refetch();
     } catch (e) {
       setError(e);
@@ -125,7 +243,20 @@ export function TorrentFilesDialog({
           <RequestError error={viewed.error} retry={() => viewed.refetch()} />
         )}{" "}
         {!!error && <RequestError error={error} />}
-        {!!files.length && <WebSeeds hash={torrent.hash} />}
+        {files.length > ordered.length && (
+          <Button
+            aria-pressed={extras}
+            onClick={() => {
+              setExtras(!extras);
+              setCaption(undefined);
+              setActive(undefined);
+              setFileFilter("");
+            }}
+          >
+            {extras ? t("studio.play") : t("studio.extras")} ·{" "}
+            {extras ? ordered.length : files.length - ordered.length}
+          </Button>
+        )}
         {!!files.length && (
           <label className="field">
             {t("Search")}
@@ -134,6 +265,8 @@ export function TorrentFilesDialog({
               value={fileFilter}
               onChange={(e) => {
                 setFileFilter(e.target.value);
+                setCaption(undefined);
+                setActive(undefined);
                 setVisibleLimit(100);
               }}
             />
@@ -141,14 +274,107 @@ export function TorrentFilesDialog({
         )}
         {!info.isPending && !files.length && <p>{t("torrent.waitMetadata")}</p>}
         {[...groups].map(([directory, items]) => (
-          <section key={directory} className="space-y-2">
-            <h3 className="font-mono break-all text-slate-400">{directory}</h3>
+          <details
+            key={directory}
+            open={
+              !!deferredFilter ||
+              items.some((f) => f.id === selected) ||
+              (() => {
+                try {
+                  return (
+                    sessionStorage.getItem(torrent.hash + directory) !==
+                    "closed"
+                  );
+                } catch {
+                  return true;
+                }
+              })()
+            }
+            onToggle={(e) => {
+              if (!deferredFilter)
+                try {
+                  sessionStorage.setItem(
+                    torrent.hash + directory,
+                    e.currentTarget.open ? "open" : "closed",
+                  );
+                } catch {
+                  /*Optional preference*/
+                }
+            }}
+            className="space-y-2"
+          >
+            <summary className="break-words">
+              {directory} · {items.length}
+            </summary>
             {items.map((file) => {
               const episode = parseEpisodeInfo(file.path);
+              const itemKey = torrent.hash + ":" + file.id;
+              const chosen = subtitles[file.id] ?? shelf?.subtitles[itemKey];
+              if (selected !== file.id)
+                return (
+                  <button
+                    key={file.id}
+                    className="episode-line"
+                    onClick={() => openFile(file.id)}
+                  >
+                    <span>{episode.code || "▶"}</span>
+                    <strong>{episode.displayTitle}</strong>
+                    <small>{humanizeBytes(file.length)}</small>
+                  </button>
+                );
               const mark = viewed.data?.find((v) => v.file_index === file.id);
               const url = torrentsApi.getStreamUrl(torrent.hash, file.id);
               return (
-                <article key={file.id} className="panel space-y-3">
+                <article
+                  key={file.id}
+                  className="panel space-y-3 episode-active"
+                  ref={(el) => {
+                    if (
+                      el &&
+                      (active === file.id || matches.length === 1) &&
+                      !el.dataset.focused
+                    ) {
+                      el.dataset.focused = "1";
+                      el.scrollIntoView?.({ block: "nearest" });
+                    }
+                  }}
+                >
+                  <div className="actions">
+                    <Button
+                      onClick={() => {
+                        setActive(undefined);
+                        setCaption(undefined);
+                        setFileFilter("");
+                      }}
+                    >
+                      {t("studio.all")}
+                    </Button>
+                    {shelf && !extras && (
+                      <Button
+                        disabled={
+                          save.isPending ||
+                          shelf.queue.some(
+                            (v) =>
+                              v.hash === torrent.hash && v.index === file.id,
+                          )
+                        }
+                        onClick={() =>
+                          save.mutate({
+                            queue: [
+                              ...shelf.queue,
+                              {
+                                hash: torrent.hash,
+                                index: file.id,
+                                title: episode.displayTitle,
+                              },
+                            ],
+                          })
+                        }
+                      >
+                        + {t("studio.queue")}
+                      </Button>
+                    )}
+                  </div>
                   <div className="flex justify-between gap-3">
                     <div className="min-w-0">
                       {episode.code && (
@@ -163,7 +389,7 @@ export function TorrentFilesDialog({
                     </div>
                     <Button
                       disabled={busy || !!viewed.error}
-                      onClick={() => toggle(file.id, !!mark)}
+                      onClick={() => toggle(file.id, !!mark?.completed)}
                     >
                       {t(
                         mark?.completed
@@ -205,11 +431,14 @@ export function TorrentFilesDialog({
                     </label>
                   )}
                   <PlaybackLinks
+                    key={itemKey}
+                    title={episode.displayTitle}
+                    customCaption={caption}
                     url={url}
                     startSeconds={
                       resumeFile === file.id ? mark?.timecode : undefined
                     }
-                    subtitleIndex={subtitles[file.id]}
+                    subtitleIndex={chosen || undefined}
                     onInternal={(playbackURL) =>
                       setPlayer({
                         url: playbackURL,
@@ -217,32 +446,53 @@ export function TorrentFilesDialog({
                         hash: torrent.hash,
                         index: file.id,
                         path: file.path,
-                        subtitleIndex: subtitles[file.id],
+                        subtitleIndex: chosen || undefined,
                         startSeconds:
                           resumeFile === file.id ? mark?.timecode : undefined,
                       })
                     }
                   />
+                  <Suspense fallback={<Loading />}>
+                    <CaptionPanel
+                      hash={torrent.hash}
+                      index={file.id}
+                      path={file.path}
+                      value={chosen || undefined}
+                      onChange={(value) => {
+                        setSubtitles((old) => ({
+                          ...old,
+                          [file.id]: value || 0,
+                        }));
+                        setCaption(undefined);
+                        if (shelf)
+                          save.mutate({
+                            subtitles: {
+                              ...shelf.subtitles,
+                              [itemKey]: value || 0,
+                            },
+                          });
+                      }}
+                      onImport={setCaption}
+                    />
+                  </Suspense>
                   <PrepareEpisode hash={torrent.hash} index={file.id} />
                   <MediaInformation hash={torrent.hash} index={file.id} />
-                  <SubtitlePicker
-                    hash={torrent.hash}
-                    index={file.id}
-                    value={subtitles[file.id]}
-                    onChange={(value) =>
-                      setSubtitles((old) => ({ ...old, [file.id]: value }))
-                    }
-                  />
                 </article>
               );
             })}
-          </section>
+          </details>
         ))}
-        {matches.length > visibleLimit && (
+        {pageStart > 0 && (
+          <Button onClick={() => setVisibleLimit(pageStart + visibleLimit)}>
+            {t("studio.all")}
+          </Button>
+        )}
+        {matches.length > pageStart + visibleLimit && (
           <Button onClick={() => setVisibleLimit((count) => count + 100)}>
             {t("torrent.moreFiles")} ({matches.length - visibleLimit})
           </Button>
         )}
+        {!!files.length && <WebSeeds hash={torrent.hash} />}
         <details onToggle={(e) => setCacheOpen(e.currentTarget.open)}>
           <summary>{t("Cache")}</summary>
           {cacheOpen && (
@@ -254,7 +504,14 @@ export function TorrentFilesDialog({
       </div>
       {player && (
         <Suspense fallback={<Loading />}>
-          <VideoPlayer {...player} onClose={() => setPlayer(undefined)} />
+          <VideoPlayer
+            key={player.index}
+            {...player}
+            next={adjacent(1)}
+            previous={adjacent(-1)}
+            customCaption={caption}
+            onClose={() => setPlayer(undefined)}
+          />
         </Suspense>
       )}
     </Modal>

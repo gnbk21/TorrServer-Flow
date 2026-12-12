@@ -13,6 +13,7 @@ import { integrationsApi } from "../../api/integrations";
 import { api } from "../../api/client";
 import { viewedApi } from "../../api/viewed";
 const preferences = vi.hoisted(() => ({ tracking: false }));
+vi.mock("./CaptionPanel", () => ({ default: () => null }));
 vi.mock("../../hooks/queries", () => ({
   useSettings: () => ({ data: { TrackTimecode: preferences.tracking } }),
 }));
@@ -295,4 +296,58 @@ it("retains the latest pause/close position behind a slow report without replayi
   });
   expect(viewedApi.report).toHaveBeenCalledTimes(2);
   expect(viewedApi.report).toHaveBeenLastCalledWith(props.hash, 2, 47, true);
+});
+
+it("keeps the original scene after keyframe pre-roll, report and return to direct", async () => {
+  preferences.tracking = true;
+  vi.spyOn(integrationsApi, "remuxOrigin").mockResolvedValueOnce({
+    origin: 118,
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VideoPlayer {...props} />
+    </QueryClientProvider>,
+  );
+  const v = document.querySelector("video")!;
+  Object.defineProperty(v, "readyState", { value: 1, configurable: true });
+  v.currentTime = 121;
+  fireEvent.click(
+    screen.getByRole("button", { name: "torrent.compatibility.remuxMode" }),
+  );
+  await waitFor(() => expect(v.src).toContain("start=121"));
+  fireEvent.loadedMetadata(v);
+  expect(v.currentTime).toBe(3);
+  v.currentTime = 10;
+  fireEvent.pause(v);
+  await waitFor(() =>
+    expect(viewedApi.report).toHaveBeenCalledWith("abc", 2, 128, false),
+  );
+  fireEvent.click(
+    screen.getByRole("button", { name: "torrent.compatibility.directMode" }),
+  );
+  await waitFor(() => expect(v.src).toBe(props.url));
+  fireEvent.loadedMetadata(v);
+  expect(v.currentTime).toBe(128);
+});
+
+it("keeps two simultaneous conversion viewers on separate tasks", async () => {
+  vi.mocked(integrationsApi.getGst).mockResolvedValue({ built_in: true });
+  for (const index of [2, 3]) {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <VideoPlayer {...props} index={index} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(
+      screen.getByRole("button", { name: "torrent.compatibility.gstMode" }),
+    );
+    await waitFor(() =>
+      expect(engine.loadSource).toHaveBeenCalledTimes(index - 1),
+    );
+  }
+  const ids = engine.loadSource.mock.calls.map(([url]) =>
+    new URL(url).searchParams.get("sid"),
+  );
+  expect(new Set(ids).size).toBe(2);
+  ids.forEach((id) => expect(id).toMatch(/^[0-9a-f]{24}$/));
 });

@@ -40,16 +40,18 @@ export function parseImport(text: string): AddTorrentRequest[] {
 }
 export interface AddTorrentModalProps {
   isOpen: boolean;
+  initialSource?: string;
   onClose: () => void;
   onSuccess: () => void;
 }
 export function AddTorrentModal({
   isOpen,
+  initialSource = "",
   onClose,
   onSuccess,
 }: AddTorrentModalProps) {
   const { t } = useTranslation();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialSource);
   const [title, setTitle] = useState("");
   const [poster, setPoster] = useState("");
   const [category, setCategory] = useState("");

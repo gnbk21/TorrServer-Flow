@@ -34,7 +34,7 @@ export function TorrentCard({
   const [confirm, setConfirm] = useState(false);
   return (
     <article
-      className={`panel min-w-0 space-y-4 ${isActiveStream ? "border-blue-400" : ""}`}
+      className={`panel min-w-0 space-y-4 ${compact ? "compact-card" : ""} ${isActiveStream ? "border-blue-400" : ""}`}
     >
       <div className="flex gap-4">
         <div
@@ -72,7 +72,8 @@ export function TorrentCard({
             </button>
           </h2>
           <p className="text-sm text-slate-400">
-            {torrent.category} · {humanizeBytes(torrent.torrent_size)}
+            {torrent.category && torrent.category + " · "}
+            {humanizeBytes(torrent.torrent_size)}
           </p>
           {torrent.file_stats && (
             <p className="text-sm text-slate-400">
@@ -121,7 +122,7 @@ export function TorrentCard({
         </div>
       </div>
       <div className="actions">
-        <Button disabled={busy} onClick={onOpenFiles}>
+        <Button variant="primary" disabled={busy} onClick={onOpenFiles}>
           {t("torrent.files")}
         </Button>
         <Button disabled={busy} onClick={onCopyPlaylist}>

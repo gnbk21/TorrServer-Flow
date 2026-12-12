@@ -1,0 +1,1 @@
+function e(e,t,n){let r=e?.includes(`mp4`)||e?.includes(`mov`)?`video/mp4`:e===`webm`?`video/webm`:void 0,i=t&&{h264:`avc1`,hevc:`hvc1`,av1:`av01`,vp9:`vp09`,vp8:`vp8`}[t];return!r||!i?`unknown`:n(`${r}; codecs="${i}"`)?`possible`:`unconfirmed`}export{e as t};

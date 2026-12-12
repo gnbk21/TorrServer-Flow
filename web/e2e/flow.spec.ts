@@ -103,7 +103,7 @@ test("certificate drafts survive tabs, block navigation and use revision checks"
     }),
   ).toHaveValue("fixture.crt");
   await page
-    .getByRole("link", { name: "Dashboard", exact: true })
+    .getByRole("link", { name: "Overview", exact: true })
     .first()
     .click();
   await expect(
@@ -126,11 +126,11 @@ test("certificate drafts survive tabs, block navigation and use revision checks"
     },
   ]);
   await page
-    .getByRole("link", { name: "Dashboard", exact: true })
+    .getByRole("link", { name: "Overview", exact: true })
     .first()
     .click();
   await expect(
-    page.getByRole("heading", { name: "Dashboard", exact: true }),
+    page.getByRole("heading", { name: "Overview", exact: true }),
   ).toBeVisible();
 });
 
@@ -917,7 +917,7 @@ for (const viewport of [
     await mockServer(page);
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { name: "Dashboard", exact: true }),
+      page.getByRole("heading", { name: "Overview", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("Degraded", { exact: true })).toBeVisible();
     expect(
@@ -926,7 +926,7 @@ for (const viewport of [
       ),
     ).toBe(true);
     await page
-      .getByRole("link", { name: "Torrents", exact: true })
+      .getByRole("link", { name: "Library", exact: true })
       .last()
       .click();
     await expect(
@@ -1144,6 +1144,8 @@ test("required expiring playback links preserve the playlist session", async ({
   });
   await page.goto("/#/torrents");
   await page.getByRole("button", { name: "Files / Play" }).click();
+  expect(requested).toBeUndefined();
+  await page.getByRole("button", { name: "Share", exact: true }).click();
   await expect(
     page.getByRole("link", { name: "Open stream", exact: true }),
   ).toHaveAttribute("href", /\/flow\/play\/fixture\.signed\?ss=/);
@@ -1186,7 +1188,7 @@ test("dirty form blocks navigation; continuing keeps edits", async ({
   await page.goto("/#/settings");
   await page.getByRole("button", { name: "512 MiB", exact: true }).click();
   await page
-    .getByRole("link", { name: "Dashboard", exact: true })
+    .getByRole("link", { name: "Overview", exact: true })
     .first()
     .click();
   await expect(
@@ -1379,7 +1381,7 @@ test("pairing avoids loopback QR and has manual input", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Connect phone" }).click();
   await expect(page.getByLabel("Manual server address")).toHaveValue(
-    "http://192.168.1.5:5173",
+    "http://192.168.1.5:" + new URL(page.url()).port,
   );
   await page.getByLabel("Manual server address").fill("http://127.0.0.1:8090");
   await expect(page.getByText(/Enter an HTTP/)).toBeVisible();
@@ -1483,8 +1485,11 @@ test("mobile settings and pairing visual review", async ({ page }) => {
   await mockServer(page);
   await page.goto("/#/settings");
   await expect(
-    page.getByRole("button", { name: "Apply settings", exact: true }),
+    page.getByRole("heading", { name: "Settings", exact: true }),
   ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Apply settings", exact: true }),
+  ).toBeHidden();
   await page.screenshot({
     path: "test-results/settings-mobile.png",
     fullPage: true,
@@ -1567,15 +1572,16 @@ test("warm session is discoverable on a fresh dashboard", async ({ page }) => {
 for (const [code, heading] of Object.entries({
   ru: "Обзор",
   ua: "Огляд",
-  bg: "Обзор",
-  fr: "Tableau de bord",
-  ro: "Panou de control",
+  bg: "Общ преглед",
+  fr: "Aperçu",
+  ro: "Prezentare",
   zh: "概览",
 })) {
   test("localized phone layout " + code, async ({ page }) => {
     await mockServer(page);
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/");
+    await page.locator(".mobile-more").click();
     await page.locator("#language").selectOption(code);
     await expect(
       page.getByRole("heading", { name: heading, exact: true }),

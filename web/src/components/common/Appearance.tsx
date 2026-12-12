@@ -8,7 +8,8 @@ export function Appearance() {
     "theme",
     "system",
     (value): value is string =>
-      typeof value === "string" && ["dark", "light", "system"].includes(value),
+      typeof value === "string" &&
+      ["dark", "light", "system", "amoled"].includes(value),
   );
   const [density, setDensity] = usePreference(
     "density",
@@ -41,8 +42,15 @@ export function Appearance() {
   useLayoutEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const update = () => {
+      document.documentElement.dataset.amoled = String(theme === "amoled");
       document.documentElement.dataset.theme =
-        theme === "system" ? (media.matches ? "dark" : "light") : theme;
+        theme === "amoled"
+          ? "dark"
+          : theme === "system"
+            ? media.matches
+              ? "dark"
+              : "light"
+            : theme;
     };
     update();
     if (media.addEventListener) {
@@ -65,9 +73,9 @@ export function Appearance() {
             value={theme}
             onChange={(event) => setTheme(event.target.value)}
           >
-            {["dark", "light", "system"].map((value) => (
+            {["dark", "light", "system", "amoled"].map((value) => (
               <option key={value} value={value}>
-                {t(`app.${value}`)}
+                {value === "amoled" ? "AMOLED" : t("app." + value)}
               </option>
             ))}
           </select>

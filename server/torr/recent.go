@@ -1,6 +1,7 @@
 package torr
 
 import (
+	"context"
 	"crypto/sha256"
 	"fmt"
 	"net/http"
@@ -12,11 +13,21 @@ import (
 	"time"
 )
 
+type deliveryKey struct{}
+type DeliveryCallback func(string, int, time.Time)
+
+// WithDelivery observes verified first bytes through the same bounded queue
+// as legacy Recent. The callback must not retain an HTTP request or response.
+func WithDelivery(r *http.Request, callback DeliveryCallback) *http.Request {
+	return r.WithContext(context.WithValue(r.Context(), deliveryKey{}, callback))
+}
+
 type recentOpenEvent struct {
-	hash    string
-	index   int
-	session string
-	at      time.Time
+	delivered DeliveryCallback
+	hash      string
+	index     int
+	session   string
+	at        time.Time
 }
 type recentOpenQueue struct{ events []recentOpenEvent }
 type recentDelivery struct {
@@ -76,7 +87,7 @@ func (t *Torrent) beginRecentDelivery(index int, group string) (string, func()) 
 
 // First-byte observation queues a tiny immutable event. Database I/O belongs
 // to the existing watcher, never the HTTP media delivery callback.
-func (t *Torrent) queueRecentOpen(index int, group, session string) {
+func (t *Torrent) queueRecentOpen(index int, group, session string, requests ...*http.Request) {
 	if !settings.CurrentFlow().RecentPlaybackHistory || settings.ReadOnly || group == torrstor.ProbeReaderGroup {
 		return
 	}
@@ -88,6 +99,9 @@ func (t *Torrent) queueRecentOpen(index int, group, session string) {
 		session = t.FlowSessionID(index, group)
 	}
 	event := recentOpenEvent{hash: t.Hash().HexString(), index: index, session: session, at: time.Now().UTC()}
+	if len(requests) > 0 {
+		event.delivered, _ = requests[0].Context().Value(deliveryKey{}).(DeliveryCallback)
+	}
 	for {
 		old := t.recentOpen.Load()
 		next := &recentOpenQueue{}
@@ -112,6 +126,9 @@ func (t *Torrent) flushRecentOpen() {
 	if queue := t.recentOpen.Swap(nil); queue != nil {
 		for _, event := range queue.events {
 			settings.RecordRecentOpen(event.hash, event.index, event.session, event.at)
+			if event.delivered != nil {
+				event.delivered(event.hash, event.index, event.at)
+			}
 		}
 	}
 }

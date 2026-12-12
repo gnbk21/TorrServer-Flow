@@ -66,6 +66,7 @@ export interface RuntimeStatus {
     budget_changes?: number;
   };
   exposure?: {
+    listen_addresses?: string[];
     http_auth: boolean;
     legacy_playback: boolean;
     security_profile: string;

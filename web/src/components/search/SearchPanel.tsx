@@ -29,11 +29,13 @@ import { RequestError } from "../common/RequestState";
 import { PlaybackLinks } from "../common/PlaybackLinks";
 import { humanizeBytes } from "../../lib/format";
 export interface SearchPanelProps {
+  onMagnet?: (value: string) => void;
   onTorrentAdded?: () => void;
   enabledSources?: { rutor?: boolean; torznab?: boolean; jacred?: boolean };
 }
 export function SearchPanel({
   onTorrentAdded,
+  onMagnet,
   enabledSources = {},
 }: SearchPanelProps) {
   const { t } = useTranslation();
@@ -272,6 +274,11 @@ export function SearchPanel({
             value={query}
             onChange={(e) => {
               resetSearch();
+              if (onMagnet && /^magnet:\?xt=/i.test(e.target.value.trim())) {
+                onMagnet(e.target.value.trim());
+                setQuery("");
+                return;
+              }
               setQuery(e.target.value);
             }}
           />

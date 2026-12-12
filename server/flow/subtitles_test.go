@@ -95,3 +95,11 @@ func TestOriginalSubtitleValidationAndCancelledConversion(t *testing.T) {
 		t.Fatal("conversion ignored cancellation", err)
 	}
 }
+
+func TestCentralTrackTree(t *testing.T) {
+	files := []EpisodeFile{{ID: 1, Path: "Pack/Season 3/Show 057-058 RAW.mkv", Length: 5}, {ID: 2, Path: "Pack/Subtitles/Team/Show 057-058 RAW.ass", Length: 5}, {ID: 3, Path: "Pack/Subtitles/Team/Show 059 RAW.ass", Length: 5}, {ID: 4, Path: "Other/Subtitles/Team/Show 057-058 RAW.ass", Length: 5}}
+	rows, _ := MatchSubtitles(files, 1)
+	if len(rows) != 1 || rows[0].FileIndex != 2 || rows[0].Match != "exact" {
+		t.Fatal(rows)
+	}
+}

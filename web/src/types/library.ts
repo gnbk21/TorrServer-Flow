@@ -2,6 +2,9 @@ import type { Torrent } from "./torrent";
 import type { FlowStatusResponse } from "./flow";
 
 export interface LibraryFilter {
+  scope?: string;
+  resolution?: string;
+  extension?: string;
   q: string;
   category: string;
   sort: string;

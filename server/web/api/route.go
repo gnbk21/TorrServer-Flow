@@ -16,6 +16,12 @@ func SetupRoute(route gin.IRouter) {
 	torr.StartConfigurationWorker(refreshIntegrations)
 	authorized := route.Group("/", auth.CheckAuth())
 
+	authorized.GET("/flow/profile", profile)
+	authorized.POST("/flow/profile", profile)
+	authorized.GET("/flow/presets", presetList)
+	authorized.POST("/flow/captions/:action", captions)
+	route.GET("/watch", phonePage)
+	route.GET("/watch.js", phoneScript)
 	authorized.GET("/shutdown", shutdown)
 	authorized.GET("/shutdown/*reason", shutdown)
 
