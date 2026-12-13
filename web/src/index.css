@@ -2,6 +2,7 @@
 @import "./theme/expressive.css";
 @import "./theme/studio.css";
 @import "./theme/interactions.css";
+@import "./theme/skins.css";
 @theme {
   --color-flow-bg: #090d16;
   --color-slate-950: var(--flow-bg);

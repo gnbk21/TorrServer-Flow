@@ -1,4 +1,38 @@
 {
+  "look": {
+    "skin": "Surface style",
+    "studio": "Studio",
+    "aurora": "Aurora",
+    "minimal": "Minimal",
+    "adaptive": "Follow device color",
+    "windows": "Windows accent",
+    "browser": "Browser accent",
+    "fallback": "System accent unavailable. Pick a color or sample your wallpaper.",
+    "azure": "Azure",
+    "fern": "Fern",
+    "honey": "Honey",
+    "coral": "Coral",
+    "plum": "Plum",
+    "stone": "Stone",
+    "custom": "Custom",
+    "wallpaper": "Wallpaper",
+    "invalid": "Choose a JPEG, PNG or WebP up to 16 MB.",
+    "private": "Images stay on this device. Flow saves only the color."
+  },
+  "aboutFlow": {
+    "title": "About Flow",
+    "lead": "Stream movies, shows and your own collections from a PC or home server. Pick up where you left off or send a video to another screen.",
+    "connect": "Which launcher should I use?",
+    "local": "Local",
+    "localHint": "Choose this for one PC. Only apps on this computer can connect.",
+    "lan": "LAN",
+    "lanHint": "Choose this for phones and TVs on a trusted network. Sign in to manage the library. A playback QR code opens just the selected file.",
+    "project": "Project and credits",
+    "origin": "Flow builds on TorrServer and the libtorrent engine from TorrServer-LT. Both launchers in the personal preview share the same library and settings.",
+    "releases": "Releases",
+    "issues": "Report an issue",
+    "notices": "Third-party licenses"
+  },
   "studio": {
     "resume": "Resume",
     "series": "Series",

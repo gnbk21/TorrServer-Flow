@@ -64,6 +64,7 @@ if (!document.hidden && ["", "#", "#/"].includes(location.hash)) {
     retry: false,
   });
 }
+const About = lazy(() => import("./pages/About"));
 const Series = lazy(() => import("./pages/Series"));
 const Television = lazy(() => import("./pages/Television"));
 const Torrents = lazy(() => import("./pages/Torrents"));
@@ -295,10 +296,14 @@ function Shell() {
       <aside className="hidden lg:flex fixed left-0 inset-y-0 w-60 p-5 bg-slate-900 border-r border-slate-800 flex-col gap-8">
         <div>
           <strong className="text-xl">
-            <span className="brand">
+            <NavLink
+              className="brand"
+              to="/about"
+              aria-label={t("aboutFlow.title")}
+            >
               <Waves />
               Flow
-            </span>
+            </NavLink>
           </strong>
           <p title={version.data} className="text-xs text-slate-400 mt-2">
             {version.data?.split(".Flow-").pop() || "—"}
@@ -326,10 +331,14 @@ function Shell() {
           ref={header}
           className="sticky top-0 z-20 bg-slate-950/95 border-b border-slate-800 p-3 flex flex-wrap gap-3 items-center"
         >
-          <span className="brand lg:hidden">
+          <NavLink
+            className="brand lg:hidden"
+            to="/about"
+            aria-label={t("aboutFlow.title")}
+          >
             <Waves />
             Flow
-          </span>
+          </NavLink>
           <strong
             className="mr-auto w-full sm:w-auto min-h-6 truncate text-sm lg:text-base"
             title={t(`status.${status}`)}
@@ -421,6 +430,9 @@ function Shell() {
             <Outlet />
           </Suspense>
           <footer className="mt-8 text-xs text-slate-400">
+            <NavLink className="about-link" to="/about">
+              {t("aboutFlow.title")}
+            </NavLink>{" "}
             {t("app.install")}
           </footer>
         </main>
@@ -465,6 +477,13 @@ function Shell() {
             open
             onClose={() => setCommandsOpen(false)}
             commands={[
+              {
+                id: "about",
+                label: t("aboutFlow.title"),
+                run: () => {
+                  void navigate("/about");
+                },
+              },
               ...links.map(({ to, key }) => ({
                 id: key,
                 label: t(`nav.${key}`),
@@ -568,6 +587,7 @@ const router = createHashRouter([
     ),
     children: [
       { index: true, element: <Dashboard /> },
+      { path: "about", element: <About /> },
       { path: "series/:hash", element: <Series /> },
       { path: "torrents", element: <Torrents /> },
       { path: "add", element: <Add /> },

@@ -1,4 +1,38 @@
 {
+  "look": {
+    "skin": "界面风格",
+    "studio": "经典",
+    "aurora": "极光",
+    "minimal": "简约",
+    "adaptive": "跟随设备颜色",
+    "windows": "Windows 强调色",
+    "browser": "浏览器强调色",
+    "fallback": "无法获取系统颜色。请选择颜色或从壁纸取色。",
+    "azure": "天蓝",
+    "fern": "蕨绿",
+    "honey": "蜜黄",
+    "coral": "珊瑚",
+    "plum": "梅紫",
+    "stone": "岩灰",
+    "custom": "自定义",
+    "wallpaper": "壁纸取色",
+    "invalid": "请选择不超过 16 MB 的 JPEG、PNG 或 WebP 图片。",
+    "private": "图片保留在本机，Flow 仅保存颜色。"
+  },
+  "aboutFlow": {
+    "title": "关于 Flow",
+    "lead": "从电脑或家庭服务器播放电影、剧集和个人收藏。继续上次的进度，或将视频发送到另一块屏幕。",
+    "connect": "如何启动 Flow？",
+    "local": "仅本机",
+    "localHint": "适合在一台电脑上观看。只有本机应用可以连接。",
+    "lan": "局域网",
+    "lanHint": "适合在可信网络中使用手机和电视。管理媒体库需要登录。播放二维码仅能打开所选文件。",
+    "project": "项目与致谢",
+    "origin": "Flow 基于 TorrServer 和 TorrServer-LT 的 libtorrent 引擎。个人预览版的两种启动方式共用媒体库和设置。",
+    "releases": "发行版本",
+    "issues": "报告问题",
+    "notices": "第三方许可"
+  },
   "studio": {
     "resume": "继续播放",
     "series": "剧集详情",

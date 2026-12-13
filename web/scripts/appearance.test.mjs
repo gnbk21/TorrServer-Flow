@@ -30,7 +30,7 @@ test("first paint tolerates blocked/malformed preferences and follows system", (
   const result = run({ getItem: () => "{broken" });
   assert.equal(result.dataset.theme, "light");
   assert.equal(result.style.fontSize, "100%");
-  assert.equal(result.dataset.palette, "iris");
+  assert.equal(result.dataset.palette, "adaptive");
 });
 test("saved preference validation is identical before React loads", () => {
   const values = {
@@ -44,8 +44,27 @@ test("saved preference validation is identical before React loads", () => {
   assert.deepEqual(result.dataset, {
     theme: "dark",
     palette: "lagoon",
+    skin: "studio",
     density: "compact",
     motion: "reduce",
   });
   assert.equal(result.style.fontSize, "200%");
+});
+
+test("every bundled swatch and skin survives the first paint", () => {
+  const tokens = JSON.parse(
+    readFileSync(new URL("../src/theme/tokens.json", import.meta.url), "utf8"),
+  );
+  for (const palette of [
+    ...Object.keys(tokens.palettes),
+    "adaptive",
+    "custom",
+  ]) {
+    const root = run({
+      getItem: (key) =>
+        JSON.stringify(key.endsWith("skin") ? "aurora" : palette),
+    });
+    assert.equal(root.dataset.palette, palette);
+    assert.equal(root.dataset.skin, "aurora");
+  }
 });

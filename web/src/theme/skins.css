@@ -1,0 +1,311 @@
+/* Set a bounded brightness for arbitrary accent seeds, including pure
+   black and white. Use perceptual tones where relative colors are available. */
+:root:is([data-palette="adaptive"], [data-palette="custom"]) {
+  --flow-seed: #6c63d9;
+  --flow-accent: var(--flow-primary);
+  --flow-primary: color-mix(in srgb, var(--flow-seed) 39%, black);
+  --flow-on-primary: #fff;
+  --flow-primary-container: color-mix(in srgb, var(--flow-seed) 17%, white);
+  --flow-on-container: color-mix(in srgb, var(--flow-seed) 29%, black);
+}
+:root[data-theme="dark"]:is(
+    [data-palette="adaptive"],
+    [data-palette="custom"]
+  ) {
+  --flow-primary: color-mix(in srgb, var(--flow-seed) 34%, white);
+  --flow-on-primary: color-mix(in srgb, var(--flow-seed) 17%, black);
+  --flow-primary-container: color-mix(in srgb, var(--flow-seed) 28%, #171717);
+  --flow-on-container: color-mix(in srgb, var(--flow-seed) 16%, white);
+}
+@supports (color: oklch(from red 0.5 c h)) {
+  :root:is([data-palette="adaptive"], [data-palette="custom"]) {
+    --flow-primary: oklch(from var(--flow-seed) 0.445 min(c, 0.15) h);
+    --flow-on-container: oklch(from var(--flow-seed) 0.32 min(c, 0.09) h);
+    --flow-primary-container: oklch(from var(--flow-seed) 0.91 min(c, 0.055) h);
+  }
+  :root[data-theme="dark"]:is(
+      [data-palette="adaptive"],
+      [data-palette="custom"]
+    ) {
+    --flow-primary: oklch(from var(--flow-seed) 0.81 min(c, 0.12) h);
+    --flow-on-primary: oklch(from var(--flow-seed) 0.24 min(c, 0.06) h);
+    --flow-on-container: oklch(from var(--flow-seed) 0.92 min(c, 0.055) h);
+    --flow-primary-container: oklch(from var(--flow-seed) 0.36 min(c, 0.085) h);
+  }
+}
+:root[data-skin="aurora"]:not([data-amoled="true"]) {
+  --flow-bg: color-mix(in srgb, var(--flow-primary-container) 34%, #fafafa);
+  --flow-surface: color-mix(in srgb, var(--flow-primary-container) 12%, white);
+  --flow-input: color-mix(in srgb, var(--flow-primary-container) 9%, white);
+}
+:root[data-theme="dark"][data-skin="aurora"]:not([data-amoled="true"]) {
+  --flow-bg: color-mix(in srgb, var(--flow-primary-container) 17%, #0e0e13);
+  --flow-input: color-mix(in srgb, var(--flow-primary-container) 14%, #141416);
+  --flow-surface: color-mix(
+    in srgb,
+    var(--flow-primary-container) 18%,
+    #17171c
+  );
+}
+:root[data-skin="aurora"] .flow-shell > aside {
+  background: linear-gradient(
+    165deg,
+    var(--flow-primary-container),
+    var(--flow-bg) 60%
+  );
+}
+:root[data-skin="aurora"] .flow-shell > aside nav a[aria-current="page"] {
+  background: var(--flow-primary);
+  color: var(--flow-on-primary);
+}
+:root[data-skin="aurora"] main .panel {
+  border-radius: var(--flow-shape-extra);
+  border-color: color-mix(in srgb, var(--flow-primary) 18%, transparent);
+  box-shadow: 0 8px 26px
+    color-mix(in srgb, var(--flow-primary-container) 16%, transparent);
+}
+:root[data-skin="minimal"] {
+  --flow-type-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --flow-shape-small: 0.45rem;
+  --flow-shape-medium: 0.65rem;
+  --flow-shape-large: 0.85rem;
+  --flow-shape-extra: 1rem;
+}
+:root[data-skin="minimal"]
+  :is(
+    .flow-shell .panel,
+    .flow-button,
+    .flow-shell nav a,
+    .flow-dialog,
+    .brand svg,
+    [data-appearance] > summary,
+    #language,
+    .episode-line
+  ) {
+  border-radius: var(--flow-shape-medium);
+}
+:root[data-skin="minimal"] main .panel {
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--flow-border) 48%, transparent);
+}
+.colors {
+  min-width: 0;
+  display: grid;
+  gap: 0.6rem;
+}
+.colors legend {
+  font-size: 0.88rem;
+  font-weight: 650;
+  padding-bottom: 0.45rem;
+}
+.colors button,
+.color-tools label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-content: center;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 0;
+  border-radius: var(--flow-shape-medium);
+  font-size: 0.85rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.auto-accent,
+.color-tools label {
+  background: var(--flow-input);
+  padding: 0.45rem;
+  border: 1px solid var(--soft-line);
+}
+.auto-accent[aria-pressed="true"] {
+  background: var(--flow-primary-container);
+  color: var(--flow-on-container);
+}
+.colors svg {
+  flex: none;
+}
+.color-note {
+  color: var(--flow-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+.colors [data-swatch] {
+  background: var(--chip);
+  border-radius: 50%;
+  width: min(100%, 44px);
+  aspect-ratio: 1;
+  min-height: 0;
+  justify-self: center;
+  margin-block: 3px;
+  color: white;
+  border: 4px solid var(--flow-surface);
+  transition: transform var(--flow-motion-standard);
+}
+[data-theme="dark"] .colors [data-swatch] {
+  color: #111;
+}
+.colors [data-swatch="custom"] svg {
+  background: #111;
+  color: white;
+  border-radius: 50%;
+  padding: 1px;
+}
+.colors [data-swatch]:focus-visible {
+  outline: 3px dashed var(--flow-text);
+  outline-offset: 1px;
+}
+.colors [data-swatch][aria-pressed="true"]:not(:focus-visible) {
+  outline: 2px solid var(--flow-primary);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduce"]) .colors [data-swatch]:hover {
+    transform: scale(1.1);
+  }
+}
+.colors .hex-field {
+  font: 1rem monospace;
+  width: 100%;
+  padding: 0.45rem 0.7rem;
+}
+.color-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.color-tools label {
+  flex: 1 1 6rem;
+  position: relative;
+}
+.color-tools label:focus-within {
+  outline: 3px solid var(--flow-primary);
+  outline-offset: 2px;
+}
+.color-tools input[type="color"] {
+  padding: 0;
+  width: 1.6rem;
+  height: 1.6rem;
+  min-height: 0;
+  flex: none;
+  border: 0;
+  cursor: pointer;
+}
+.color-tools input[type="file"] {
+  min-height: 0;
+  width: 1px;
+}
+.flow-shell .brand {
+  text-decoration: none;
+  color: var(--flow-text);
+}
+.about-link {
+  display: inline-block;
+  font-size: 0.9rem;
+  margin-inline-end: 0.6rem;
+  color: var(--flow-primary);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+  padding-block: 0.7rem;
+}
+.flow-about {
+  max-width: 68rem;
+  margin: auto;
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2.4rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+.about-banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: var(--flow-shape-extra);
+  background: var(--flow-primary-container);
+  color: var(--flow-on-container);
+  padding: clamp(1.3rem, 4vw, 3.8rem);
+}
+.wave-art {
+  position: absolute;
+  width: 55%;
+  height: auto;
+  top: 50%;
+  right: -7%;
+  transform: translateY(-50%) rotate(-18deg);
+  opacity: 0.13;
+  z-index: -1;
+  mask-image: linear-gradient(to right, transparent, black);
+}
+.flow-about .about-banner h1 {
+  font-size: clamp(2rem, 5vw, 4rem);
+  color: inherit;
+}
+.about-banner p {
+  font-size: 1.1rem;
+  max-width: 42ch;
+  line-height: 1.6;
+  margin-block: 1rem 1.6rem;
+  text-wrap: pretty;
+}
+.about-banner code {
+  display: inline-block;
+  background: var(--flow-surface);
+  color: var(--flow-text);
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--flow-shape-medium);
+  font-size: 0.85rem;
+  max-width: 100%;
+  white-space: normal;
+}
+.about-connect > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--flow-gap);
+  margin-top: 1rem;
+}
+.about-connect article svg {
+  color: var(--flow-primary);
+  margin-bottom: 1rem;
+}
+.about-connect h3 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+.flow-about .panel p {
+  margin-top: 0.6rem;
+  color: var(--flow-secondary);
+  line-height: 1.65;
+  max-width: 72ch;
+}
+.about-project > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.3rem;
+}
+.about-project a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: var(--flow-shape-medium);
+  background: var(--flow-primary-container);
+  color: var(--flow-on-container);
+  padding: 0.6rem 0.95rem;
+  min-height: 44px;
+  font-weight: 650;
+  font-size: 0.9rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.about-project a svg {
+  flex: none;
+}
+.about-project a:hover {
+  background: var(--flow-primary);
+  color: var(--flow-on-primary);
+}

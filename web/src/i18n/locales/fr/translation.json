@@ -1,4 +1,38 @@
 {
+  "look": {
+    "skin": "Style de l’interface",
+    "studio": "Studio",
+    "aurora": "Aurore",
+    "minimal": "Minimal",
+    "adaptive": "Couleur de l’appareil",
+    "windows": "Accent Windows",
+    "browser": "Accent du navigateur",
+    "fallback": "Accent système indisponible. Choisissez une couleur ou un fond d’écran.",
+    "azure": "Azur",
+    "fern": "Fougère",
+    "honey": "Miel",
+    "coral": "Corail",
+    "plum": "Prune",
+    "stone": "Pierre",
+    "custom": "Sur mesure",
+    "wallpaper": "Fond d’écran",
+    "invalid": "Choisissez un fichier JPEG, PNG ou WebP de 16 Mo maximum.",
+    "private": "L’image reste sur cet appareil. Flow enregistre uniquement la couleur."
+  },
+  "aboutFlow": {
+    "title": "À propos de Flow",
+    "lead": "Regardez vos films, séries et collections depuis un PC ou un serveur domestique. Reprenez la lecture ou envoyez la vidéo sur un autre écran.",
+    "connect": "Quel lanceur choisir ?",
+    "local": "Sur ce PC",
+    "localHint": "Pour regarder sur un seul PC. Seules les applications de cet ordinateur peuvent se connecter.",
+    "lan": "Réseau local",
+    "lanHint": "Pour les téléphones et téléviseurs d’un réseau de confiance. Identifiez-vous pour gérer la bibliothèque. Le code QR donne accès au seul fichier choisi.",
+    "project": "Projet et crédits",
+    "origin": "Flow repose sur TorrServer et le moteur libtorrent de TorrServer-LT. Les deux lanceurs de la version personnelle partagent la bibliothèque et les réglages.",
+    "releases": "Versions",
+    "issues": "Signaler un problème",
+    "notices": "Licences tierces"
+  },
   "studio": {
     "resume": "Reprendre",
     "series": "Série",

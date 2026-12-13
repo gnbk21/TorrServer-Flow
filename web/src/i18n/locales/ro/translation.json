@@ -1,4 +1,38 @@
 {
+  "look": {
+    "skin": "Stilul interfeței",
+    "studio": "Studio",
+    "aurora": "Auroră",
+    "minimal": "Minimal",
+    "adaptive": "Culoarea dispozitivului",
+    "windows": "Accent Windows",
+    "browser": "Accentul browserului",
+    "fallback": "Accent indisponibil. Alege o culoare sau o imagine de fundal.",
+    "azure": "Azur",
+    "fern": "Ferigă",
+    "honey": "Miere",
+    "coral": "Coral",
+    "plum": "Prună",
+    "stone": "Piatră",
+    "custom": "Personalizat",
+    "wallpaper": "Din fundal",
+    "invalid": "Alege un fișier JPEG, PNG sau WebP de maximum 16 MB.",
+    "private": "Imaginea rămâne pe dispozitiv. Flow salvează doar culoarea."
+  },
+  "aboutFlow": {
+    "title": "Despre Flow",
+    "lead": "Urmărește filme, seriale și colecții de pe PC sau serverul de acasă. Reia redarea sau trimite videoclipul pe alt ecran.",
+    "connect": "Cum pornesc Flow?",
+    "local": "Local",
+    "localHint": "Pentru un singur PC. Se pot conecta doar aplicațiile de pe acest calculator.",
+    "lan": "Rețea locală",
+    "lanHint": "Pentru telefoane și televizoare într-o rețea de încredere. Autentifică-te pentru a gestiona biblioteca. Codul QR deschide doar fișierul ales.",
+    "project": "Proiect și contribuții",
+    "origin": "Flow se bazează pe TorrServer și motorul libtorrent din TorrServer-LT. Ambele moduri ale versiunii personale folosesc aceeași bibliotecă și aceleași setări.",
+    "releases": "Versiuni",
+    "issues": "Raportează o problemă",
+    "notices": "Licențe terțe"
+  },
   "studio": {
     "resume": "Continuă",
     "series": "Serial",
