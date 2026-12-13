@@ -1,5 +1,8 @@
 {
   "look": {
+    "glassOn": "On",
+    "glassOff": "Off",
+    "glass": "Glass effects",
     "skin": "Surface style",
     "studio": "Studio",
     "aurora": "Aurora",

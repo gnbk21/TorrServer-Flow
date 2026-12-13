@@ -186,7 +186,7 @@ input[type="checkbox"] {
 .shelf-link:active {
   transform: scale(0.98);
 }
-.overview > section.min-h-52:first-of-type,
+.overview > .overview-start,
 .add-hero {
   position: relative;
   overflow: hidden;
@@ -197,11 +197,11 @@ input[type="checkbox"] {
   border-radius: 2rem;
   min-height: 0;
 }
-.overview > section.min-h-52:first-of-type h2 {
+.overview > .overview-start.panel h2 {
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 800;
 }
-.overview > section.min-h-52:first-of-type p {
+.overview > .overview-start p {
   color: inherit;
   max-width: 42rem;
 }
@@ -479,14 +479,14 @@ p.panel[role="status"] {
   color: var(--flow-primary);
   margin: 0;
 }
-.overview > section.min-h-52:first-of-type {
+.overview > .overview-start {
   min-height: 13.7rem;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: flex-start;
 }
-.overview > section.min-h-52:first-of-type > :not(svg) {
+.overview > .overview-start > :not(.wave-art) {
   max-width: 62%;
 }
 .shelf-placeholder h2 {
@@ -507,14 +507,18 @@ p.panel[role="status"] {
 @media (max-width: 760px) {
   .wave-art {
     height: auto;
+    width: min(8.5rem, 35%);
+    top: 0.25rem;
+    min-height: 48px;
   }
-  .overview > section.min-h-52:first-of-type > :not(svg) {
+  .overview > .overview-start > :not(.wave-art) {
     max-width: 100%;
   }
-  .overview > section.min-h-52:first-of-type h2 {
-    padding-right: min(5.8rem, 24vw);
+  .overview > .overview-start h2 {
+    padding-inline-end: 31%;
+    min-height: 3rem;
   }
-  .overview > section.min-h-52:first-of-type {
+  .overview > .overview-start {
     min-height: 15rem;
   }
 }
@@ -532,16 +536,8 @@ p.panel[role="status"] {
 .wave-art:hover svg {
   transform: scale(1.045);
 }
-.overview > section.min-h-52:first-of-type > .wave-art {
-  max-width: none;
-}
-@media (max-width: 760px) {
-  .wave-art {
-    width: 8.5rem;
-    right: -0.6rem;
-    top: 0.25rem;
-    min-height: 48px;
-  }
+.overview > .overview-start > .wave-art:focus-visible {
+  outline-offset: -5px;
 }
 @media (min-width: 900px) {
   .library-row > .compact-card {

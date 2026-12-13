@@ -30,6 +30,11 @@ export function Appearance() {
     "studio",
     (v): v is string => v === "studio" || v === "aurora" || v === "minimal",
   );
+  const [glass, setGlass] = usePreference(
+    "glass",
+    "auto",
+    (v): v is string => v === "auto" || v === "on" || v === "off",
+  );
   const [color, setColor] = usePreference("color", "#6c63d9", isColor);
   const { source, seed } = useAccent(palette, color);
   const [draft, setDraft] = useState<string>();
@@ -69,9 +74,10 @@ export function Appearance() {
     const root = document.documentElement;
     root.dataset.palette = palette;
     root.dataset.skin = skin;
+    root.dataset.glass = glass;
     root.dataset.motion = motion;
     root.style.fontSize = `${scale}%`;
-  }, [palette, scale, motion, skin]);
+  }, [palette, scale, motion, skin, glass]);
   useLayoutEffect(() => {
     const media = matchMedia("(prefers-color-scheme: dark)");
     const update = () => {
@@ -135,6 +141,16 @@ export function Appearance() {
             ))}
           </select>
         </label>
+        {skin === "aurora" && (
+          <label className="field">
+            {t("look.glass")}
+            <select value={glass} onChange={(e) => setGlass(e.target.value)}>
+              <option value="auto">{t("app.system")}</option>
+              <option value="on">{t("look.glassOn")}</option>
+              <option value="off">{t("look.glassOff")}</option>
+            </select>
+          </label>
+        )}
         <fieldset className="colors">
           <legend>{t("app.expressive.palette")}</legend>
           <button

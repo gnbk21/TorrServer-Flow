@@ -4,6 +4,8 @@
 
 Open **Appearance** in the header or the phone's three-dot menu. Choose Studio, Aurora or Minimal independently of light, dark, system or AMOLED mode. Nine palettes, a custom RGB picker and a six-digit hex field are available. Your existing palette is retained.
 
+**Aurora** blends the current palette into a gradient background and translucent panels. In Appearance, set Glass effects to System to respect reduced transparency, On to request blur, or Off for opaque surfaces. Blur is limited to the narrow navigation bars. AMOLED, reduced motion, increased contrast, short windows and unsupported browsers use opaque navigation. **Minimal** uses a neutral Fluent-inspired layout with Segoe where available, accent marks for navigation and tabs, and 44 px touch targets for primary controls. Both skins keep the same player and library settings.
+
 **Follow device color** is the default for new browser profiles. On the Windows host, open Flow through 127.0.0.1 or localhost to follow the Windows accent. The server reads the current user's DWM accent locally for loopback requests. Other devices use their own browser's CSS AccentColor if provided. A browser may expose a generic value or hide the system color, including Android Monet. In that case choose **Wallpaper** to sample a local image or enter a color manually. Flow retains the color in this browser. Sampling a new wallpaper requires selecting it again.
 
 Click the Flow logo, the footer link or the quick action to open **About Flow**. It shows the running server version, the difference between Local and LAN, credits, project links and dependency notices.

@@ -2,7 +2,7 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
   outputDir: "lab-results",
   testDir: "./e2e",
-  testMatch: "upgrade-performance.lab.ts",
+  testMatch: ["upgrade-performance.lab.ts","skins.lab.ts"],
   workers: 1,
   use: {
     baseURL: "http://127.0.0.1:4173",

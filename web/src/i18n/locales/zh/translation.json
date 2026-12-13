@@ -1,5 +1,8 @@
 {
   "look": {
+    "glassOn": "开启",
+    "glassOff": "关闭",
+    "glass": "玻璃效果",
     "skin": "界面风格",
     "studio": "经典",
     "aurora": "极光",

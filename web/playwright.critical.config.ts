@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
-  testMatch: ["flow13-critical.spec.ts", "colors.spec.ts"],
+  testMatch: ["flow13-critical.spec.ts", "colors.spec.ts", "skins.spec.ts"],
   outputDir: "critical-results",
   workers: 2,
   fullyParallel: true,

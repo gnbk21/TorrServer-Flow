@@ -38,6 +38,7 @@
     ],
     "adaptive",
   );
+  root.dataset.glass = read("glass", ["auto", "on", "off"], "auto");
   root.dataset.skin = read("skin", ["studio", "aurora", "minimal"], "studio");
   if (["custom", "adaptive"].includes(root.dataset.palette)) {
     try {

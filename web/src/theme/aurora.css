@@ -1,0 +1,442 @@
+/* Aurora. Cards share a static field of color. Only the narrow bars sample
+   moving content, so adding rows never creates another backdrop filter. */
+:root[data-skin="aurora"] {
+  --aur-mint: #52dfcf;
+  --aur-orchid: #c995fa;
+  --aur-sky: #81abff;
+  --aur-accent: var(--flow-primary);
+  --aur-edge: rgb(255 255 255 / 0.82);
+  --aur-glint: rgb(255 255 255 / 0.52);
+  --aur-shadow: rgb(30 42 82 / 0.09);
+  --aur-panel: var(--flow-surface);
+  --aur-bar: var(--flow-surface);
+  --aur-control: var(--flow-input);
+  --aur-depth:
+    inset 0 1px 0 var(--aur-edge), inset 0 -1px 0 var(--aur-glint),
+    0 4px 16px var(--aur-shadow);
+  --aur-hero:
+    radial-gradient(
+      ellipse 55% 145% at 98% 100%,
+      color-mix(in srgb, var(--aur-mint) 64%, transparent),
+      transparent 86%
+    ),
+    radial-gradient(
+      ellipse 52% 175% at 76% -42%,
+      color-mix(in srgb, var(--aur-orchid) 83%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      116deg,
+      var(--flow-primary-container) 25%,
+      color-mix(in srgb, var(--aur-sky) 49%, var(--flow-primary-container))
+    );
+}
+:root[data-skin="aurora"][data-theme="dark"] {
+  --aur-edge: rgb(255 255 255 / 0.22);
+  --aur-glint: rgb(255 255 255 / 0.06);
+  --aur-shadow: rgb(0 0 12 / 0.23);
+  --aur-hero:
+    radial-gradient(
+      ellipse 48% 148% at 100% 100%,
+      color-mix(in srgb, var(--aur-mint) 44%, transparent),
+      transparent 84%
+    ),
+    radial-gradient(
+      ellipse 56% 190% at 84% -50%,
+      color-mix(in srgb, var(--aur-orchid) 62%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      116deg,
+      color-mix(in srgb, var(--flow-primary-container) 66%, #090d20) 30%,
+      color-mix(in srgb, var(--aur-sky) 40%, #0d0d21)
+    );
+}
+/* Shift secondary lights with the palette, including a custom device seed. */
+@supports (color: oklch(from red 0.5 c h)) {
+  :root[data-skin="aurora"] {
+    --aur-mint: oklch(from var(--aur-accent) 0.82 0.14 calc(h - 85));
+    --aur-orchid: oklch(from var(--aur-accent) 0.72 0.16 calc(h + 52));
+    --aur-sky: oklch(from var(--aur-accent) 0.72 0.14 calc(h - 20));
+  }
+}
+:root[data-skin="aurora"]:not([data-amoled="true"]) {
+  --flow-bg: color-mix(in srgb, var(--flow-primary-container) 30%, #f7f8fe);
+  --flow-surface: color-mix(in srgb, var(--flow-primary-container) 12%, white);
+  --flow-input: color-mix(in srgb, var(--flow-primary-container) 9%, white);
+  --flow-muted: #494b5c;
+}
+:root[data-skin="aurora"][data-theme="dark"]:not([data-amoled="true"]) {
+  --flow-bg: color-mix(in srgb, var(--flow-primary-container) 16%, #090b16);
+  --flow-surface: color-mix(
+    in srgb,
+    var(--flow-primary-container) 21%,
+    #111523
+  );
+  --flow-input: color-mix(in srgb, var(--flow-primary-container) 16%, #101323);
+  --flow-muted: #c6cbde;
+}
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  :root[data-skin="aurora"]:not([data-glass="off"]):not([data-amoled="true"]) {
+    --aur-panel: color-mix(in srgb, var(--flow-surface) 72%, transparent);
+    --aur-control: color-mix(in srgb, var(--flow-input) 65%, transparent);
+    --aur-field:
+      radial-gradient(
+        ellipse 62% 64% at 13% 0%,
+        color-mix(in srgb, var(--aur-sky) 46%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 54% 78% at 102% 29%,
+        color-mix(in srgb, var(--aur-orchid) 41%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 65% 67% at 33% 100%,
+        color-mix(in srgb, var(--aur-mint) 36%, transparent),
+        transparent
+      );
+  }
+  :root[data-skin="aurora"]:not([data-glass="off"])[data-theme="dark"]:not(
+      [data-amoled="true"]
+    ) {
+    --aur-panel: color-mix(in srgb, var(--flow-surface) 83%, transparent);
+    --aur-opacity: 0.62;
+  }
+  :root[data-skin="aurora"] :is(.flow-shell, .tv-page) {
+    isolation: isolate;
+  }
+  :root[data-skin="aurora"]:not([data-glass="off"]):not([data-amoled="true"])
+    :is(.flow-shell, .tv-page)::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--aur-field);
+    opacity: var(--aur-opacity, 1);
+  }
+  @supports (
+    (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))
+  ) {
+    :root[data-skin="aurora"]:not([data-glass="off"]):not(
+        [data-motion="reduce"],
+        [data-amoled="true"]
+      )
+      .flow-shell
+      > nav,
+    :root[data-skin="aurora"]:not([data-glass="off"]):not(
+        [data-motion="reduce"],
+        [data-amoled="true"]
+      )
+      .flow-shell
+      > div
+      > header {
+      --aur-bar: color-mix(in srgb, var(--flow-surface) 78%, transparent);
+      -webkit-backdrop-filter: blur(12px) saturate(135%);
+      backdrop-filter: blur(12px) saturate(135%);
+    }
+  }
+}
+:root[data-skin="aurora"] .flow-shell > aside {
+  background: linear-gradient(160deg, var(--aur-panel), var(--aur-control));
+  border-inline-end: 1px solid var(--aur-edge);
+  box-shadow: inset -1px 0 0 var(--aur-glint);
+}
+:root[data-skin="aurora"] .flow-shell > div > header,
+:root[data-skin="aurora"] .flow-shell > nav {
+  background: var(--aur-bar);
+  box-shadow:
+    0 1px 0 var(--aur-edge),
+    0 2px 14px var(--aur-shadow);
+}
+:root[data-skin="aurora"] .flow-shell > nav {
+  border: 1px solid var(--aur-edge);
+  border-radius: 1.5rem 1.5rem 0 0;
+  box-shadow:
+    0 -3px 16px var(--aur-shadow),
+    inset 0 1px var(--aur-glint);
+}
+@media (min-width: 48rem) and (max-width: 63.999rem) {
+  :root[data-skin="aurora"] .flow-shell > nav {
+    border-radius: 0 1.5rem 1.5rem 0;
+  }
+}
+:root[data-skin="aurora"]
+  :is(
+    .flow-shell nav a[aria-current="page"],
+    .flow-button-primary,
+    .flow-button.connect,
+    .flow-button[aria-pressed="true"],
+    .launch,
+    .brand svg,
+    .overview .actions a.bg-blue-600
+  ) {
+  background-color: var(--flow-primary);
+  color: var(--flow-on-primary);
+  background-image: linear-gradient(
+    145deg,
+    #ffffff19,
+    transparent 45%,
+    #0000000b
+  );
+  box-shadow:
+    inset 0 1px 0 var(--aur-glint),
+    0 3px 9px var(--aur-shadow);
+}
+:root[data-skin="aurora"]
+  :is(
+    .flow-button-tonal:not([aria-pressed="true"], .connect),
+    .language-control select,
+    [data-appearance] > summary,
+    .overview-widgets summary,
+    .about-project a
+  ) {
+  background: linear-gradient(
+    145deg,
+    var(--aur-control),
+    color-mix(in srgb, var(--flow-primary-container) 48%, var(--aur-panel))
+  );
+  border: 1px solid var(--aur-glint);
+  color: var(--flow-text);
+  box-shadow:
+    inset 0 1px 0 var(--aur-edge),
+    0 2px 5px var(--aur-shadow);
+}
+:root[data-skin="aurora"]
+  :is(
+    .flow-button-tonal:not(:disabled, [aria-pressed="true"], .connect),
+    .about-project a,
+    .overview-widgets summary,
+    [data-appearance] > summary
+  ):is(:hover, :focus-visible),
+:root[data-skin="aurora"] [data-appearance][open] > summary {
+  background: var(--flow-primary-container);
+  color: var(--flow-on-container);
+  border-color: var(--flow-primary);
+}
+:root[data-skin="aurora"]
+  :is(
+    main .panel:not([role="status"]),
+    .library-row,
+    .shelf-link,
+    .cinema-episodes button,
+    .tv-grid a
+  ) {
+  background:
+    linear-gradient(135deg, var(--aur-glint), transparent 35%), var(--aur-panel);
+  border: 1px solid var(--aur-glint);
+  border-top-color: var(--aur-edge);
+  box-shadow: var(--aur-depth);
+}
+:root[data-skin="aurora"]
+  :is(.panel .panel:not([role="status"]), .library-row > article.panel) {
+  background: var(--aur-control);
+  box-shadow: none;
+  border: 1px solid var(--soft-line);
+  border-radius: 1.2rem;
+}
+:root[data-skin="aurora"] .library-row > article.panel {
+  background: transparent;
+  border-color: transparent;
+}
+:root[data-skin="aurora"]
+  :is(
+    .shelf-link:hover,
+    .cinema-episodes button:hover,
+    .tv-grid a:hover,
+    .library-row:focus-within
+  ) {
+  background-color: var(--flow-surface);
+  border-color: var(--flow-primary);
+}
+:root[data-skin="aurora"] .cinema-episodes button[aria-pressed="true"] {
+  background: var(--flow-primary-container);
+  border-color: var(--flow-primary);
+}
+:root[data-skin="aurora"]
+  :is(
+    .overview > .overview-start:not([role="status"]),
+    .add-hero,
+    .about-banner
+  ) {
+  background: var(--aur-hero);
+  color: var(--flow-on-container);
+  border: 1px solid var(--aur-edge);
+  box-shadow: var(--aur-depth);
+  isolation: isolate;
+}
+:root[data-skin="aurora"]
+  :is(.overview > .overview-start, .add-hero, .about-banner)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 43% 135% at 88% -28%,
+      transparent 67%,
+      #ffffff60 67.5%,
+      #ffffff16 68%,
+      transparent 81%
+    ),
+    radial-gradient(
+      ellipse 58% 138% at 96% 139%,
+      transparent 79%,
+      #ffffff7d 79.5%,
+      #ffffff18 80%,
+      transparent 89%
+    );
+  mask-image: linear-gradient(90deg, transparent 45%, black 90%);
+}
+:root[data-skin="aurora"]
+  :is(
+    .flow-dialog,
+    [data-appearance] > .panel,
+    .top-tools[data-open="true"],
+    main [data-settings-actions].panel
+  ) {
+  background: linear-gradient(
+    156deg,
+    color-mix(in srgb, var(--flow-primary-container) 35%, var(--flow-surface)),
+    var(--flow-surface) 37%
+  );
+  border: 1px solid var(--aur-edge);
+  box-shadow:
+    var(--flow-elevation-dialog),
+    inset 0 1px 0 var(--aur-glint);
+}
+:root[data-skin="aurora"] .flow-dialog > header {
+  background: transparent;
+}
+@container flow-header (max-width:58rem) {
+  :root[data-skin="aurora"] .top-tools [data-appearance] > .panel {
+    box-shadow: none;
+    background: var(--flow-bg);
+    border-color: var(--soft-line);
+  }
+}
+:root[data-skin="aurora"] .cinema-hero {
+  background: var(--aur-hero);
+}
+:root[data-skin="aurora"] .cinema-art {
+  background: linear-gradient(145deg, #101528, var(--aur-sky));
+}
+:root[data-skin="aurora"] .cinema-backdrop {
+  filter: none;
+}
+:root[data-skin="aurora"] .art-tint img {
+  filter: none;
+}
+:root[data-skin="aurora"] .cinema-controls {
+  background: var(--aur-panel);
+  border-radius: var(--flow-shape-large);
+  box-shadow: var(--aur-depth);
+  padding: 1rem;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce), (update: slow), (max-height: 380px) {
+  :root[data-skin="aurora"] .flow-shell > nav,
+  :root[data-skin="aurora"] .flow-shell > div > header {
+    --aur-bar: var(--flow-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+
+/* Respect the OS unless the viewer explicitly opts into glass. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-skin="aurora"][data-glass="auto"]:not([data-amoled="true"]) {
+    --aur-panel: var(--flow-surface) !important;
+    --aur-control: var(--flow-input);
+  }
+  :root[data-skin="aurora"][data-glass="auto"] .flow-shell > nav,
+  :root[data-skin="aurora"][data-glass="auto"] .flow-shell > div > header {
+    --aur-bar: var(--flow-surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+:root[data-skin="aurora"] .overview-start .actions a {
+  border-radius: 2rem;
+  font-weight: 650;
+}
+:root[data-skin="aurora"] .overview-start .actions a:not(.bg-blue-600) {
+  background: var(--aur-control);
+  color: var(--flow-primary);
+  border-color: var(--aur-edge);
+}
+/* A single SVG button, with concentric highlights rather than an SVG filter. */
+:root[data-skin="aurora"] .wave-art circle {
+  stroke: var(--aur-edge);
+  stroke-width: 1.5px;
+}
+:root[data-skin="aurora"] .wave-art circle:nth-child(-n + 2) {
+  fill-opacity: 0.66;
+  stroke-width: 4px;
+}
+:root[data-skin="aurora"] :is(.overview-start, .about-banner) p {
+  text-wrap: pretty;
+}
+@media (max-width: 760px) {
+  :root[data-skin="aurora"] :is(.overview-start, .about-banner, .add-hero) {
+    --aur-hero:
+      radial-gradient(
+        ellipse 55% 50% at 100% 0%,
+        color-mix(in srgb, var(--aur-orchid) 55%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        ellipse 72% 45% at 105% 110%,
+        color-mix(in srgb, var(--aur-mint) 68%, transparent),
+        transparent
+      ),
+      var(--flow-primary-container);
+  }
+  :root[data-skin="aurora"]
+    .flow-shell
+    main
+    :is(.overview-start, .about-banner, .add-hero)::before {
+    opacity: 0.42;
+  }
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root[data-skin="aurora"]
+    .flow-shell
+    main
+    :is(
+      .panel,
+      .overview-start,
+      .library-row,
+      .add-hero,
+      .about-banner,
+      .shelf-link,
+      .cinema-episodes button
+    ) {
+    background-image: none;
+    border: 1px solid currentColor;
+  }
+  :root[data-skin="aurora"]
+    .flow-shell
+    main
+    :is(.overview-start, .about-banner, .add-hero) {
+    background: var(--flow-surface);
+    color: var(--flow-text);
+  }
+  :root[data-skin="aurora"]
+    :is(.overview-start, .about-banner, .add-hero)::before {
+    display: none;
+  }
+}
+
+:root[data-skin="aurora"] .tv-grid a span {
+  background: var(--aur-hero);
+  color: var(--flow-on-container);
+}
+:root[data-skin="aurora"] .flow-shell > div > header > .connect:hover {
+  box-shadow: inset 0 0 0 100px color-mix(in srgb, currentColor 8%, transparent);
+}
+:root[data-skin="aurora"] .flow-shell .cinema-controls .actions > * {
+  min-width: 0;
+}

@@ -3,6 +3,8 @@
 @import "./theme/studio.css";
 @import "./theme/interactions.css";
 @import "./theme/skins.css";
+@import "./theme/aurora.css";
+@import "./theme/minimal.css";
 @theme {
   --color-flow-bg: #090d16;
   --color-slate-950: var(--flow-bg);

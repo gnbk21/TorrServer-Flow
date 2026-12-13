@@ -211,11 +211,11 @@ export default function Dashboard() {
           ))}
         </Suspense>
       ) : activity.isPending ? (
-        <section className="panel min-h-52 flex items-center" role="status">
+        <section className="panel overview-start min-h-52 flex items-center" role="status">
           {t("Loading")}
         </section>
       ) : (
-        <section className="panel min-h-52 space-y-3">
+        <section className="panel overview-start min-h-52 space-y-3">
           <Link
             className="wave-art"
             aria-label={t("torrent.files")}

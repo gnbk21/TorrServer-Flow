@@ -1,0 +1,442 @@
+/* Minimal follows the Fluent web hierarchy. Keep native Flow hit targets,
+   semantic colors, the viewer’s accent and the system font fallback. */
+:root[data-skin="minimal"] {
+  --flow-type-family:
+    "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui,
+    sans-serif;
+  --flow-shape-small: 4px;
+  --flow-shape-medium: 4px;
+  --flow-shape-large: 8px;
+  --flow-shape-extra: 8px;
+  --flow-type-label: 0.875rem;
+  --flow-text: #242424;
+  --flow-secondary: #424242;
+  --flow-muted: #555;
+  --flow-border: #707070;
+  --soft-line: #dedede;
+  --flow-input: #fff;
+  --flow-surface: #fff;
+  --flow-surface-hover: #ebebeb;
+  --flow-bg: #f5f5f5;
+  --neutral-chrome: #fafafa;
+  --neutral-stroke: #d1d1d1;
+  --neutral-pressed: #e0e0e0;
+  --shadow-card: 0 0 2px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.14);
+  --shadow-menu: 0 0 2px rgb(0 0 0 / 0.12), 0 8px 16px rgb(0 0 0 / 0.14);
+  --flow-elevation-dialog:
+    0 0 8px rgb(0 0 0 / 0.12), 0 14px 28px rgb(0 0 0 / 0.14);
+}
+:root[data-theme="dark"][data-skin="minimal"] {
+  --flow-text: #fff;
+  --flow-secondary: #e0e0e0;
+  --flow-muted: #c2c2c2;
+  --flow-border: #a3a3a3;
+  --soft-line: #424242;
+  --flow-input: #333;
+  --flow-surface: #292929;
+  --flow-surface-hover: #383838;
+  --flow-bg: #1f1f1f;
+  --neutral-chrome: #242424;
+  --neutral-stroke: #666;
+  --neutral-pressed: #484848;
+  --shadow-card: 0 0 2px #0004, 0 1px 2px #0005;
+  --shadow-menu: 0 0 2px #0004, 0 8px 16px #0005;
+  --flow-elevation-dialog: 0 0 8px #0004, 0 14px 28px #0006;
+}
+:root[data-skin="minimal"][data-amoled="true"] {
+  --flow-bg: black;
+  --neutral-chrome: #090909;
+  --flow-surface: #141414;
+  --flow-input: #1f1f1f;
+}
+:root[data-skin="minimal"] .flow-shell {
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+:root[data-skin="minimal"] .flow-shell .brand {
+  font-weight: 600;
+  letter-spacing: normal;
+  font-size: 1.25rem;
+}
+:root[data-skin="minimal"] .brand svg {
+  border-radius: 7px;
+}
+:root[data-skin="minimal"] .flow-shell main h1 {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  letter-spacing: normal;
+  font-weight: 600;
+  line-height: 1.25;
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  main
+  :is(h2, h3, dt, dd, .episode-line strong) {
+  letter-spacing: normal;
+  font-weight: 600;
+}
+:root[data-skin="minimal"] .flow-shell main h2 {
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+:root[data-skin="minimal"] .flow-shell main h3 {
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+:root[data-skin="minimal"]
+  :is(.flow-shell > aside, .flow-shell > nav, .flow-shell > div > header) {
+  background: var(--neutral-chrome);
+  border-color: var(--soft-line);
+  box-shadow: none;
+}
+:root[data-skin="minimal"] .flow-shell > aside {
+  border-inline-end: 1px solid var(--soft-line);
+  padding-inline: 0.75rem;
+  gap: 1.5rem;
+}
+:root[data-skin="minimal"] .flow-shell > aside > div {
+  padding-inline: 0.625rem;
+}
+:root[data-skin="minimal"] .flow-shell > div > header {
+  border-bottom: 1px solid var(--soft-line);
+}
+:root[data-skin="minimal"] .flow-shell > aside nav a {
+  font-size: 0.875rem;
+  margin-block: 0.25rem;
+  min-height: 44px;
+}
+:root[data-skin="minimal"] .flow-shell nav a,
+:root[data-skin="minimal"] .flow-button[role="tab"] {
+  position: relative;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--flow-text);
+  font-weight: 400;
+}
+:root[data-skin="minimal"] .flow-shell nav a[aria-current="page"],
+:root[data-skin="minimal"] .flow-button[aria-selected="true"] {
+  font-weight: 600;
+  background: var(--flow-surface-hover);
+  color: var(--flow-text);
+}
+:root[data-skin="minimal"] .flow-shell nav a[aria-current="page"] svg {
+  color: var(--flow-primary);
+}
+:root[data-skin="minimal"] .flow-shell nav a[aria-current="page"]::before,
+:root[data-skin="minimal"] .flow-button[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 22%;
+  bottom: 0;
+  height: 3px;
+  background: var(--flow-primary);
+  border-radius: 2px;
+}
+@media (min-width: 48rem) {
+  :root[data-skin="minimal"] .flow-shell nav a[aria-current="page"]::before {
+    inset: auto;
+    inset-inline-start: 0;
+    top: calc(50% - 10px);
+    width: 3px;
+    height: 20px;
+  }
+}
+:root[data-skin="minimal"]
+  :is(
+    .flow-button,
+    .launch,
+    .overview-start .actions a,
+    .about-project a,
+    .overview-widgets summary,
+    .flow-dialog > header button,
+    .flow-chip,
+    .position-chip,
+    .episode-line,
+    .auto-accent,
+    .color-tools label,
+    .language-control select,
+    [data-appearance] > summary
+  ) {
+  border-radius: 4px;
+  font-weight: 600;
+}
+:root[data-skin="minimal"]
+  :is(
+    .flow-button-tonal:not([aria-pressed="true"], [role="tab"], .connect),
+    .overview-start .actions a:not(.bg-blue-600, .flow-button-primary),
+    .about-project a,
+    .overview-widgets summary,
+    .language-control select,
+    [data-appearance] > summary
+  ) {
+  border: 1px solid var(--neutral-stroke);
+  background: var(--flow-surface);
+  color: var(--flow-text);
+}
+:root[data-skin="minimal"]
+  :is(
+    .flow-button,
+    .launch,
+    .overview-widgets summary,
+    .about-project a,
+    .overview .actions a
+  ) {
+  font-size: 0.875rem;
+  line-height: 1.45;
+  padding-block: 0.5rem;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    box-shadow 120ms;
+}
+:root[data-skin="minimal"] .flow-shell > div > header > .connect {
+  background: var(--flow-primary);
+  color: var(--flow-on-primary);
+  border-color: transparent;
+}
+:root[data-skin="minimal"]
+  :is(.flow-button, .launch, .shelf-link):active:not(:disabled) {
+  transform: none;
+}
+@media (hover: hover) {
+  :root[data-skin="minimal"]
+    :is(
+      .flow-button-tonal:not([aria-pressed="true"], .connect),
+      .flow-button[role="tab"],
+      .flow-shell nav a,
+      .about-project a,
+      .overview-widgets summary,
+      [data-appearance] > summary
+    ):hover:not(:disabled) {
+    background: var(--flow-surface-hover);
+    color: var(--flow-text);
+    box-shadow: none;
+  }
+}
+:root[data-skin="minimal"]
+  :is(
+    .flow-button-tonal:not([aria-pressed="true"], .connect),
+    .flow-shell nav a,
+    .about-project a
+  ):active:not(:disabled) {
+  background: var(--neutral-pressed);
+}
+:root[data-skin="minimal"]
+  :is(
+    select,
+    textarea,
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="color"],
+      [type="file"]
+    )
+  ) {
+  border-radius: 4px;
+  border: 1px solid var(--neutral-stroke);
+  border-bottom-color: var(--flow-border);
+  background-color: var(--flow-input);
+  font-weight: 400;
+}
+:root[data-skin="minimal"]
+  :is(
+    select,
+    textarea,
+    input:not(
+      [type="checkbox"],
+      [type="radio"],
+      [type="range"],
+      [type="color"],
+      [type="file"]
+    )
+  ):focus {
+  border-bottom-color: var(--flow-primary);
+  box-shadow: inset 0 -1px var(--flow-primary);
+}
+:root[data-skin="minimal"] :focus-visible {
+  outline: 2px solid var(--flow-text);
+  outline-offset: 2px;
+}
+:root[data-skin="minimal"]
+  :is(.flow-shell, .tv-mode)
+  main
+  :is(
+    .panel,
+    .shelf-link,
+    .library-row,
+    .cinema-hero,
+    .cinema-art,
+    .cinema-episodes button,
+    .art-tint
+  ),
+:root[data-skin="minimal"] .tv-grid a {
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  main
+  :is(.shelf-link, .library-row, .cinema-episodes button) {
+  border: 1px solid var(--soft-line);
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  main
+  :is(.panel .panel, .library-row > article, .field.panel) {
+  box-shadow: none;
+  background: var(--flow-surface);
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  main
+  :is(.library-row > article, .field.panel) {
+  border-radius: 6px;
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  main
+  :is(
+    .shelf-link > span,
+    .shelf-link > img,
+    .continue-item > img,
+    .poster-grid .library-row > article > div:first-child > div:first-child,
+    section > dl > div,
+    section > dl > section,
+    .studio-player
+  ),
+:root[data-skin="minimal"] .tv-grid a :is(span, img) {
+  border-radius: 4px;
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  main
+  .cinema-episodes
+  button[aria-pressed="true"] {
+  border-color: var(--flow-primary);
+  box-shadow: inset 3px 0 var(--flow-primary);
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  main
+  :is(.overview > .overview-start, .about-banner) {
+  background: var(--flow-surface);
+  color: var(--flow-text);
+  border: 1px solid var(--soft-line);
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+:root[data-skin="minimal"] .about-wave {
+  color: var(--flow-primary);
+}
+:root[data-skin="minimal"] .about-banner code {
+  background: var(--flow-bg);
+}
+:root[data-skin="minimal"] .about-banner p {
+  font-size: 1rem;
+}
+:root[data-skin="minimal"] .flow-shell main .add-hero {
+  padding: 0;
+  background: none;
+  color: var(--flow-text);
+  overflow: visible;
+  border-radius: 0;
+}
+:root[data-skin="minimal"] .flow-shell main .cinema-hero {
+  background: #1f1f1f;
+}
+:root[data-skin="minimal"] .cinema-hero:before,
+:root[data-skin="minimal"] .art-tint {
+  display: none;
+}
+:root[data-skin="minimal"] .cinema-backdrop {
+  filter: none;
+}
+:root[data-skin="minimal"] :is(.cinema-art, .tv-grid a span) {
+  background: var(--flow-primary);
+  color: var(--flow-on-primary);
+}
+:root[data-skin="minimal"] .flow-dialog > header {
+  border-color: var(--soft-line);
+}
+:root[data-skin="minimal"]
+  :is(
+    [data-appearance] > .panel,
+    .top-tools[data-open="true"],
+    main [data-settings-actions].panel
+  ) {
+  border-radius: 8px;
+  box-shadow: var(--shadow-menu);
+}
+:root[data-skin="minimal"] .flow-dialog {
+  box-shadow: var(--flow-elevation-dialog);
+}
+@media (max-width: 639px) {
+  :root[data-skin="minimal"] .flow-dialog {
+    border-radius: 8px 8px 0 0;
+  }
+}
+@container flow-header (max-width:58rem) {
+  :root[data-skin="minimal"] .top-tools [data-appearance] > .panel {
+    box-shadow: none;
+  }
+}
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :root[data-skin="minimal"] select:not([multiple], [size])::picker(select) {
+    border-radius: 8px;
+    box-shadow: var(--shadow-menu);
+  }
+  :root[data-skin="minimal"] select:not([multiple], [size]) option {
+    border-radius: 4px;
+  }
+}
+
+:root[data-skin="minimal"]
+  .flow-shell
+  :is(.flow-button, .launch, .overview-start .actions a) {
+  min-height: 44px;
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  .cinema-controls
+  :is(.flow-button-primary, .launch) {
+  font-size: 1rem;
+  min-height: 48px;
+}
+:root[data-skin="minimal"] .flow-shell nav a[aria-current="page"]:hover {
+  background: var(--neutral-pressed);
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  :root[data-skin="minimal"]
+    .flow-shell
+    :is(
+      .panel,
+      .library-row,
+      .flow-button,
+      .overview-widgets summary,
+      .shelf-link,
+      select,
+      input,
+      textarea
+    ) {
+    border-color: currentColor;
+  }
+}
+
+:root[data-skin="minimal"] .flow-shell main .overview-start.panel h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+:root[data-skin="minimal"] .tv-mode .flow-button {
+  font-size: inherit;
+}
+:root[data-skin="minimal"]
+  .tv-mode
+  :is(.cinema-episodes button, .cinema-art, .cinema-hero) {
+  border-radius: 8px;
+}
+:root[data-skin="minimal"]
+  .flow-shell
+  .flow-button[role="tab"][aria-selected="false"] {
+  font-weight: 400;
+}

@@ -45,6 +45,7 @@ test("saved preference validation is identical before React loads", () => {
     theme: "dark",
     palette: "lagoon",
     skin: "studio",
+    glass: "auto",
     density: "compact",
     motion: "reduce",
   });
@@ -66,5 +67,14 @@ test("every bundled swatch and skin survives the first paint", () => {
     });
     assert.equal(root.dataset.palette, palette);
     assert.equal(root.dataset.skin, "aurora");
+  }
+});
+
+test("Aurora glass follows the system by default and validates manual overrides", () => {
+  for (const v of ["on", "off", "auto", "invalid", true]) {
+    const root = run({
+      getItem: (key) => (key === "flow.ui.glass" ? JSON.stringify(v) : null),
+    });
+    assert.equal(root.dataset.glass, v === "on" || v === "off" ? v : "auto");
   }
 });

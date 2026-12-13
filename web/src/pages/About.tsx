@@ -16,7 +16,7 @@ export default function About() {
   return (
     <div className="flow-about">
       <section className="about-banner">
-        <Waves aria-hidden className="wave-art" strokeWidth={0.8} />
+        <Waves aria-hidden className="about-wave" strokeWidth={0.8} />
         <h1>{t("aboutFlow.title")}</h1>
         <p>{t("aboutFlow.lead")}</p>
         <code>{version.data || "TorrServer-Flow"}</code>

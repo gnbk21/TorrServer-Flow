@@ -1,5 +1,8 @@
 {
   "look": {
+    "glassOn": "Activate",
+    "glassOff": "Dezactivate",
+    "glass": "Efecte de sticlă",
     "skin": "Stilul interfeței",
     "studio": "Studio",
     "aurora": "Auroră",

@@ -33,61 +33,6 @@
     --flow-primary-container: oklch(from var(--flow-seed) 0.36 min(c, 0.085) h);
   }
 }
-:root[data-skin="aurora"]:not([data-amoled="true"]) {
-  --flow-bg: color-mix(in srgb, var(--flow-primary-container) 34%, #fafafa);
-  --flow-surface: color-mix(in srgb, var(--flow-primary-container) 12%, white);
-  --flow-input: color-mix(in srgb, var(--flow-primary-container) 9%, white);
-}
-:root[data-theme="dark"][data-skin="aurora"]:not([data-amoled="true"]) {
-  --flow-bg: color-mix(in srgb, var(--flow-primary-container) 17%, #0e0e13);
-  --flow-input: color-mix(in srgb, var(--flow-primary-container) 14%, #141416);
-  --flow-surface: color-mix(
-    in srgb,
-    var(--flow-primary-container) 18%,
-    #17171c
-  );
-}
-:root[data-skin="aurora"] .flow-shell > aside {
-  background: linear-gradient(
-    165deg,
-    var(--flow-primary-container),
-    var(--flow-bg) 60%
-  );
-}
-:root[data-skin="aurora"] .flow-shell > aside nav a[aria-current="page"] {
-  background: var(--flow-primary);
-  color: var(--flow-on-primary);
-}
-:root[data-skin="aurora"] main .panel {
-  border-radius: var(--flow-shape-extra);
-  border-color: color-mix(in srgb, var(--flow-primary) 18%, transparent);
-  box-shadow: 0 8px 26px
-    color-mix(in srgb, var(--flow-primary-container) 16%, transparent);
-}
-:root[data-skin="minimal"] {
-  --flow-type-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  --flow-shape-small: 0.45rem;
-  --flow-shape-medium: 0.65rem;
-  --flow-shape-large: 0.85rem;
-  --flow-shape-extra: 1rem;
-}
-:root[data-skin="minimal"]
-  :is(
-    .flow-shell .panel,
-    .flow-button,
-    .flow-shell nav a,
-    .flow-dialog,
-    .brand svg,
-    [data-appearance] > summary,
-    #language,
-    .episode-line
-  ) {
-  border-radius: var(--flow-shape-medium);
-}
-:root[data-skin="minimal"] main .panel {
-  box-shadow: none;
-  border-color: color-mix(in srgb, var(--flow-border) 48%, transparent);
-}
 .colors {
   min-width: 0;
   display: grid;
@@ -230,7 +175,7 @@
   color: var(--flow-on-container);
   padding: clamp(1.3rem, 4vw, 3.8rem);
 }
-.wave-art {
+.about-wave {
   position: absolute;
   width: 55%;
   height: auto;

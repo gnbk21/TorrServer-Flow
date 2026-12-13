@@ -1,5 +1,8 @@
 {
   "look": {
+    "glassOn": "Activés",
+    "glassOff": "Désactivés",
+    "glass": "Effets de verre",
     "skin": "Style de l’interface",
     "studio": "Studio",
     "aurora": "Aurore",
