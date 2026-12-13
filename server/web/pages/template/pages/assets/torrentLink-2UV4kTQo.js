@@ -1,0 +1,1 @@
+function e(e){return/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i.test(e)}function t(t,n){if(!e(t))throw Error(`Invalid torrent identity`);return`magnet:?xt=${t.length===64?`urn:btmh:1220`:`urn:btih:`}${t.toLowerCase()}${n?`&dn=${encodeURIComponent(n)}`:``}`}export{t as n,e as t};

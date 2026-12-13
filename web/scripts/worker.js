@@ -62,6 +62,7 @@ self.addEventListener("fetch", (event) => {
 
 // Keep the previous worker serving active tabs until an explicit, safe swap.
 self.addEventListener("message", (event) => {
+  if (event.origin !== self.location.origin) return;
   if (event.data !== "activate-flow" || !event.source?.id) return;
   event.waitUntil(
     (async () => {

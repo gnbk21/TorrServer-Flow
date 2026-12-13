@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "stable_approved": true,
+  "stable_approved": false,
   "evidence": [
     {
       "date": "2026-10-09",
@@ -727,7 +727,9 @@
       "owner_installation_replaced": false
     }
   ],
-  "remaining": [],
+  "remaining": [
+    "Qualify the follow-up interface guards and record their exact source revision before tagging."
+  ],
   "publication_policy": {
     "owner_authorized": true,
     "authorization": "Owner authorized stable 1.6.0 after automated and package checks, with the unverified field checks disclosed in the release notes.",

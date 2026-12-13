@@ -1,5 +1,6 @@
 import { useRef, useState, useMemo, lazy, Suspense, useEffect } from "react";
-import { Link, useParams } from "react-router-dom";
+import { isTorrentHash } from "../lib/torrentLink";
+import { Link, Navigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { flowApi } from "../api/flow";
@@ -58,6 +59,8 @@ async function fetchArt(name: string, signal: AbortSignal) {
 }
 export default function Series({ tv = false }: { tv?: boolean }) {
   const { hash = "" } = useParams();
+  if (!isTorrentHash(hash))
+    return <Navigate replace to={tv ? "/tv" : "/torrents"} />;
   return <SeriesContent key={hash} hash={hash} tv={tv} />;
 }
 function SeriesContent({ hash, tv }: { hash: string; tv: boolean }) {

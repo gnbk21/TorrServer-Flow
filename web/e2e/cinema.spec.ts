@@ -254,3 +254,26 @@ test("a movie with measured progress restores a single resume action", async ({
   ).toHaveCount(1);
   await expect(page.locator(".season-actions")).toHaveCount(0);
 });
+
+test("invalid series identifiers return to the library without loading a player", async ({
+  page,
+}) => {
+  await library(page);
+  const lookups: string[] = [];
+  page.on("request", (request) => {
+    if (
+      new URL(request.url()).pathname === "/torrents" &&
+      request.postData()?.includes("invalid-id")
+    )
+      lookups.push(request.url());
+  });
+  for (const [from, to] of [
+    ["series", "torrents"],
+    ["tv", "tv"],
+  ]) {
+    await page.goto("/#/" + from + "/invalid-id");
+    await expect.poll(() => new URL(page.url()).hash).toBe("#/" + to);
+    await expect(page.locator(".cinema-controls")).toHaveCount(0);
+  }
+  expect(lookups).toEqual([]);
+});

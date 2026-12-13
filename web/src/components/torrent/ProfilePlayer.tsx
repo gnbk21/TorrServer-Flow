@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { useProfile } from "../../hooks/profile";
+import { isTorrentHash } from "../../lib/torrentLink";
 import VideoPlayer from "./VideoPlayer";
 type Props = Omit<
   ComponentProps<typeof VideoPlayer>,
@@ -15,28 +16,28 @@ export default function ProfilePlayer(props: Props) {
       onTiming={
         shelf && !save.isPending
           ? (key, value) => {
-              const timing = Object.fromEntries(
+              const timing = new Map(
                 Object.entries(shelf.timing)
                   .filter(([id]) => id !== key)
                   .slice(-499),
               );
-              if (value) timing[key] = value;
-              save.mutate({ timing });
+              if (value) timing.set(key, value);
+              save.mutate({ timing: Object.fromEntries(timing) });
             }
           : undefined
       }
-      series={shelf?.series[hash]}
+      series={isTorrentHash(hash) ? shelf?.series[hash] : undefined}
       subtitleIndex={
         props.subtitleIndex ?? shelf?.subtitles[hash + ":" + index]
       }
       saveFailed={save.isError}
       onRemember={
-        shelf && !save.isPending
+        shelf && isTorrentHash(hash) && !save.isPending
           ? (preference) => {
-              const series = { ...shelf.series };
-              if (preference) series[hash] = preference;
-              else delete series[hash];
-              save.mutate({ series });
+              const series = new Map(Object.entries(shelf.series));
+              if (preference) series.set(hash, preference);
+              else series.delete(hash);
+              save.mutate({ series: Object.fromEntries(series) });
             }
           : undefined
       }

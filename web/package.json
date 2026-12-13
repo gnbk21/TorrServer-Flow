@@ -8,7 +8,7 @@
     "build": "node scripts/theme.mjs --check && tsc && vite build && node scripts/notices.mjs && node scripts/offline.mjs",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint src && node --test scripts/linter-glob-compat.test.mjs && node --test scripts/appearance.test.mjs",
+    "lint": "eslint src && node --test scripts/linter-glob-compat.test.mjs && node --test scripts/appearance.test.mjs scripts/worker.test.mjs",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test",
     "test:lab": "playwright test --config playwright.lab.config.ts",
