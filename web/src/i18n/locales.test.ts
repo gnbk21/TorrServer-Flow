@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import shell from "virtual:flow-en-shell";
+import settings from "virtual:flow-en-settings";
 import en from "./locales/en/translation.json";
 const resources = import.meta.glob<{ default: Record<string, unknown> }>(
   "./locales/*/translation.json",
@@ -22,8 +24,18 @@ function flatten(
 }
 describe("modern language coverage", () => {
   const english = flatten(en);
+  it("splits the fallback without losing settings keys or shared player labels", () => {
+    const startup = flatten(shell);
+    const deferred = flatten(settings);
+    expect(startup["settings.fields.TrackTimecode"]).toBeTruthy();
+    expect(startup["SettingsDialog.CacheSize"]).toBeTruthy();
+    expect(startup["settings.tabs.general"]).toBeUndefined();
+    expect(Object.keys(deferred).length).toBeGreaterThan(100);
+    expect(Object.keys(deferred).filter((key) => key in startup)).toEqual([]);
+    expect({ ...startup, ...deferred }).toEqual(english);
+  });
   const keys = Object.keys(english).filter((key) =>
-    /^(studio|nav|status|dashboard|flow|torrent|pairing|search|settings|runtime|app|reliability)\./.test(
+    /^(look|aboutFlow|studio|nav|status|dashboard|flow|torrent|pairing|search|settings|runtime|app|reliability)\./.test(
       key,
     ),
   );

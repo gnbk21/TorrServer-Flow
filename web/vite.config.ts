@@ -1,4 +1,5 @@
 import { defineConfig, type ViteDevServer } from "vite";
+import { localeChunks } from "./scripts/localeChunks.ts";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { readFileSync } from "node:fs";
@@ -60,6 +61,7 @@ function installMockAPI(server: Pick<ViteDevServer, "middlewares">) {
 export default defineConfig({
   plugins: [
     react(),
+    localeChunks(),
     tailwindcss(),
     {
       name: "flow-isolated-browser-fixtures",

@@ -67,6 +67,11 @@ for (const skin of ["aurora", "minimal"]) {
       const wave = page.locator(".overview-start .wave-art");
       await expect(wave).toBeVisible();
       await checkLayout(page);
+      if (skin === "minimal")
+        await expect(page.locator("#language")).toHaveCSS(
+          "border-radius",
+          "4px",
+        );
       if (width === 1440) {
         await page.getByRole("button", { name: "Recent handoffs" }).click();
         await expect(wave).toHaveCSS("position", "absolute");

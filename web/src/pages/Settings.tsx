@@ -1,3 +1,5 @@
+import i18n from "../i18n";
+import settingsStrings from "virtual:flow-en-settings";
 import { api } from "../api/client";
 import { useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -29,6 +31,8 @@ import {
 import { Button } from "../components/common/Button";
 import { Modal } from "../components/common/Modal";
 import { Loading, RequestError } from "../components/common/RequestState";
+// Install the fallback before the lazy route renders, including on deep links.
+i18n.addResourceBundle("en", "translation", settingsStrings, true, false);
 const IntegrationSettings = lazy(
   () => import("../components/settings/IntegrationSettings"),
 );

@@ -184,10 +184,10 @@
     inset 0 1px 0 var(--aur-glint),
     0 3px 9px var(--aur-shadow);
 }
+:root[data-skin="aurora"] #language,
 :root[data-skin="aurora"]
   :is(
     .flow-button-tonal:not([aria-pressed="true"], .connect),
-    .language-control select,
     [data-appearance] > summary,
     .overview-widgets summary,
     .about-project a
@@ -294,7 +294,6 @@
   :is(
     .flow-dialog,
     [data-appearance] > .panel,
-    .top-tools[data-open="true"],
     main [data-settings-actions].panel
   ) {
   background: linear-gradient(
@@ -311,6 +310,10 @@
   background: transparent;
 }
 @container flow-header (max-width:58rem) {
+  :root[data-skin="aurora"] .top-tools[data-open="true"] {
+    box-shadow: var(--flow-elevation-dialog);
+    border: 1px solid var(--aur-edge);
+  }
   :root[data-skin="aurora"] .top-tools [data-appearance] > .panel {
     box-shadow: none;
     background: var(--flow-bg);

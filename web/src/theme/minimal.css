@@ -140,6 +140,7 @@
     height: 20px;
   }
 }
+:root[data-skin="minimal"] #language,
 :root[data-skin="minimal"]
   :is(
     .flow-button,
@@ -153,19 +154,18 @@
     .episode-line,
     .auto-accent,
     .color-tools label,
-    .language-control select,
     [data-appearance] > summary
   ) {
   border-radius: 4px;
   font-weight: 600;
 }
+:root[data-skin="minimal"] #language,
 :root[data-skin="minimal"]
   :is(
     .flow-button-tonal:not([aria-pressed="true"], [role="tab"], .connect),
     .overview-start .actions a:not(.bg-blue-600, .flow-button-primary),
     .about-project a,
     .overview-widgets summary,
-    .language-control select,
     [data-appearance] > summary
   ) {
   border: 1px solid var(--neutral-stroke);
@@ -360,11 +360,7 @@
   border-color: var(--soft-line);
 }
 :root[data-skin="minimal"]
-  :is(
-    [data-appearance] > .panel,
-    .top-tools[data-open="true"],
-    main [data-settings-actions].panel
-  ) {
+  :is([data-appearance] > .panel, main [data-settings-actions].panel) {
   border-radius: 8px;
   box-shadow: var(--shadow-menu);
 }
@@ -377,6 +373,10 @@
   }
 }
 @container flow-header (max-width:58rem) {
+  :root[data-skin="minimal"] .top-tools[data-open="true"] {
+    box-shadow: var(--shadow-menu);
+    border-radius: 8px;
+  }
   :root[data-skin="minimal"] .top-tools [data-appearance] > .panel {
     box-shadow: none;
   }
