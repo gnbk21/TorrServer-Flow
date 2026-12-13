@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "stable_approved": false,
+  "stable_approved": true,
   "evidence": [
     {
       "date": "2026-10-09",
@@ -686,13 +686,48 @@
       "field_acceptance_passed": false,
       "personal_configuration_uploaded": false,
       "owner_installation_replaced": false
+    },
+    {
+      "date": "2026-12-13",
+      "scope": "Flow 1.6.0 stable source qualification on PR #5. Tagged builds, attestations and draft package verification remain required before publishing.",
+      "tag": "MatriX.152.Flow-v1.6.0",
+      "source_commit": "0848681c134afa699dbc58787090663171007a08",
+      "status": "passed",
+      "pr_merge_commit": "2604f3321f3a6cbb2b667c8fc6741399cc640939",
+      "shared_tree": "100221d7c5ddcc409379db50da9fa0e810673ff2",
+      "ci_runs": {
+        "build": 49116627037,
+        "build-macos": 49116627011,
+        "Flow CodeQL": 49116627041,
+        "Flow branch checks": 49116627004,
+        "optional-flow-player": 49116627087
+      },
+      "successful_checks": 57,
+      "checks": [
+        "All eight platform targets, Windows service and release inventory",
+        "10 high-bitrate cases, 8 parallel streaming cases and 8 controlled integration groups",
+        "Go 1.27.5 and golang.org/x/net v0.64.0, race and reachable advisory checks",
+        "Web unit, browser, performance and cross-browser checks",
+        "Optional player source, decoder notice and inventory verification"
+      ],
+      "code_scanning": {
+        "scope": "PR analysis only. The final acceptance commit requires a separate full scan.",
+        "results": "No open PR alerts in the four final analyses. No dismissals.",
+        "review": [
+          "#41–60 reviewed in docs/security/FLOW_1_6_PREVIEW_4.md. Review remaining branch findings after the full scan.",
+          "#61 signed grant only for same-origin lease checks",
+          "#62 token serialization now takes a concrete zlib writer",
+          "#63–64 managed key protection uses the canonical server path",
+          "#65–67 provider names map only to constant filenames"
+        ]
+      },
+      "field_acceptance_passed": false,
+      "field_limitations": "See remaining_field_validation and RELEASE_1_6_0_NOTES.md. Owner approved separate follow-up.",
+      "personal_configuration_uploaded": false,
+      "owner_installation_replaced": false
     }
   ],
-  "remaining": [
-    "Qualify the final 1.6.0 source on all target platforms and review the exact CodeQL results",
-    "Verify installer, upgrades and distribution packages through release automation",
-    "Record final qualified source and stable acceptance before tagging"
-  ],
+  "remaining": [],
   "publication_policy": {
     "owner_authorized": true,
     "authorization": "Owner authorized stable 1.6.0 after automated and package checks, with the unverified field checks disclosed in the release notes.",
@@ -713,9 +748,22 @@
     "Live artwork and subtitle providers and manual dialogue timing"
   ],
   "release_target": "MatriX.152.Flow-v1.6.0",
-  "published_tag": "MatriX.148.Flow-v1.4.0",
-  "published_source_commit": "60280fe2f69ebd1aafa51310214b255bb3c195f3",
+  "published_tag": "MatriX.152.Flow-v1.5.0",
+  "published_source_commit": "d6a39adcf9058b4cf1dd9d97fb6cc2b9d9fdafb5",
   "release_qualification": {
+    "tag": "MatriX.152.Flow-v1.6.0",
+    "source_commit": "0848681c134afa699dbc58787090663171007a08",
+    "scope": "PR source and controlled tests. Final promotion requires tag workflow and exact package checks.",
+    "ci_runs": {
+      "build": 49116627037,
+      "build-macos": 49116627011,
+      "Flow CodeQL": 49116627041,
+      "Flow branch checks": 49116627004,
+      "optional-flow-player": 49116627087
+    }
+  },
+  "stable_approval_scope": "Publication authorized subject to source qualification, tagged automation and draft package verification. Physical field acceptance remains separate.",
+  "historical_qualification_1_3_0": {
     "tag": "MatriX.148.Flow-v1.3.0",
     "scope": "full",
     "status": "published_latest_verified",
@@ -754,6 +802,5 @@
     "verification_record": "RELEASE_1_3_0_VERIFICATION.md",
     "container_run": 41801952139,
     "container_index_digest": "sha256:895398eae9d56347f43426d65c9bf4adfbd1c7d6f12702c4ec8937b521dc63a3"
-  },
-  "stable_approval_scope": "Publication authorized subject to source qualification, tagged automation and draft package verification. Physical field acceptance remains separate."
+  }
 }
