@@ -45,7 +45,7 @@ Flow 1.5.0 advances the reviewed upstream maintenance prefix from `148` to
 independent. Current helpers recognize `145`, `148`, and `152` prefixes and
 compare the Flow version. Historical tags, hashes and download links remain
 unchanged. Pre-1.5 installed Windows update helpers recognize only `145`/`148`:
-install the 1.5.0 Windows package/helper once to cross this boundary, retaining
+install the 1.5.0 or later Windows package/helper once to cross this boundary, retaining
 your existing state/configuration. This naming change grants no new permission
 and does not claim that Flow implements every upstream feature.
 

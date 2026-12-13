@@ -690,25 +690,27 @@
   ],
   "remaining": [
     "Qualify the final 1.6.0 source on all target platforms and review the exact CodeQL results",
-    "Validate physical playback, accessibility, upgrades and endurance as described in RELEASE_1_6_0_NOTES.md",
-    "Record final source SHA and explicit stable release decision"
+    "Verify installer, upgrades and distribution packages through release automation",
+    "Record final qualified source and stable acceptance before tagging"
   ],
   "publication_policy": {
-    "owner_authorized": false,
-    "authorization": "Pending approval for the 1.6.0 release.",
+    "owner_authorized": true,
+    "authorization": "Owner authorized stable 1.6.0 after automated and package checks, with the unverified field checks disclosed in the release notes.",
     "policy": "Stage stable artifacts for verification before making them public.",
     "field_checks_are_not_passed": true,
     "tagged_gate_required": "ts_release.yml rebuilds and verifies the exact tagged source before publication.",
     "requested_release": "MatriX.152.Flow-v1.6.0",
-    "latest_owner_request": "Prepare 1.6.0 for release. Publication is pending.",
-    "further_two_hour_tests": "Pending 1.6.0 endurance validation",
+    "latest_owner_request": "Publish stable 1.6.0 with explicit field limitations.",
+    "further_two_hour_tests": "Unverified and deferred by owner decision on 2026-12-13.",
     "stage_before_publish": "MatriX.152.Flow-v1.6.0"
   },
   "remaining_field_validation": [
     "Representative real-phone playback matrix on Android/Lampa/Just Player",
     "Windows physical PC sleep/wake and live ISP Wi-Fi/cellular handover acceptance",
     "Multi-hour continuous playback resource endurance on physical hardware",
-    "Manual screen-reader accessibility verification"
+    "Manual screen-reader accessibility verification",
+    "Physical Cast and Android TV receivers, simultaneous receivers and reconnection",
+    "Live artwork and subtitle providers and manual dialogue timing"
   ],
   "release_target": "MatriX.152.Flow-v1.6.0",
   "published_tag": "MatriX.148.Flow-v1.4.0",
@@ -753,5 +755,5 @@
     "container_run": 41801952139,
     "container_index_digest": "sha256:895398eae9d56347f43426d65c9bf4adfbd1c7d6f12702c4ec8937b521dc63a3"
   },
-  "stable_approval_scope": "Owner explicitly approved the temporary private draft build after all 58 source jobs passed. Final deliverable is public stable 1.3 marked Latest, only after all mandatory tagged and downloaded-package gates pass."
+  "stable_approval_scope": "Publication authorized subject to source qualification, tagged automation and draft package verification. Physical field acceptance remains separate."
 }

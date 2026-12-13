@@ -1,13 +1,11 @@
 # TorrServer-Flow
 
-> **Development preview** · [Flow 1.6.0 changes, device setup and upgrade guide](RELEASE_1_6_0_NOTES.md). Stable approval is pending. Keep personal state out of release packages.
-
 TorrServer-Flow is a GitHub fork of [TorrServer](https://github.com/YouROK/TorrServer) that carries forward the [TorrServer-LT](https://github.com/trinity-aml/TorrServer-LT) `libtorrent` engine (`v2.1.3`), focused on reliable torrent streaming from a PC or home server to Android players (especially **Just Player** launched from **Lampa**) over a local network.
 
 It preserves TorrServer's piece cache, settings format, and HTTP API while adding an embedded Material 3 web interface, adaptive streaming controls, episode preparation, playback diagnostics, and verified Windows/container packaging.
 
-> **Current release — Flow 1.5.0 (`MatriX.152.Flow-v1.5.0`):** `libtorrent` v2.1.3 + static OpenSSL `3.5.10`, pooled `256 KiB` RAM slabs, batched CGo scheduling, alert-queue zombie eviction fix, multiplexed `/flow/events` SSE telemetry, embedded MKV/MP4 subtitles, optional `?remux=audio` FFmpeg AAC remuxing, 5 Flow MCP tools, and `MatriX.152` parity.
-> [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) · [1.5.0 release](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.152.Flow-v1.5.0) · [Release notes](RELEASE_1_5_0_NOTES.md) · [Security policy](SECURITY.md) · [Documentation index](docs/README.md)
+> **Flow 1.6.0 (`MatriX.152.Flow-v1.6.0`)** adds personal libraries, QR playback links, subtitle timing tools, three interface styles and updated host controls. See the [upgrade guide and known limitations](RELEASE_1_6_0_NOTES.md) before upgrading.
+> [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) · [1.6.0 release](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.152.Flow-v1.6.0) · [Release notes](RELEASE_1_6_0_NOTES.md) · [Security policy](SECURITY.md) · [Documentation index](docs/README.md)
 
 *Note: Standard binaries keep `TorrServer-LT-*` filenames so existing updaters stay compatible. The `Legacy` swarm profile stays default and experimental tuning stays opt-in.*
 
@@ -17,7 +15,7 @@ It preserves TorrServer's piece cache, settings format, and HTTP API while addin
 
 ### Windows (recommended portable bundle)
 
-1. Download **`TorrServer-Flow-windows-amd64-MatriX.152.Flow-v1.5.0.zip`** from the [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) and extract it. (Standalone `TorrServer-LT-windows-amd64.exe` and the optional `-gst.exe` variant for GStreamer HLS transcoding are also published separately; direct playback uses the standard binary and needs no GStreamer install.)
+1. Download **`TorrServer-Flow-windows-amd64-MatriX.152.Flow-v1.6.0.zip`** from the [Latest release](https://github.com/gnbk21/TorrServer-Flow/releases/latest) and extract it. (Standalone `TorrServer-LT-windows-amd64.exe` and the optional `-gst.exe` variant for GStreamer HLS transcoding are also published separately; direct playback uses the standard binary and needs no GStreamer install.)
 2. Start the server with a dedicated port and state folder:
 
    ```powershell

@@ -1,6 +1,8 @@
 # Current project status
 
-Updated 13 December 2026. Flow 1.6.0 is in personal preview. See [candidate notes and remaining checks](RELEASE_1_6_0_NOTES.md). The 1.5.0 records below describe the previous release. They do not approve publication of 1.6.0.
+Updated 13 December 2026. [Flow 1.6.0](RELEASE_1_6_0_NOTES.md) adds personal profiles, mobile handoffs and new appearance options. See [release acceptance](RELEASE_ACCEPTANCE.json) for qualification scope and [GitHub Releases](https://github.com/gnbk21/TorrServer-Flow/releases/latest) for published packages. Physical playback, screen-reader and endurance checks remain open.
+
+## Previous releases
 
 | Area | Current state | Remaining gate |
 | --- | --- | --- |

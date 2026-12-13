@@ -1,4 +1,8 @@
-# Flow 1.6.0 · release candidate notes
+# Flow 1.6.0 · release notes
+
+Flow 1.6.0 brings movies, TV shows and mixed collections into a redesigned library. Resume on this device, scan a QR code to watch on a phone, or manage active playback links from Overview.
+
+**Before upgrading**, back up your state directory. Host-only controls and network destinations have changed. Read the migration steps below, especially for remote administration and MSX.
 
 ## Appearance and About Flow
 
@@ -39,20 +43,18 @@ The installable app keeps static interface assets offline. Login, library and pl
 ## Upgrade and rollback
 
 1. Stop the old server cleanly. Keep a private backup of the entire state directory plus the old binary and its launch configuration.
-2. Stage the candidate separately. Test on a copy of the state using a separate port. Never run two processes against one writable state directory. Keep your existing account database private.
-3. Review the [host controls and migration notes](docs/security/FLOW_1_6_PREVIEW_4.md). Local file imports from the web must use upload. Configuring disk paths, TLS and service endpoints requires direct local management. MSX file sharing and private network destinations require explicit host configuration.
-4. Verify the library, playback, network binding, auth and bookmarks on the candidate. Older clients retain their shared viewing records. Individual profiles are separate.
-5. To roll back, stop the candidate and restore the old executable, launch configuration and the matching backup. Save new profile files separately before restoring. If an older shell remains visible, close stale tabs and unregister the service worker for that origin.
+2. Stage 1.6.0 separately. Test on a copy of the state using a separate port. Never run two processes against one writable state directory. Keep your existing account database private.
+3. Review the [host controls and migration notes](https://github.com/gnbk21/TorrServer-Flow/blob/MatriX.152.Flow-v1.6.0/docs/security/FLOW_1_6_PREVIEW_4.md). Local file imports from the web must use upload. Configuring disk paths, TLS and service endpoints requires direct local management. MSX file sharing and private network destinations require explicit host configuration.
+4. Verify the library, playback, network binding, auth and bookmarks on 1.6.0. Older clients retain their shared viewing records. Individual profiles are separate.
+5. To roll back, stop 1.6.0 and restore the old executable, launch configuration and the matching backup. Save new profile files separately before restoring. If an older shell remains visible, close stale tabs and unregister the service worker for that origin.
 
-## Qualification before stable publication
+## Verification limits
 
-The release record is pending. Keep the historical qualification separate from current evidence. Run native builds for each supported platform, installer and package verification, dependency inventories, SBOM and provenance checks on the actual candidate. Review current CodeQL findings and record the decision on each. Complete the physical device, accessibility and endurance checks below or explicitly document any agreed scope change.
+Automated tests use controlled libraries, browser simulations and local media. The following checks remain unverified for this release.
 
-- Play a film beyond two hours with seeking, a pause, a connection change and a resume. Inspect CPU, memory, disk and stalled playback. Verify both expiry and revocation with short-lived links.
-- Play a TV series via QR using a real Android phone, Just Player Pro, external captions and the next episode. Test Lampa authentication and the approved application origin on the LAN.
-- Check two independent receivers for one file. Renew one, revoke the other and confirm the first still plays. Test a physical Cast receiver, disconnect and reconnect, remote navigation on TV and sleep/wake on Windows.
-- Verify consent, matches and failure handling with configured artwork and caption providers. Check subtitle timing against dialogue in multiple scenes and test a screen reader.
-
-After qualification, record a passing entry with `tag`, full `source_commit` and `status` equal to `passed` in RELEASE_ACCEPTANCE.json. The approval commit must change that file alone and directly follow the qualified revision. Set the target and publication policy to the actual tag, record explicit authorization and clear outstanding work only after reconciliation. The release workflow checks for a successful Flow CodeQL run on the approval commit. It stages the 1.6.0 package as a draft. Review exact-tag artifacts before publishing.
+- Physical Android QR handoff to Just Player Pro, external captions and Lampa authentication on a live LAN
+- Physical Cast and TV receivers, concurrent receiver behavior, remote navigation and reconnects
+- Live artwork and caption providers with personal credentials, and subtitle timing against real dialogue
+- Manual screen-reader use, Windows sleep and wake, changes between Wi-Fi and mobile data, and continuous playback beyond two hours on physical hardware
 
 References include the [Google Web Sender guide](https://developers.google.com/cast/docs/web_sender/integrate), [TVmaze API](https://www.tvmaze.com/api) and [service worker activation documentation](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerGlobalScope/skipWaiting).
