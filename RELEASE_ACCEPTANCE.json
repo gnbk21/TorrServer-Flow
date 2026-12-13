@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "stable_approved": false,
+  "stable_approved": true,
   "evidence": [
     {
       "date": "2026-10-09",
@@ -725,11 +725,50 @@
       "field_limitations": "See remaining_field_validation and RELEASE_1_6_0_NOTES.md. Owner approved separate follow-up.",
       "personal_configuration_uploaded": false,
       "owner_installation_replaced": false
+    },
+    {
+      "date": "2026-12-14",
+      "scope": "Flow 1.6.0 stable source qualification on PR #6. Tagged builds, attestations and draft package verification remain required before publishing.",
+      "tag": "MatriX.152.Flow-v1.6.0",
+      "source_commit": "cdd53f5cd80203c94b47723ad028eea5852d6301",
+      "status": "passed",
+      "pr_merge_commit": "824b6e3ab1f42ed424998cd6c06450dce2671510",
+      "shared_tree": "f402e9da6e2cdd61b37d7a7378deb816d6522503",
+      "ci_runs": {
+        "build": 49123457936,
+        "build-macos": 49123457911,
+        "Flow CodeQL": 49123457912,
+        "Flow branch checks": 49123457946,
+        "optional-flow-player": 49123457829
+      },
+      "successful_checks": 57,
+      "checks": [
+        "All eight platform targets, Windows service and release inventory",
+        "10 high-bitrate cases, 8 parallel streaming cases and 8 controlled integration groups",
+        "Go 1.27.5 and golang.org/x/net v0.64.0, race and reachable advisory checks",
+        "Web unit, browser, performance and cross-browser checks",
+        "Optional player source, decoder notice and inventory verification"
+      ],
+      "code_scanning": {
+        "scope": "PR #6 and review of the preceding master scan at f9140f39. Verify remaining branch findings again on the final commit.",
+        "results": "No open PR alerts in the four final PR analyses. 13 full-branch native findings remain under the documented host trust model. No dismissals.",
+        "review": [
+          "#68, #69 now require a matching service-worker message origin and the single matching client before activation. #70, #71 validate 40/64 hexadecimal IDs and store series preferences through Map.",
+          "#41, #42, #47 are configured JacRed and Torznab calls. Restrict service configuration and tests to direct local management. Operators must trust configured destinations.",
+          "#43, #48 are torrent and MSX imports. Retain destination checks, explicit LAN grants and redirect restrictions. Leave private network grants unset unless needed.",
+          "#44, #45, #46 are artwork or tracker requests. Keep host-configured base URLs and connection policy. Do not accept untrusted host configuration.",
+          "#50, #53 access the configured cache and preparation directories. Host-only root settings, portable backup exclusions and local filesystem permissions remain essential.",
+          "#56, #60, #72 read host-selected certificates. Certificate parsing and size limits constrain output. The TLS download returns only re-encoded public certificates. Certificate paths and their directories must remain host-controlled.",
+          "See docs/security/FLOW_1_6_PREVIEW_4.md for configuration assumptions, particularly forwarding headers on loopback proxies."
+        ]
+      },
+      "field_acceptance_passed": false,
+      "field_limitations": "See remaining_field_validation and RELEASE_1_6_0_NOTES.md. Owner approved separate follow-up.",
+      "personal_configuration_uploaded": false,
+      "owner_installation_replaced": false
     }
   ],
-  "remaining": [
-    "Qualify the follow-up interface guards and record their exact source revision before tagging."
-  ],
+  "remaining": [],
   "publication_policy": {
     "owner_authorized": true,
     "authorization": "Owner authorized stable 1.6.0 after automated and package checks, with the unverified field checks disclosed in the release notes.",
@@ -754,14 +793,14 @@
   "published_source_commit": "d6a39adcf9058b4cf1dd9d97fb6cc2b9d9fdafb5",
   "release_qualification": {
     "tag": "MatriX.152.Flow-v1.6.0",
-    "source_commit": "0848681c134afa699dbc58787090663171007a08",
+    "source_commit": "cdd53f5cd80203c94b47723ad028eea5852d6301",
     "scope": "PR source and controlled tests. Final promotion requires tag workflow and exact package checks.",
     "ci_runs": {
-      "build": 49116627037,
-      "build-macos": 49116627011,
-      "Flow CodeQL": 49116627041,
-      "Flow branch checks": 49116627004,
-      "optional-flow-player": 49116627087
+      "build": 49123457936,
+      "build-macos": 49123457911,
+      "Flow CodeQL": 49123457912,
+      "Flow branch checks": 49123457946,
+      "optional-flow-player": 49123457829
     }
   },
   "stable_approval_scope": "Publication authorized subject to source qualification, tagged automation and draft package verification. Physical field acceptance remains separate.",
