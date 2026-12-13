@@ -89,7 +89,7 @@
     status.textContent = expired;
   }
   const match =
-    /^\/flow\/play\/([a-zA-Z0-9_.-]+)(?:\/media\.[a-z0-9]{1,8})?$/.exec(path);
+    /^\/flow\/play\/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]{43})(?:\/media\.[a-z0-9]{1,8})?$/.exec(path);
   if (!match || !Number.isFinite(expiry))
     return unavailable();
   const url = location.origin + path;
@@ -197,7 +197,13 @@
   if (params.has("retry")) status.textContent = recovery;
   async function verifyLifetime(){
     try {
-      const response=await fetch(path+"?lease=1",{cache:"no-store",credentials:"omit"});
+      // The lease belongs to the signed grant, independent of its media suffix.
+      const response = await fetch("/flow/play/" + encodeURIComponent(match[1]) + "?lease=1", {
+        cache: "no-store",
+        credentials: "omit",
+        mode: "same-origin",
+        redirect: "error",
+      });
       if(!response.ok)return unavailable();
       expiry=Date.parse((await response.json()).expires);
       if(!Number.isFinite(expiry)||expiry<=Date.now())return unavailable();

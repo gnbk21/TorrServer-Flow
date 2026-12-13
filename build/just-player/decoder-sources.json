@@ -189,14 +189,14 @@
     },
     {
       "name": "pffft",
-      "url": "https://bitbucket.org/jpommier/pffft/get/d7a4c0206a29423478776d6b23a37bbb308f21d5.tar.gz",
+      "url": "https://codeload.github.com/lgirdwood/pffft/tar.gz/d7a4c0206a29423478776d6b23a37bbb308f21d5",
       "revision": "d7a4c0206a29423478776d6b23a37bbb308f21d5",
-      "sha256": "9621a1b63ef456024b7287559ba33d4ed18dcef292f90aced5f9c970ff0343e6",
-      "bytes": 46894,
+      "sha256": "cbda79cc8c880d820f826165a4a8988282ee60cdcafc362ab922027795bdf3c4",
+      "bytes": 46921,
       "archive": "pffft.tar.gz",
       "scope": "IAMF declared dependency sources; inclusion does not assert every target is linked",
       "required_notices": [
-        "jpommier-pffft-d7a4c0206a29/pffft.c"
+        "pffft-d7a4c0206a29423478776d6b23a37bbb308f21d5/pffft.c"
       ]
     },
     {

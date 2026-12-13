@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 import { upgradeFixture } from "./upgrade-fixture";
 
@@ -76,4 +77,48 @@ test("679 files stay bounded during range changes and numeric search", async ({
     page.getByRole("button", { name: "Play", exact: true }),
   ).toBeVisible();
   await expect(range).toHaveCount(0);
+});
+
+const script = readFileSync("../server/web/api/watch.js", "utf8");
+const token = "sample_data." + "x".repeat(43);
+
+test("phone handoff checks only the signed grant on expiry", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  await page.route("**/watch", (route) =>
+    route.fulfill({
+      contentType: "text/html",
+      body: '<h1></h1><p></p><section hidden><select></select><a id="launch"></a><video></video><small></small><button></button><textarea></textarea><time></time></section>',
+    }),
+  );
+  await page.route("**/flow/**", (route) => {
+    requests.push(route.request().url());
+    return route.fulfill({
+      json: { expires: new Date(Date.now() + 60000).toISOString() },
+    });
+  });
+  async function open(path: string) {
+    await page.goto("about:blank");
+    await page.goto("/watch#" + new URLSearchParams({ path, exp: "1" }));
+    await page.addScriptTag({ content: script });
+  }
+  for (const invalid of [
+    ".",
+    "..",
+    "unsigned",
+    token + "/other",
+    token + "?other=1",
+  ]) {
+    await open("/flow/play/" + invalid);
+    await expect(page.locator("section")).toBeHidden();
+    await expect(page.locator("p")).not.toBeEmpty();
+  }
+  expect(requests).toEqual([]);
+  await open("/flow/play/" + token + "/media.mkv");
+  await expect(page.locator("section")).toBeVisible();
+  expect(requests).toEqual([
+    new URL("/flow/play/" + token + "?lease=1", page.url()).href,
+  ]);
+  await expect(page.locator("textarea")).toHaveValue(/\/media\.mkv$/);
 });

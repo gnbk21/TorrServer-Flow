@@ -44,8 +44,10 @@ async function setup(
 async function checkLayout(page: Page) {
   await page.evaluate(() => document.fonts.ready);
   await expect
-    .poll(() =>
-      page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+    .poll(
+      () =>
+        page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+      { message: "Horizontal overflow on " + page.url() },
     )
     .toBeLessThanOrEqual(1);
 }

@@ -39,7 +39,8 @@ def gh(path):
     return json.loads(subprocess.check_output(['gh', 'api', path], text=True, timeout=30))
 
 
-def resolve(expected, timeout=900):
+# Leave three minutes of the 30-minute web job for download and verification.
+def resolve(expected, timeout=27 * 60):
     deadline = time.monotonic()+timeout
     repository = expected['repository']
     while time.monotonic() < deadline:
@@ -57,8 +58,8 @@ def resolve(expected, timeout=900):
                     return run['id']
             if run['status'] == 'completed' and not web:
                 raise ValueError('shared source run did not execute its required web job')
-        time.sleep(5)
-    raise TimeoutError('shared PR web validation was not available within 15 minutes')
+        time.sleep(12)
+    raise TimeoutError('shared PR web validation was not available within the web build deadline')
 
 
 if __name__ == '__main__':

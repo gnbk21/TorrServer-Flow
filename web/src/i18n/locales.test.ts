@@ -27,6 +27,8 @@ describe("modern language coverage", () => {
   it("splits the fallback without losing settings keys or shared player labels", () => {
     const startup = flatten(shell);
     const deferred = flatten(settings);
+    for (const name of ["lanTitle", "lanHint", "lanRun", "lanResult"])
+      expect(startup["settings." + name]).toBeTruthy();
     expect(startup["settings.fields.TrackTimecode"]).toBeTruthy();
     expect(startup["SettingsDialog.CacheSize"]).toBeTruthy();
     expect(startup["settings.tabs.general"]).toBeUndefined();
