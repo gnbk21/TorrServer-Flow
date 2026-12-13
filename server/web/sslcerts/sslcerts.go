@@ -65,10 +65,12 @@ func EnsureCert(certFile, keyFile string, ips []string) (cert, key string, chang
 	verr := VerifyCertKeyFiles(certFile, keyFile)
 	if verr == nil {
 		if IsGenerated(certFile, keyFile) {
-			if err := diagnostics.RestrictPrivateFile(keyFile); err != nil {
+			// Apply permission changes only to the canonical managed key.
+			managedCert, managedKey := generatedPaths()
+			if err := diagnostics.RestrictPrivateFile(managedKey); err != nil {
 				return "", "", false, fmt.Errorf("protect managed private key: %w", err)
 			}
-			pair, err := loadPair(certFile, keyFile)
+			pair, err := loadPair(managedCert, managedKey)
 			if err != nil {
 				return "", "", false, err
 			}

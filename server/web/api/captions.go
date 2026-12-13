@@ -181,6 +181,19 @@ func downloadCaption(ctx context.Context, q captionRequest, key string) ([]byte,
 	return providerRequest(ctx, u.String(), "", nil)
 }
 
+// Only these two files belong to caption providers. Keep the provider identifier
+// out of filesystem paths, including reads for the configuration status.
+func captionSecretName(provider string) (string, bool) {
+	switch provider {
+	case "subdl":
+		return "subdl.secret", true
+	case "opensubtitles":
+		return "opensubtitles.secret", true
+	default:
+		return "", false
+	}
+}
+
 func captions(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, captionLimit)
@@ -200,11 +213,16 @@ func captions(c *gin.Context) {
 		data, err = io.ReadAll(c.Request.Body)
 	} else {
 		var q captionRequest
-		if c.ShouldBindJSON(&q) != nil || (q.Provider != "subdl" && q.Provider != "opensubtitles") || len(q.Title) > 300 || len(q.Key) > 512 || len(q.Language) > 12 {
+		if c.ShouldBindJSON(&q) != nil || len(q.Title) > 300 || len(q.Key) > 512 || len(q.Language) > 12 {
 			c.AbortWithStatus(400)
 			return
 		}
-		keyPath := filepath.Join(sets.Path, q.Provider+".secret")
+		name, ok := captionSecretName(q.Provider)
+		if !ok {
+			c.AbortWithStatus(400)
+			return
+		}
+		keyPath := filepath.Join(sets.Path, name)
 		secret, e := os.ReadFile(keyPath)
 		if action == "status" {
 			c.JSON(200, gin.H{"configured": e == nil && len(secret) > 0})

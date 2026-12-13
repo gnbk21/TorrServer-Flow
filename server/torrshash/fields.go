@@ -1,6 +1,7 @@
 package torrshash
 
 import (
+	"compress/zlib"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -83,7 +84,8 @@ func ReadField(reader io.Reader) (*Field, error) {
 	return NewField(tag, string(valBytes)), nil
 }
 
-func (f *Field) write(writer io.Writer) error {
+// Token fields are binary data written only into the compressed token stream.
+func (f *Field) write(writer *zlib.Writer) error {
 	value := strings.TrimSpace(f.Value)
 	if len(value) == 0 {
 		return nil

@@ -38,3 +38,14 @@ func TestShelfValidation(t *testing.T) {
 		t.Fatal("shelf validation failed")
 	}
 }
+
+func TestCaptionSecretName(t *testing.T) {
+	for provider, want := range map[string]string{
+		"subdl": "subdl.secret", "opensubtitles": "opensubtitles.secret",
+		"": "", "SubDL": "", "other": "", "subdl.secret": "", "subdl/extra": "",
+	} {
+		if got, ok := captionSecretName(provider); got != want || ok != (want != "") {
+			t.Errorf("provider %q returned %q, %v", provider, got, ok)
+		}
+	}
+}
