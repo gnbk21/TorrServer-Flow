@@ -4,6 +4,10 @@ Flow 1.6.0 brings movies, TV shows and mixed collections into a redesigned libra
 
 **Before upgrading**, back up your state directory. Host-only controls and network destinations have changed. Read the migration steps below, especially for remote administration and MSX.
 
+## Security and compatibility
+
+The server uses Go 1.27.5 and golang.org/x/net v0.64.0. These include fixes for [reverse proxy trailers](https://pkg.go.dev/vuln/GO-2026-7052), [international domain names](https://pkg.go.dev/vuln/GO-2026-7051), [HTTPS proxy connections](https://pkg.go.dev/vuln/GO-2026-7049), [multipart input](https://pkg.go.dev/vuln/GO-2026-7039), [JSON processing](https://pkg.go.dev/vuln/GO-2026-7038) and [media type parsing](https://pkg.go.dev/vuln/GO-2026-7037). The phone page now checks link expiry only against the signed grant on the same server.
+
 ## Appearance and About Flow
 
 Open **Appearance** in the header or the phone's three-dot menu. Choose Studio, Aurora or Minimal independently of light, dark, system or AMOLED mode. Nine palettes, a custom RGB picker and a six-digit hex field are available. Your existing palette is retained.

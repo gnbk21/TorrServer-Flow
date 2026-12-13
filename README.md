@@ -92,7 +92,7 @@ See [SECURITY.md](SECURITY.md) and [SECURITY_HARDENING.md](SECURITY_HARDENING.md
 
 ### Streaming engine & swarm profiles
 
-Built on pinned **`libtorrent` v2.1.3**, **Boost 1.85.0**, static **OpenSSL 3.5.10**, and **Go 1.27.4**, with Flow's cache-refetch extension, native priority restoration after deadline removal, a lazy bounded 1 MiB HTTP read buffer, and brief warm-session data retention when a mobile player reconnects.
+Built on pinned **`libtorrent` v2.1.3**, **Boost 1.85.0**, static **OpenSSL 3.5.10**, and **Go 1.27.5**, with Flow's cache-refetch extension, native priority restoration after deadline removal, a lazy bounded 1 MiB HTTP read buffer, and brief warm-session data retention when a mobile player reconnects.
 
 Select a profile under **Settings → Flow → Swarm profile** (profile changes require an engine restart or **Apply when idle**):
 
@@ -144,7 +144,7 @@ Real-device Android (`Lampa` / `Just Player`) playback matrices, physical PC sle
   yarn build      # then run `go run gen_web.go` from the repo root to embed assets
   ```
 
-- **Native & Go server:** Uses Go `1.27.4` ([server/go.mod](server/go.mod)) with CGo against pinned native `Boost`/`OpenSSL`/`libtorrent` trees ([build/_common.sh](build/_common.sh)). A plain `go build` without those C++ static libraries will not link; see [build/README.md](build/README.md) (including the Windows MSYS2 UCRT64 setup) and [CI_PIPELINE.md](CI_PIPELINE.md).
+- **Native & Go server:** Uses Go `1.27.5` ([server/go.mod](server/go.mod)) with CGo against pinned native `Boost`/`OpenSSL`/`libtorrent` trees ([build/_common.sh](build/_common.sh)). A plain `go build` without those C++ static libraries will not link; see [build/README.md](build/README.md) (including the Windows MSYS2 UCRT64 setup) and [CI_PIPELINE.md](CI_PIPELINE.md).
 - **Branch model:** `develop` is the default integration branch; `master` receives stable releases (`MatriX.152.Flow-v*`).
 
 ---

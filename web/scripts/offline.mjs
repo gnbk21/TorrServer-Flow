@@ -1,5 +1,14 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile, readdir } from "node:fs/promises";
+// Older Windows checkouts may still have CRLF in copied public metadata.
+// Canonicalize before hashing so the embedded output matches the Git tree.
+for (const name of ["site.webmanifest", "browserconfig.xml"]) {
+  const file = "build/" + name;
+  const source = await readFile(file, "utf8");
+  if (source.includes("\r\n")) {
+    await writeFile(file, source.replaceAll("\r\n", "\n"));
+  }
+}
 // Use the built asset inventory, never arbitrary requests visited by the user.
 const shell = (await readdir("build", { recursive: true }))
   .map((name) => name.replaceAll("\\", "/"))

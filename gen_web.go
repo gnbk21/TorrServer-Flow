@@ -114,7 +114,7 @@ func writeRoute(fname string, fmap map[string]string) {
 	ff.WriteString("package template\n\nimport \"github.com/gin-gonic/gin\"\n\nfunc RouteWebPages(route gin.IRouter) {\n")
 	fmt.Fprintln(ff, " route.GET(\"/\", assetHandler(Indexhtml, \"text/html; charset=utf-8\", \"no-cache\"))")
 	fmt.Fprintln(ff, " route.HEAD(\"/\", assetHandler(Indexhtml, \"text/html; charset=utf-8\", \"no-cache\"))")
-	mime.AddExtensionType(".webmanifest", "application/manifest+json")
+	registerWebTypes()
 	keys := make([]string, 0, len(fmap))
 	for key := range fmap {
 		keys = append(keys, key)
@@ -163,4 +163,11 @@ func assetCacheControl(path string) string {
 		return "public, max-age=31536000, immutable"
 	}
 	return "public, max-age=3600"
+}
+
+// Use the same generated routes on Windows, macOS and Linux regardless of
+// the machine's registry or installed MIME database.
+func registerWebTypes() {
+	mime.AddExtensionType(".webmanifest", "application/manifest+json")
+	mime.AddExtensionType(".woff2", "font/woff2")
 }
