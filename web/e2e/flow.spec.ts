@@ -919,7 +919,11 @@ for (const viewport of [
     await expect(
       page.getByRole("heading", { name: "Overview", exact: true }),
     ).toBeVisible();
-    await expect(page.getByText("Degraded", { exact: true })).toBeVisible();
+    for (const area of ["banner", "main"] as const) {
+      await expect(
+        page.getByRole(area).getByText("Degraded", { exact: true }),
+      ).toBeVisible();
+    }
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -1525,7 +1529,9 @@ test("engine controls reflect server pause and resume", async ({ page }) => {
   await page
     .getByRole("button", { name: "Resume engine", exact: true })
     .click();
-  await expect(page.getByText("Degraded", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("banner").getByText("Degraded", { exact: true }),
+  ).toBeVisible();
   expect(actions).toEqual(["pause", "resume"]);
 });
 test("warm session is discoverable on a fresh dashboard", async ({ page }) => {

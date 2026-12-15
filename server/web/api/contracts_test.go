@@ -5,6 +5,7 @@ import (
 	"os"
 	"server/diagnostics"
 	"server/flow"
+	"server/log"
 	"server/lt"
 	"server/rutor/models"
 	"server/searchstatus"
@@ -56,7 +57,8 @@ func TestExportFrontendContracts(t *testing.T) {
 		{"flow", FlowStatusResponse{Hash: hash, NextEpisodeWarmup: &torr.NextEpisodeStatus{Enabled: true, CurrentFileIndex: 1, NextEpisodeStatus: torrstor.NextEpisodeStatus{FileIndex: 2, State: "waiting", Reason: "PLAYBACK_RESERVE", BudgetBytes: 32 << 20}}}},
 		{"flow", FlowStatusResponse{Hash: hash, SampledAt: "2026-10-10T00:00:00Z", Timeline: &flow.TimelineSnapshot{Source: "server", Events: []flow.TimelineEvent{{Time: time.Date(2026, 10, 10, 0, 0, 0, 0, time.UTC), Type: "seek", ElapsedMs: 1000, OperationMs: &measuredDuration, File: 1}, {Time: time.Date(2026, 10, 10, 0, 0, 1, 0, time.UTC), Type: "metadata", ElapsedMs: 1001, File: 1}}, Dropped: 0}, Sessions: []torr.FlowSessionStatus{{SessionID: "ABCDEFGHIJKLMNOPQRSTUV", FileIndex: 1, State: "PLAYING"}}}},
 		{"flow", FlowStatusResponse{Hash: hash, StorageIO: lt.StorageIO{QueuedBytes: 16384, PeakQueueBytes: 32768, QueuedJobs: 2, CompletedJobs: 7, WaitP95Us: 128, CallbackP95Us: 256}, Sessions: []torr.FlowSessionStatus{{Group: "evidence", FileIndex: 1, State: "PLAYING", ReadableContiguousBytes: 32768, VerifiedContiguousBytes: 16384, Delivery: flow.DeliveryEvidence{DeficitBytes: 4096, DeficitSamples: 4}}}}},
-		{"runtime", RuntimeStatus{Build: version.Identity(), BT: &torr.ClientStatusSnapshot{}, Memory: diagnostics.Memory()}},
+		{"runtime", RuntimeStatus{Build: version.Identity(), BT: &torr.ClientStatusSnapshot{}, Memory: diagnostics.Memory(),
+			Console: &log.ConsoleStatus{Capacity: 256, Pending: 5, Delayed: true, Dropped: 2}}},
 		{"flow", FlowStatusResponse{Hash: hash, Integrity: &flow.IntegritySnapshot{Failures: 2, RecentFailures: 1, WindowSeconds: 60, LastFailureAtMs: 1792600000000}, Trackers: []torr.FlowTrackerDiagnostic{{ID: "fixture", Host: "fixture.example", Protocol: "https", Status: "ERROR", ErrorCategory: "HTTP", ErrorCode: 503, Operation: 16, FailureCount: 2, LastAt: time.Date(2026, 10, 22, 0, 0, 0, 0, time.UTC)}}, Sessions: []torr.FlowSessionStatus{{FileIndex: 1, State: "PLAYING", BufferSampledAtMs: 1792600000000, BufferOffsetBytes: 16384, ReadableContiguousBytes: 32768, VerifiedContiguousBytes: 16384}}}},
 		{"storage", torr.StoragePreferencesSnapshot()},
 		{"sessions", flow.SessionSummaries{Enabled: true, Items: []flow.SessionSummary{{Started: time.Date(2026, 10, 24, 0, 0, 0, 0, time.UTC), LastObserved: time.Date(2026, 10, 24, 0, 1, 0, 0, time.UTC), Samples: 2, BytesServed: 1024, MinimumBufferBytes: 256, MaximumBufferBytes: 512, PeakRecentReadStalls: 1, PeakRecentWaitP95Ms: 4, RangeRequests: 2, RangeCancels: 1, Incomplete: true}}}},

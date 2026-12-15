@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { buildAndroidIntent } from "./intent";
-import { rankServerAddresses, safePairingUrl } from "./network";
+import { networkStatus, rankServerAddresses, safePairingUrl } from "./network";
 import { humanizeBytes, parseEpisodeInfo } from "./format";
 describe("playback links", () => {
   it("preserves HTTPS, escapes intent delimiters and supplies a browser fallback", () => {
@@ -19,6 +19,15 @@ describe("playback links", () => {
   });
 });
 describe("LAN pairing", () => {
+  it("distinguishes tracker evidence from interface availability", () => {
+    expect(
+      networkStatus({ state: "ADDRESS_READY", connectivity: "INTERNET_WAIT" }),
+    ).toBe("trackerWait");
+    expect(networkStatus({ state: "NO_ADDRESS", connectivity: "ONLINE" })).toBe(
+      "noAddress",
+    );
+    expect(networkStatus(undefined)).toBe("unknown");
+  });
   it("ranks current LAN origin ahead of other private adapters and keeps TLS", () => {
     const addresses = rankServerAddresses(
       ["192.168.1.2", "10.0.0.2", "::1"],
@@ -36,6 +45,7 @@ describe("LAN pairing", () => {
   it("refuses loopback, URL credentials and token-bearing QR links", () => {
     for (const value of [
       "http://127.2.3.4:8090",
+      "http://192.168.1.2:0",
       "http://[::1]",
       "http://u:p@192.168.1.2",
       "http://192.168.1.2/?token=abc",

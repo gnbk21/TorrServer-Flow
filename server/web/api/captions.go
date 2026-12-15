@@ -17,6 +17,7 @@ import (
 	"server/diagnostics"
 	"server/flow"
 	sets "server/settings"
+	"server/version"
 	"strconv"
 	"strings"
 	"sync"
@@ -49,7 +50,11 @@ func providerRequest(ctx context.Context, address, key string, post []byte) ([]b
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "TorrServerFlow v1.6.0")
+	_, build, ok := strings.Cut(version.Version, ".Flow-")
+	if !ok {
+		build = "dev"
+	}
+	req.Header.Set("User-Agent", "TorrServerFlow "+build)
 	if key != "" {
 		if req.URL.Host == "api.subdl.com" {
 			req.Header.Set("Authorization", "Bearer "+key)

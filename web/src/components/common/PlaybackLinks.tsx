@@ -16,6 +16,7 @@ import { api } from "../../api/client";
 import { flowApi } from "../../api/flow";
 import { useNetwork, useSettings, useRuntime } from "../../hooks/queries";
 import { copyText } from "../../lib/clipboard";
+import { useQr } from "../../hooks/useQr";
 import {
   buildAndroidIntent,
   isAppleDevice,
@@ -85,7 +86,6 @@ export function PlaybackLinks({
   const [intent, setIntent] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [qr, setQr] = useState("");
   const network = useNetwork();
   const listeners = useRuntime().data?.exposure?.listen_addresses;
   const media = useExternalMediaBase();
@@ -220,19 +220,7 @@ export function PlaybackLinks({
     base
       ? base + watch
       : "";
-  useEffect(() => {
-    let cancelled = false;
-    setQr("");
-    if (phone)
-      void import("../../lib/qr")
-        .then((m) => m.generateQrSvg(phone))
-        .then((svg) => {
-          if (!cancelled) setQr(svg);
-        });
-    return () => {
-      cancelled = true;
-    };
-  }, [phone]);
+  const { qr, pending: qrPending } = useQr(phone);
   function remember(choice: Player) {
     setPlayer(choice);
     try {
@@ -476,7 +464,10 @@ export function PlaybackLinks({
                       <select
                         aria-label={t("pairing.connect")}
                         value={base || ""}
-                        onChange={(e) => setAddress(e.target.value)}
+                        onChange={(e) => {
+                          setAddress(e.target.value);
+                          setMessage("");
+                        }}
                       >
                         {addresses.map((a) => (
                           <option key={a.url}>{a.url}</option>
@@ -493,11 +484,15 @@ export function PlaybackLinks({
                         />
                       )}
                       <p>
-                        {base
-                          ? t("studio.scan")
-                          : t("status.localOnly") +
+                        {!base
+                          ? t("status.localOnly") +
                             " · " +
-                            t("pairing.guide.listener")}
+                            t("pairing.guide.listener")
+                          : !phone || qrPending
+                            ? attached.error
+                              ? null
+                              : t("Loading")
+                            : t(qr ? "studio.scan" : "pairing.qrUnavailable")}
                       </p>
                     </>
                   ) : (
@@ -528,68 +523,74 @@ export function PlaybackLinks({
                       </div>
                     )
                   )}
-                  <label className="field">
-                    URL
-                    <textarea
-                      readOnly
-                      value={phone || url}
-                      onFocus={(e) => e.currentTarget.select()}
-                    />
-                  </label>
-                  <div className="actions">
-                    {phone && (
-                      <Button
-                        onClick={() =>
-                          void copyText(phone).then(
-                            () => setMessage(t("torrent.copied")),
-                            () => setMessage(t("pairing.copyFailed")),
-                          )
-                        }
-                      >
-                        {t("studio.phone")} · URL
-                      </Button>
-                    )}
-                    {!phone && (
-                      <Button
-                        variant={panel === "links" ? "primary" : "secondary"}
-                        icon={<Copy size={16} />}
-                        onClick={() => void copy()}
-                      >
-                        {t("torrent.copyStream")}
-                      </Button>
-                    )}
-                    {typeof navigator.share === "function" && (
-                      <Button
-                        onClick={() =>
-                          void navigator
-                            .share({ url: phone || url })
-                            .catch((error: unknown) => {
-                              if (!(
-                                error instanceof DOMException &&
-                                error.name === "AbortError"
-                              ))
-                                setMessage(t("pairing.copyFailed"));
-                            })
-                        }
-                      >
-                        {t("studio.share")}
-                      </Button>
-                    )}
-                    <a href={url} target="_blank" rel="noreferrer">
-                      <ExternalLink size={16} aria-hidden="true" />
-                      {t("torrent.openStream")}
-                    </a>
-                    {grant.subtitle_path && (
-                      <a download href={grant.subtitle_path}>
-                        {t("studio.captions")}
-                      </a>
-                    )}
-                    {customCaption && (
-                      <a download="captions.vtt" href={customCaption}>
-                        {t("studio.captions")}
-                      </a>
-                    )}
-                  </div>
+                  {(panel !== "phone" || phone) && (
+                    <>
+                      <label className="field">
+                        URL
+                        <textarea
+                          readOnly
+                          value={phone || url}
+                          onFocus={(e) => e.currentTarget.select()}
+                        />
+                      </label>
+                      <div className="actions">
+                        {phone && (
+                          <Button
+                            onClick={() =>
+                              void copyText(phone).then(
+                                () => setMessage(t("torrent.copied")),
+                                () => setMessage(t("pairing.copyFailed")),
+                              )
+                            }
+                          >
+                            {t("studio.phone")} · URL
+                          </Button>
+                        )}
+                        {!phone && (
+                          <Button
+                            variant={
+                              panel === "links" ? "primary" : "secondary"
+                            }
+                            icon={<Copy size={16} />}
+                            onClick={() => void copy()}
+                          >
+                            {t("torrent.copyStream")}
+                          </Button>
+                        )}
+                        {typeof navigator.share === "function" && (
+                          <Button
+                            onClick={() =>
+                              void navigator
+                                .share({ url: phone || url })
+                                .catch((error: unknown) => {
+                                  if (!(
+                                    error instanceof DOMException &&
+                                    error.name === "AbortError"
+                                  ))
+                                    setMessage(t("pairing.copyFailed"));
+                                })
+                            }
+                          >
+                            {t("studio.share")}
+                          </Button>
+                        )}
+                        <a href={url} target="_blank" rel="noreferrer">
+                          <ExternalLink size={16} aria-hidden="true" />
+                          {t("torrent.openStream")}
+                        </a>
+                        {grant.subtitle_path && (
+                          <a download href={grant.subtitle_path}>
+                            {t("studio.captions")}
+                          </a>
+                        )}
+                        {customCaption && (
+                          <a download="captions.vtt" href={customCaption}>
+                            {t("studio.captions")}
+                          </a>
+                        )}
+                      </div>
+                    </>
+                  )}
                   {(panel === "phone" ||
                     (panel === "choose" && isAndroidDevice())) && (
                     <p className="text-sm">{t("studio.proHint")}</p>
@@ -611,7 +612,10 @@ export function PlaybackLinks({
                     variant="ghost"
                     icon={<RefreshCw size={16} />}
                     disabled={link.isFetching}
-                    onClick={() => void link.refetch()}
+                    onClick={() => {
+                      setMessage("");
+                      void link.refetch();
+                    }}
                   >
                     {t("studio.renew")}
                   </Button>

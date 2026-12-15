@@ -86,6 +86,9 @@ func torrents(c *gin.Context) {
 }
 
 func addTorrent(req torrReqJS, c *gin.Context) {
+	if addRequestEnded(c) {
+		return
+	}
 	if req.Link == "" {
 		abortWithJSONError(c, http.StatusBadRequest, errors.New("link is empty"))
 		return
@@ -101,6 +104,9 @@ func addTorrent(req torrReqJS, c *gin.Context) {
 
 	if strings.HasPrefix(req.Link, "torrs://") {
 		torrSpec, torrsHash, err = utils.ParseTorrsHash(req.Link)
+		if addRequestEnded(c) {
+			return
+		}
 		if err != nil {
 			log.TLogln("error parse torrshash:", err)
 			abortWithJSONError(c, http.StatusBadRequest, err)
@@ -117,6 +123,9 @@ func addTorrent(req torrReqJS, c *gin.Context) {
 		}
 	} else {
 		torrSpec, err = utils.ParseLinkContext(c.Request.Context(), req.Link)
+		if addRequestEnded(c) {
+			return
+		}
 		if err != nil {
 			log.TLogln("error parse link:", err)
 			abortWithJSONError(c, http.StatusBadRequest, err)
@@ -157,6 +166,16 @@ func addTorrent(req torrReqJS, c *gin.Context) {
 		dlna.Start()
 	}
 	c.JSON(200, tor.Status())
+}
+
+// The client can leave during a remote download or compact-token decode.
+// Do not start a new session or report a malformed link for that case.
+func addRequestEnded(c *gin.Context) bool {
+	if err := c.Request.Context().Err(); err != nil {
+		abortWithErrorCode(c, http.StatusRequestTimeout, "ADD_CANCELED", err)
+		return true
+	}
+	return false
 }
 
 func getTorrent(req torrReqJS, c *gin.Context) {

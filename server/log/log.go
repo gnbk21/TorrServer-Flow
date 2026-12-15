@@ -2,6 +2,7 @@ package log
 
 import (
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -22,6 +23,7 @@ var (
 var webLog *log.Logger
 
 var consoleWriter *console.Writer
+var consoleOutput *consoleQueue
 var restoreConsole func()
 
 var consoleStopMu sync.Mutex
@@ -54,25 +56,44 @@ func StopConsoleStatus() {
 // ConfigureConsole is called once after Init. File logs and services retain
 // their UTC log format; only interactive/redirected console output is styled.
 func ConfigureConsole(mode string, service bool) bool {
-	if mode == "off" || logFile != nil || service {
+	closeMu.Lock()
+	defer closeMu.Unlock()
+	if logFile != nil || service {
+		return false
+	}
+	if mode == "off" {
+		// Legacy stderr is subject to the same blocking as styled stdout.
+		consoleOutput = newConsoleQueue(os.Stderr)
+		log.SetOutput(redactingWriter{consoleOutput})
 		return false
 	}
 	color, restore := console.ConfigureColor(os.Stdout, mode)
 	restoreConsole = restore
-	consoleWriter = console.New(os.Stdout, color)
+	consoleOutput = newConsoleQueue(os.Stdout)
+	consoleWriter = console.New(consoleOutput, color)
 	log.SetFlags(0)
 	log.SetPrefix("")
 	log.SetOutput(redactingWriter{consoleWriter})
 	return true
 }
 
+func ConsoleSnapshot() *ConsoleStatus {
+	closeMu.Lock()
+	q := consoleOutput
+	closeMu.Unlock()
+	if q == nil {
+		return nil
+	}
+	s := q.snapshot()
+	return &s
+}
+
 func ConsolePanel(title string, sections []console.Section) {
 	closeMu.Lock()
 	defer closeMu.Unlock()
 	if consoleWriter != nil {
-		if err := consoleWriter.Panel(title, sections); err != nil {
-			fmt.Fprintln(os.Stderr, "Flow console output:", err)
-		}
+		// Synchronous stderr could block on the very same terminal.
+		_ = consoleWriter.Panel(title, sections)
 	}
 }
 
@@ -178,13 +199,14 @@ func CloseConsole() {
 	closeConsoleOutput()
 }
 
-// Called with closeMu held. SetOutput joins an in-flight standard log write
-// before restoring console mode, so its final ANSI reset is still interpreted.
+// Called with closeMu held. Bound the final drain before restoring the terminal.
 func closeConsoleOutput() {
-	if consoleWriter != nil {
-		log.SetOutput(redactingWriter{os.Stderr})
+	if consoleOutput != nil {
+		log.SetOutput(io.Discard)
 		log.SetFlags(log.LstdFlags)
 		consoleWriter = nil
+		consoleOutput.stop(consoleFlushTimeout)
+		consoleOutput = nil
 	}
 	if restoreConsole != nil {
 		restoreConsole()

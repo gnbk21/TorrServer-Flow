@@ -1,11 +1,19 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { PhonePairingModal } from "./PhonePairingModal";
 
 const mocks = vi.hoisted(() => ({
   status: vi.fn(),
   qr: vi.fn(),
+  copy: vi.fn(),
   base: "http://192.168.1.2:8090",
 }));
 vi.mock("react-i18next", () => ({
@@ -27,6 +35,32 @@ vi.mock("../../api/certificates", () => ({
   certificatesApi: { status: mocks.status },
 }));
 vi.mock("../../lib/qr", () => ({ generateQrSvg: mocks.qr }));
+vi.mock("../../lib/clipboard", () => ({ copyText: mocks.copy }));
+
+test("changing ports invalidates the QR and late clipboard feedback", async () => {
+  mocks.base = "https://192.168.1.2:8091";
+  mocks.status.mockResolvedValue({ enabled: false });
+  mocks.qr
+    .mockResolvedValueOnce('<svg data-testid="old"></svg>')
+    .mockResolvedValueOnce("");
+  let reject!: () => void;
+  mocks.copy.mockImplementation(
+    () =>
+      new Promise((_, fail) => {
+        reject = fail;
+      }),
+  );
+  render(view(true, new QueryClient()));
+  await screen.findByTestId("old");
+  const input = screen.getByPlaceholderText(mocks.base);
+  fireEvent.click(screen.getByText("pairing.copyLampa"));
+  fireEvent.change(input, { target: { value: "http://192.168.1.3:8092" } });
+  expect(screen.queryByTestId("old")).toBeNull();
+  await act(async () => reject());
+  expect(screen.queryByText("pairing.copyFailed")).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "URL" })).toBeNull();
+  await screen.findByText("pairing.qrUnavailable");
+});
 
 afterEach(() => {
   cleanup();

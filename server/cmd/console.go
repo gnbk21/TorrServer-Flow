@@ -106,8 +106,14 @@ func consoleStatus() string {
 	if memory.RSSAvailable {
 		rss = console.Bytes(memory.RSSBytes)
 	}
-	message := fmt.Sprintf("Uptime %s | engine %s | Streams %d\nNetwork %s | trackers %s\ncache data %s (%d active, %d warm) | Flow paused %t\nProcess RSS %s | Go heap %s | goroutines %d",
-		time.Since(startup.StartedAt).Truncate(time.Second), engine, streams, network.State, network.Connectivity,
+	// Keep one physical record. Log safety escaping otherwise prints literal
+	// backslash-n sequences in the terminal.
+	trackers := network.Connectivity
+	if trackers == "INTERNET_WAIT" && network.State == "ADDRESS_READY" {
+		trackers = "awaiting reply"
+	}
+	message := fmt.Sprintf("Uptime %s | engine %s | Streams %d | Network %s | trackers %s | cache data %s (%d active, %d warm) | Flow paused %t | Process RSS %s | Go heap %s | goroutines %d",
+		time.Since(startup.StartedAt).Truncate(time.Second), engine, streams, network.State, trackers,
 		console.Bytes(uint64(max(0, cache.ResidentBytes))), cache.ActiveCaches, cache.WarmCaches, paused,
 		rss, console.Bytes(memory.GoHeapBytes), memory.Goroutines)
 	return message

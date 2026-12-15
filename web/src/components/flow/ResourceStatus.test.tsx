@@ -6,6 +6,27 @@ vi.mock("react-i18next", () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 afterEach(cleanup);
+test("shows delayed output separately from historical console loss", () => {
+  const output = {
+    pending: 5,
+    capacity: 256,
+    delayed: true,
+    dropped: 2,
+    errors: 0,
+  };
+  const view = (console: typeof output) => (
+    <ResourceStatus status={{ ...status(), console }} />
+  );
+  const page = render(view(output));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "runtime.consoleDelayed",
+  );
+  page.rerender(view({ ...output, delayed: false, pending: 0 }));
+  expect(screen.queryByRole("status")).toBeNull();
+  expect(screen.getByText("runtime.consoleStats")).toBeVisible();
+  page.rerender(view({ ...output, delayed: false, pending: 0, dropped: 0 }));
+  expect(screen.queryByText("runtime.consoleStats")).toBeNull();
+});
 const status = (sampled_at?: string) =>
   ({
     resources: {

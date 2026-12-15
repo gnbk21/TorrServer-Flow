@@ -50,6 +50,7 @@ case "${1:-}" in
         python3 build/maintenance_harness.py --executable "$binary" --output _out/maintenance-check
         python3 build/upstream_tls_check.py --executable "$binary" --output _out/upstream-tls-check
         python3 build/console_harness.py --executable "$binary" --output _out/console-check
+        python3 build/console_stall.py --executable "$binary"
         ;;
     *)
         echo 'Expected integration group: playback, startup, discovery, preparation, adaptive, requests, sparse, maintenance' >&2

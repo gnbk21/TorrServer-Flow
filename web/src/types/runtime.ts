@@ -36,6 +36,13 @@ export interface ClientStatus {
 }
 
 export interface RuntimeStatus {
+  console?: {
+    pending: number;
+    capacity: number;
+    dropped: number;
+    errors: number;
+    delayed: boolean;
+  };
   incidents?: {
     enabled: boolean;
     recording: boolean;

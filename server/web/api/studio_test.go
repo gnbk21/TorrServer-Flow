@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"server/version"
 	"strings"
 	"testing"
 )
@@ -12,9 +13,15 @@ type captionTransport func(*http.Request) (*http.Response, error)
 
 func (f captionTransport) RoundTrip(req *http.Request) (*http.Response, error) { return f(req) }
 func TestStudioCaptionProviders(t *testing.T) {
+	oldVersion := version.Version
+	version.Version = "MatriX.152.Flow-v1.6.1-preview.1"
+	defer func() { version.Version = oldVersion }()
 	old := captionHTTP
 	defer func() { captionHTTP = old }()
 	captionHTTP = &http.Client{Transport: captionTransport(func(r *http.Request) (*http.Response, error) {
+		if r.UserAgent() != "TorrServerFlow v1.6.1-preview.1" {
+			t.Errorf("outdated provider client identity %q", r.UserAgent())
+		}
 		body := `{"subtitles":[{"n_id":"abc","release_name":"Episode 57","language":"en","hi":true}]}`
 		if r.URL.Host == "api.opensubtitles.com" {
 			if r.Header.Get("Api-Key") != "test" || r.URL.Query().Get("episode_number") != "57" {

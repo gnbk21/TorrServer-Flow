@@ -1,3 +1,23 @@
+import type { FlowNetworkStatus } from "../types/flow";
+
+export function networkStatus(
+  network?: Pick<FlowNetworkStatus, "state" | "connectivity">,
+) {
+  if (!network) return "unknown";
+  if (network.state === "NO_ADDRESS") return "noAddress";
+  if (network.state !== "ADDRESS_READY") return "unknown";
+  switch (network.connectivity) {
+    case "ONLINE":
+      return "online";
+    case "DEGRADED":
+      return "degraded";
+    case "INTERNET_WAIT":
+      return "trackerWait";
+    default:
+      return "unknown";
+  }
+}
+
 export interface RankedAddress {
   ip: string;
   url: string;
@@ -19,7 +39,7 @@ export function safePairingUrl(value: string): string {
     url.hostname === "[::]"
   )
     throw new Error("pairing.invalidAddress");
-  if (url.search || url.hash || url.pathname !== "/")
+  if (url.search || url.hash || url.pathname !== "/" || url.port === "0")
     throw new Error("pairing.invalidAddress");
   return url.origin;
 }

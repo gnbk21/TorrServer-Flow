@@ -7,6 +7,7 @@ import {
 } from "../../hooks/queries";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { networkStatus } from "../../lib/network";
 import { useTranslation } from "react-i18next";
 import {
   searchApi,
@@ -363,9 +364,7 @@ export function SearchPanel({
           state:
             network.error || !network.data
               ? t("status.unknown")
-              : t(
-                  `status.${network.data.connectivity === "ONLINE" ? "online" : network.data.connectivity === "DEGRADED" ? "degraded" : "localOnly"}`,
-                ),
+              : t(`status.${networkStatus(network.data)}`),
         })}
       </p>
       {!!error && <RequestError error={error} retry={retryAction} />}

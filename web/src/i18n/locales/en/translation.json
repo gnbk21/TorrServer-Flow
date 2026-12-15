@@ -569,6 +569,8 @@
     "skip": "Skip to content"
   },
   "status": {
+    "trackerWait": "Awaiting tracker reply",
+    "noAddress": "No network address",
     "starting": "Starting engine…",
     "online": "Online",
     "degraded": "Degraded",
@@ -586,6 +588,7 @@
     "rateLimited": "Request cooldown"
   },
   "dashboard": {
+    "trackerHint": "Flow is reachable. Waiting for a tracker reply is normal when no torrents are active.",
     "idle": "Ready when you are",
     "idleHint": "Choose a video from your library or add a torrent to get started.",
     "server": "Server overview",
@@ -1574,6 +1577,8 @@
     }
   },
   "runtime": {
+    "consoleDelayed": "Console output is delayed. On Windows, press Esc in the Flow window to clear any text selection. Playback can continue.",
+    "consoleStats": "Console since startup · Pending {{pending}}/{{capacity}} · Skipped {{dropped}} · Write errors {{errors}}",
     "torrents": "Torrents",
     "activeStreams": "Active streams",
     "download": "Download",

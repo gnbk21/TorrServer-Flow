@@ -11,8 +11,16 @@ export function ResourceStatus({ status }: { status?: RuntimeStatus }) {
   const resourceBytes = (value: number) =>
     hasResourceSample ? humanizeBytes(value) : t("status.unknown");
   const exposure = status.exposure;
+  const output = status.console;
   return (
     <div className="space-y-3">
+      {output?.delayed && <p role="status">{t("runtime.consoleDelayed")}</p>}
+      {output &&
+        (output.delayed || output.dropped > 0 || output.errors > 0) && (
+          <p className="text-sm text-slate-300">
+            {t("runtime.consoleStats", { ...output })}
+          </p>
+        )}
       {resources && (
         <>
           <dl className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-sm">

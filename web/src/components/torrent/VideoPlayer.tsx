@@ -130,6 +130,8 @@ export default function VideoPlayer({
     ? [hash, index, subtitleIndex, Math.max(0, playingAudio)].join(":")
     : "";
   const prior = timing?.[timingKey];
+  const savedDelay = prior?.delay;
+  const savedScore = prior?.score;
   const [score, setScore] = useState<number>();
   const [drift, setDrift] = useState(false);
   const [markers, setMarkers] = useState<number[]>();
@@ -141,12 +143,12 @@ export default function VideoPlayer({
   const [recovering, setRecovering] = useState(false);
   const syncAbort = useRef<AbortController | undefined>(undefined);
   useEffect(() => {
-    setAlignment(prior ? "matched" : undefined);
+    setAlignment(savedDelay !== undefined ? "matched" : undefined);
     setDrift(false);
-    setScore(prior?.score);
-    setDelay(prior?.delay ?? 0);
+    setScore(savedScore);
+    setDelay(savedDelay ?? 0);
     return () => syncAbort.current?.abort();
-  }, [subtitle, playingAudio, timingKey, prior?.delay, prior?.score]);
+  }, [subtitle, playingAudio, timingKey, savedDelay, savedScore]);
   async function align() {
     if (!video || alignment === "busy") return;
     const start = Math.max(

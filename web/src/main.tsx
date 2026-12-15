@@ -19,6 +19,7 @@ import {
   useNavigate,
   useLocation,
 } from "react-router-dom";
+import { networkStatus } from "./lib/network";
 import { useTranslation } from "react-i18next";
 import {
   Waves,
@@ -262,19 +263,13 @@ function Shell() {
           : (error instanceof ApiError && error.isStarting) ||
               (!error && tray.data?.server_state === "STARTING")
             ? "starting"
-            : error instanceof ApiError && error.isUnauthorized
-              ? "authRequired"
-              : error
-                ? "offline"
-                : !tray.data
-                  ? "unknown"
-                  : paused
-                    ? "paused"
-                    : network.data?.connectivity === "ONLINE"
-                      ? "online"
-                      : network.data?.connectivity === "DEGRADED"
-                        ? "degraded"
-                        : "localOnly";
+            : error
+              ? "offline"
+              : !tray.data
+                ? "unknown"
+                : paused
+                  ? "paused"
+                  : networkStatus(network.data);
   const links = [
     { to: "/", key: "dashboard", Icon: Activity },
     { to: "/torrents", key: "torrents", Icon: Library },

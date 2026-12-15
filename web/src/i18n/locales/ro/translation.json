@@ -636,6 +636,8 @@
     }
   },
   "runtime": {
+    "consoleDelayed": "Afișarea în consolă întârzie. În Windows, apasă Esc în fereastra Flow pentru a deselecta textul. Redarea poate continua.",
+    "consoleStats": "Consolă de la pornire · În coadă {{pending}}/{{capacity}} · Omise {{dropped}} · Erori de scriere {{errors}}",
     "torrents": "Torrente",
     "activeStreams": "Fluxuri active",
     "download": "Descărcare",
@@ -674,6 +676,8 @@
     "skip": "Sari la conținut"
   },
   "status": {
+    "trackerWait": "Se așteaptă trackerul",
+    "noAddress": "Nicio adresă de rețea",
     "starting": "Se pornește motorul…",
     "online": "Online",
     "degraded": "Conexiune degradată",
@@ -691,6 +695,7 @@
     "rateLimited": "Pauză între cereri"
   },
   "dashboard": {
+    "trackerHint": "Flow este accesibil. Este normal să aștepți răspunsul trackerului când nu există torrente active.",
     "idle": "Pregătit pentru redare",
     "idleHint": "Adaugă un torrent sau deschide biblioteca. Telemetria Flow apare în timpul redării.",
     "server": "Starea serverului",

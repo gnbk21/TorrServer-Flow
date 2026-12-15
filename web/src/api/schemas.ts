@@ -526,6 +526,15 @@ export const activeSchema = z.object({
 
 export const runtimeSchema = z
   .object({
+    console: z
+      .object({
+        pending: z.number().int().nonnegative(),
+        capacity: z.number().int().positive(),
+        dropped: z.number().int().nonnegative(),
+        errors: z.number().int().nonnegative(),
+        delayed: z.boolean(),
+      })
+      .optional(),
     incidents: z
       .object({
         enabled: z.boolean(),

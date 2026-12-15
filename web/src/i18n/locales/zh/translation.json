@@ -642,6 +642,8 @@
     }
   },
   "runtime": {
+    "consoleDelayed": "控制台输出有延迟。在 Windows 中，请在 Flow 窗口按 Esc 取消文本选择。播放可以继续。",
+    "consoleStats": "控制台自启动以来 · 排队 {{pending}}/{{capacity}} · 已跳过 {{dropped}} · 写入错误 {{errors}}",
     "torrents": "种子",
     "activeStreams": "活动流",
     "download": "下载",
@@ -680,6 +682,8 @@
     "skip": "跳转到内容"
   },
   "status": {
+    "trackerWait": "等待 Tracker 响应",
+    "noAddress": "没有网络地址",
     "starting": "正在启动引擎…",
     "online": "在线",
     "degraded": "连接受限",
@@ -697,6 +701,7 @@
     "rateLimited": "请求冷却中"
   },
   "dashboard": {
+    "trackerHint": "可以连接到 Flow。没有活动种子时，等待 Tracker 响应属于正常现象。",
     "idle": "准备就绪",
     "idleHint": "添加种子或打开媒体库。播放时将显示 Flow 遥测数据。",
     "server": "服务器概况",

@@ -642,6 +642,8 @@
     }
   },
   "runtime": {
+    "consoleDelayed": "L’affichage dans la console est retardé. Sous Windows, appuyez sur Échap dans la fenêtre Flow pour désélectionner le texte. La lecture peut continuer.",
+    "consoleStats": "Console depuis le démarrage · En attente {{pending}}/{{capacity}} · Ignorés {{dropped}} · Erreurs d’écriture {{errors}}",
     "torrents": "Torrents",
     "activeStreams": "Flux actifs",
     "download": "Téléchargement",
@@ -680,6 +682,8 @@
     "skip": "Aller au contenu"
   },
   "status": {
+    "trackerWait": "En attente du tracker",
+    "noAddress": "Aucune adresse réseau",
     "starting": "Démarrage du moteur…",
     "online": "En ligne",
     "degraded": "Connexion dégradée",
@@ -697,6 +701,7 @@
     "rateLimited": "Temporisation des requêtes"
   },
   "dashboard": {
+    "trackerHint": "Flow est accessible. Il est normal d’attendre une réponse du tracker quand aucun torrent n’est actif.",
     "idle": "Prêt pour la lecture",
     "idleHint": "Ajoutez un torrent ou ouvrez votre bibliothèque. La télémétrie Flow apparaît pendant la lecture.",
     "server": "État du serveur",

@@ -1,4 +1,5 @@
 import { Install } from "../components/common/Install";
+import { networkStatus } from "../lib/network";
 import { useLibraryPage } from "../hooks/queries";
 import { Link as ShelfLink } from "react-router-dom";
 import { redactDiagnostic } from "../lib/redact";
@@ -211,7 +212,10 @@ export default function Dashboard() {
           ))}
         </Suspense>
       ) : activity.isPending ? (
-        <section className="panel overview-start min-h-52 flex items-center" role="status">
+        <section
+          className="panel overview-start min-h-52 flex items-center"
+          role="status"
+        >
           {t("Loading")}
         </section>
       ) : (
@@ -443,9 +447,12 @@ export default function Dashboard() {
             />
           ) : (
             <>
-              <p>
-                {network.data?.state} · {network.data?.connectivity}
-              </p>
+              <p>{t(`status.${networkStatus(network.data)}`)}</p>
+              {networkStatus(network.data) === "trackerWait" && (
+                <p className="text-sm text-slate-300">
+                  {t("dashboard.trackerHint")}
+                </p>
+              )}
               <p className="break-all">{network.data?.addresses?.join(", ")}</p>
             </>
           )}

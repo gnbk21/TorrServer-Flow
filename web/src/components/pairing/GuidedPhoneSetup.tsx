@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { pairingApi } from "../../api/pairing";
 import { ApiError, pollingDelay } from "../../api/client";
-import { generateQrSvg } from "../../lib/qr";
+import { useQr } from "../../hooks/useQr";
 import { copyText } from "../../lib/clipboard";
 import { Button } from "../common/Button";
 import { RequestError } from "../common/RequestState";
@@ -24,7 +24,6 @@ export function GuidedPhoneSetup({
   const [busy, setBusy] = useState(false),
     [expired, setExpired] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [qr, setQr] = useState("");
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
   useEffect(() => {
@@ -32,19 +31,7 @@ export function GuidedPhoneSetup({
   }, [visible]);
   const proofUrl =
     created && base ? `${base}/flow/pairing/proof/${created.proof.token}` : "";
-  useEffect(() => {
-    let disposed = false;
-    setQr("");
-    if (proofUrl && visible && !expired)
-      void generateQrSvg(proofUrl)
-        .then((svg) => {
-          if (!disposed) setQr(svg);
-        })
-        .catch(() => {});
-    return () => {
-      disposed = true;
-    };
-  }, [proofUrl, visible, expired]);
+  const { qr, pending } = useQr(visible && !expired ? proofUrl : "");
   useEffect(() => {
     if (!created) return;
     const timer = setTimeout(
@@ -136,6 +123,11 @@ export function GuidedPhoneSetup({
           ) : (
             created && (
               <>
+                {visible && !qr && (
+                  <p role="status">
+                    {t(pending ? "Loading" : "pairing.qrUnavailable")}
+                  </p>
+                )}
                 {qr && (
                   <div
                     className="w-48 max-w-full rounded-lg bg-white p-3 my-2"

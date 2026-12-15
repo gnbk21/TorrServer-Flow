@@ -6,6 +6,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"server/diagnostics"
+	"server/log"
 	sets "server/settings"
 	"server/torr"
 	"server/torr/storage/torrstor"
@@ -15,6 +16,7 @@ import (
 // RuntimeStatus is a read-only snapshot for the web UI: integration flags plus
 // structured BitTorrent client stats (and the raw /stat text).
 type RuntimeStatus struct {
+	Console        *log.ConsoleStatus    `json:"console,omitempty"`
 	Build          version.BuildIdentity `json:"build"`
 	DLNAEnabled    bool                  `json:"dlna_enabled"`
 	BonjourEnabled bool                  `json:"bonjour_enabled"`
@@ -63,6 +65,7 @@ func runtimeStatus(c *gin.Context) {
 	bt := torr.SnapshotClientStatus()
 	incidents := diagnostics.Incidents.Status()
 	c.JSON(http.StatusOK, RuntimeStatus{
+		Console:         log.ConsoleSnapshot(),
 		Build:           version.Identity(),
 		DLNAEnabled:     dlna,
 		BonjourEnabled:  bonjour,

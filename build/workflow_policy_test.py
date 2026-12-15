@@ -154,7 +154,7 @@ class WorkflowPolicyTests(unittest.TestCase):
             'request_capacity_check.py': 1, 'request_cancel_check.py': 1,
             'integrity_harness.py': 1, 'sparse_harness.py': 2,
             'maintenance_harness.py': 1, 'upstream_tls_check.py': 1,
-            'console_harness.py': 1,
+            'console_harness.py': 1, 'console_stall.py': 1,
         }
         commands = re.findall(r'^\s*python3 build/([\w.]+)', script, re.M)
         for name, count in expected.items():

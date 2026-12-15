@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../common/Modal";
 import { Button } from "../common/Button";
-import { generateQrSvg } from "../../lib/qr";
+import { useQr } from "../../hooks/useQr";
 import { rankServerAddresses, safePairingUrl } from "../../lib/network";
 import { copyText } from "../../lib/clipboard";
 import { useExternalMediaBase } from "../../hooks/mediaBase";
@@ -32,19 +32,12 @@ export function PhonePairingModal({
     undefined,
     mediaBase.data,
   );
-  const [selected, setSelected] = useState("");
-  const [manualSelection, setManualSelection] = useState(false);
-  const [qr, setQr] = useState("");
-  const [qrPending, setQrPending] = useState(false);
+  const [selection, setSelection] = useState<string>();
+  const copySequence = useRef(0);
   const [manual, setManual] = useState("");
   const [message, setMessage] = useState("");
   const initial = addresses.find((a) => !a.isLoopback)?.url || "";
-  useEffect(() => {
-    if (isOpen) {
-      if (!manualSelection) setSelected(initial);
-      setMessage("");
-    }
-  }, [isOpen, initial, manualSelection]);
+  const selected = selection ?? initial;
   let safe = "";
   try {
     safe = safePairingUrl(selected);
@@ -68,35 +61,28 @@ export function PhonePairingModal({
     if (!isOpen || !visible || !https) cancel();
     return cancel;
   }, [client, isOpen, visible, https]);
+  const example = new URL(mediaBase.data || window.location.origin);
+  example.hostname = "192.168.1.2";
+  const { qr, pending: qrPending } = useQr(isOpen && visible ? safe : "");
   useEffect(() => {
-    let disposed = false;
-    setQr("");
-    setQrPending(!!safe && isOpen && visible);
-    if (safe && isOpen && visible)
-      generateQrSvg(safe)
-        .then((svg) => {
-          if (!disposed) setQr(svg);
-        })
-        .catch(() => {
-          if (!disposed) setQr("");
-        })
-        .finally(() => {
-          if (!disposed) setQrPending(false);
-        });
-    return () => {
-      disposed = true;
-    };
-  }, [safe, isOpen, visible]);
-  const copy = (value: string) =>
-    copyText(value)
-      .then(() => {
-        setManual("");
-        setMessage(t("torrent.copied"));
-      })
-      .catch(() => {
-        setManual(value);
-        setMessage(t("pairing.copyFailed"));
-      });
+    copySequence.current++;
+    setManual("");
+    setMessage("");
+    if (!isOpen) setSelection(undefined);
+  }, [safe, isOpen]);
+  const copy = async (value: string) => {
+    const id = ++copySequence.current;
+    setMessage("");
+    setManual("");
+    try {
+      await copyText(value);
+      if (id === copySequence.current) setMessage(t("torrent.copied"));
+    } catch {
+      if (id !== copySequence.current) return;
+      setManual(value);
+      setMessage(t("pairing.copyFailed"));
+    }
+  };
   return (
     <Modal
       isOpen={isOpen}
@@ -111,10 +97,7 @@ export function PhonePairingModal({
           <select
             id="pairing-address"
             value={addresses.some((a) => a.url === selected) ? selected : ""}
-            onChange={(e) => {
-              setManualSelection(true);
-              setSelected(e.target.value);
-            }}
+            onChange={(e) => setSelection(e.target.value)}
           >
             <option value="">{t("pairing.manual")}</option>
             {addresses.map((a) => (
@@ -128,11 +111,8 @@ export function PhonePairingModal({
           {t("pairing.manual")}
           <input
             value={selected}
-            onChange={(e) => {
-              setManualSelection(true);
-              setSelected(e.target.value);
-            }}
-            placeholder="http://192.168.1.2:8090"
+            onChange={(e) => setSelection(e.target.value)}
+            placeholder={example.origin}
           />
         </label>
         {!safe && <p role="status">{t("pairing.invalidAddress")}</p>}
