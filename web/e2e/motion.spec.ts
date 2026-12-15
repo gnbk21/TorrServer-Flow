@@ -227,6 +227,15 @@ test("dismissing the phone panel cannot consume a quick Share click", async ({
   page,
 }) => {
   await upgradeFixture(page, 1);
+  // A phone link requires a LAN address. Loopback-only servers no longer
+  // offer to share a PC-local stream URL from this panel.
+  await page.route("**/flow/network", (route) => {
+    const now = new Date().toISOString();
+    return route.fulfill({ json: {
+      state: "ADDRESS_READY", connectivity: "ONLINE", addresses: ["192.168.1.5"],
+      checked_at: now, changed_at: now, next_check_seconds: 15, reannounce_count: 0,
+    } });
+  });
   await page.addInitScript(() =>
     Object.defineProperty(navigator, "share", { value: async () => {} }),
   );
