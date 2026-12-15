@@ -18,9 +18,9 @@ retain the version in their `BUILDINFO.json`. OpenSSL 3.5.10 is pinned
 together with its archive SHA-256. A custom `OPENSSL_VERSION` must also supply
 its independently reviewed `OPENSSL_SHA256`; extraction refuses a mismatch.
 
-The web/CI toolchain uses Node 26.13.0 LTS from the root `.node-version`.
+The web/CI toolchain uses Node 26.14.0 LTS from the root `.node-version`.
 `Verify-Flow.ps1` accepts that version on PATH or the official Windows ZIP
-extracted under `.tools/node-v26.13.0-win-x64`; its PATH change is process-local.
+extracted under `.tools/node-v26.14.0-win-x64`; its PATH change is process-local.
 The verification receipt records the actual Node version. Current pinned GitHub
 Actions use their supported Node 24 internal runtime; that runtime is independent
 of the Node 26 web build. Deprecated Node 20 action pins are not retained.
@@ -46,7 +46,7 @@ refetch fallback; use the supplied static builds for full Flow behavior.
 
 ```
 build/
-  _common.sh         paths + pinned versions (Boost 1.85.0, libtorrent v2.1.3, OpenSSL 3.5.10)
+  _common.sh         paths + pinned versions (Boost 1.93.0, libtorrent v2.1.3, OpenSSL 3.5.10)
   _fetch_sources.sh  download Boost + OpenSSL + clone libtorrent into _src/  (idempotent)
   _deps.sh           shared engine: openssl + webrtc deps + b2 install libtorrent → go_build
   _osxcross.sh       locate OSXCross wrappers/SDK (darwin targets)
@@ -104,10 +104,12 @@ server or use its state directory.
 For one verification entry point using this installed environment:
 
 ```powershell
+./build/Verify-Flow.ps1 -Scope Patch -Base master
 ./build/Verify-Flow.ps1 -Scope Quick
 ./build/Verify-Flow.ps1 -Scope Full
 ```
 
+Patch selects local checks from the diff. See [release pipeline](../CI_PIPELINE.md).
 Quick runs the package inventory, Python harness tests, web lint/tests/typecheck/
 build, embedding checks, native build, every ordinary native package test and
 vet. Full additionally runs the race detector, browser checks and interface lab.

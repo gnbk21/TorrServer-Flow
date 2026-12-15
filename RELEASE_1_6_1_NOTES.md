@@ -1,4 +1,4 @@
-# Flow 1.6.1 preview
+# Flow 1.6.1
 
 This maintenance build fixes a hang when adding torrents from Lampa or the web interface. Selecting text in a classic Windows console could block a log write and leave the request waiting until the client disconnected.
 
@@ -12,8 +12,15 @@ This maintenance build fixes a hang when adding torrents from Lampa or the web i
 - The HTTP clipboard fallback selects text inside the current dialog and restores focus without scrolling. New messages are translated in all seven interface languages.
 - Subtitle providers receive the running Flow build version. Saved timing changes are applied by delay and confidence, without resetting a manual adjustment merely because the profile object was refreshed.
 
+## Dependency and testing changes
+
+- Updated the Go module graph, DLNA logging adapter, web dependencies, browser engines and pinned CI actions. The web build uses Node 26.14.0. TypeScript stays on 6.0.3 for compatibility with typescript-eslint.
+- Boost 1.93.0 is checked against its archive SHA-256 before extraction. The native build retains libtorrent 2.1.3 and OpenSSL 3.5.10 LTS.
+- The optional experimental Flow player patch now targets Just Player v0.220 with Media3 1.12.0-beta01 and requires Android 7 or later. This does not replace Just Player Pro or change its launch target.
+- Use `./build/Verify-Flow.ps1 -Scope Patch -Base master` for local feedback. Both browser suites run concurrently before the performance lab. Linux-only tests can start before other platforms finish compiling. Stable publishing still requires full verification.
+
 ## Verification
 
 Run `python build/console_stall.py --executable <path>` for unread-pipe testing. On Windows with a classic console host, repeat with `--windows-selection resume` and `--windows-selection shutdown`. The test creates its own server, local tracker and peer, downloads generated data and compares a 64 KiB range while output is blocked. The Windows selection options use the console host's Select All command in the fixture's hidden window.
 
-Physical phone playback and live subtitle provider searches require separate validation. This preview introduces no required configuration or port change.
+Physical phone playback and live subtitle provider searches require separate validation. This update introduces no required configuration or port change.

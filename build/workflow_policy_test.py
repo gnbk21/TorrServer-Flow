@@ -20,6 +20,25 @@ def job(workflow, name):
 
 
 class WorkflowPolicyTests(unittest.TestCase):
+    def test_linux_fixtures_do_not_wait_for_other_architectures(self):
+        for name in ('controlled-integration', 'high-bitrate-comparison'):
+            text = job('build.yml', name)
+            self.assertIn('needs: linux-build\n', text)
+            self.assertIn('name: TorrServer-LT-linux-amd64', text)
+        self.assertIn('needs: [cross, linux-build,', job('build.yml', 'docker'))
+
+    def test_both_browser_results_gate_the_lab_and_artifact(self):
+        text = job('build-web.yml', 'web')
+        self.assertIn("hashFiles('web/node_modules/playwright-core/browsers.json')", text)
+        self.assertIn('yarn test:e2e &', text)
+        self.assertIn('yarn test:critical &', text)
+        for suite in ('dev', 'preview'):
+            self.assertLess(text.index(f'wait "${suite}" || result=$?'), text.index('exit "$result"'))
+        self.assertLess(text.index('exit "$result"'), text.index('yarn test:lab'))
+        self.assertLess(text.index('yarn test:lab'), text.index('go run gen_web.go'))
+        scripts = json.loads((ROOT / 'web/package.json').read_text())['scripts']
+        self.assertIn('&& tsc &&', scripts['build'])
+
     def test_browser_cache_identity_includes_qualified_distribution(self):
         text = job('build-web.yml', 'web')
         host = re.search(r'^    runs-on: (ubuntu-\d+\.\d+)$', text, re.M)
@@ -213,7 +232,7 @@ class WorkflowPolicyTests(unittest.TestCase):
                      'windows-service', 'release-inventory', 'windows-network-notifications'):
             self.assertNotIn('validation_scope', job('build.yml', name))
 
-    def test_apt_keeps_signed_repositories_and_browser_cache_tracks_lockfile(self):
+    def test_apt_keeps_signed_repositories_and_packages_track_lockfile(self):
         script = (ROOT / 'build/ci-apt.sh').read_text()
         self.assertIn('https://archive.ubuntu.com/ubuntu', script)
         self.assertIn('Acquire::http::Timeout "20"', script)
@@ -221,7 +240,8 @@ class WorkflowPolicyTests(unittest.TestCase):
         for unsafe in ('--allow-unauthenticated', 'trusted=yes', 'Verify-Peer "false"'):
             self.assertNotIn(unsafe, script)
         web = job('build-web.yml', 'web')
-        self.assertIn("hashFiles('web/yarn.lock')", web)
+        self.assertIn('cache-dependency-path: web/yarn.lock', web)
+        self.assertIn('yarn install --frozen-lockfile', web)
         self.assertIn('playwright install --with-deps chromium', web)
 
 

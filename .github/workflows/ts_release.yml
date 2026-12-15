@@ -138,14 +138,14 @@ jobs:
           # while filter=latest returns the effective latest state for every job in the run.
           gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" > verified-jobs.json
           python3 build/release_gates.py verified-jobs.json --scope "$FLOW_SCOPE"
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: yarn
           cache-dependency-path: web/yarn.lock
       - working-directory: web
         run: yarn install --frozen-lockfile
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: server/go.mod
           cache-dependency-path: server/go.sum
@@ -168,7 +168,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: _src
-          key: src-boost1.85.0-lt2.1.3-ossl3.5.10-v1
+          key: src-boost1.93.0-lt2.1.3-ossl3.5.10-v1
       - run: bash build/_fetch_sources.sh
       - working-directory: server
         run: go mod download
@@ -191,16 +191,16 @@ jobs:
         with:
           subject-checksums: dist/SHA256SUMS
       - name: Publish channel-aware release
-        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           files: dist/*
           fail_on_unmatched_files: true
           draft: ${{ needs.classify.outputs.staged == 'true' }}
           prerelease: ${{ needs.classify.outputs.channel == 'preview' }}
           make_latest: ${{ needs.classify.outputs.staged != 'true' && needs.classify.outputs.channel == 'stable' }}
-          name: ${{ github.ref_name == 'MatriX.152.Flow-v1.6.0' && 'TorrServer-Flow 1.6.0' || github.ref_name == 'MatriX.152.Flow-v1.5.0' && 'TorrServer-Flow 1.5.0' || github.ref_name == 'MatriX.148.Flow-v1.4.0' && 'TorrServer-Flow 1.4.0' || github.ref_name == 'MatriX.148.Flow-v1.3.0' && 'TorrServer-Flow 1.3.0' || github.ref_name == 'MatriX.148.Flow-v1.2.0' && 'TorrServer-Flow 1.2.0' || github.ref_name == 'MatriX.145.Flow-v1.1.9' && 'TorrServer-Flow 1.1.9' || github.ref_name == 'MatriX.145.Flow-v1.1.8' && 'TorrServer-Flow 1.1.8' || github.ref_name == 'MatriX.145.Flow-v1.1.7' && 'TorrServer-Flow 1.1.7' || github.ref_name == 'MatriX.145.Flow-v1.1.6' && 'TorrServer-Flow 1.1.6' || github.ref_name == 'MatriX.145.Flow-v1.1.5' && 'TorrServer-Flow 1.1.5' || github.ref_name == 'MatriX.145.Flow-v1.1.4' && 'TorrServer-Flow 1.1.4' || github.ref_name }}
+          name: ${{ github.ref_name == 'MatriX.152.Flow-v1.6.1' && 'TorrServer-Flow 1.6.1' || github.ref_name == 'MatriX.152.Flow-v1.6.0' && 'TorrServer-Flow 1.6.0' || github.ref_name == 'MatriX.152.Flow-v1.5.0' && 'TorrServer-Flow 1.5.0' || github.ref_name == 'MatriX.148.Flow-v1.4.0' && 'TorrServer-Flow 1.4.0' || github.ref_name == 'MatriX.148.Flow-v1.3.0' && 'TorrServer-Flow 1.3.0' || github.ref_name == 'MatriX.148.Flow-v1.2.0' && 'TorrServer-Flow 1.2.0' || github.ref_name == 'MatriX.145.Flow-v1.1.9' && 'TorrServer-Flow 1.1.9' || github.ref_name == 'MatriX.145.Flow-v1.1.8' && 'TorrServer-Flow 1.1.8' || github.ref_name == 'MatriX.145.Flow-v1.1.7' && 'TorrServer-Flow 1.1.7' || github.ref_name == 'MatriX.145.Flow-v1.1.6' && 'TorrServer-Flow 1.1.6' || github.ref_name == 'MatriX.145.Flow-v1.1.5' && 'TorrServer-Flow 1.1.5' || github.ref_name == 'MatriX.145.Flow-v1.1.4' && 'TorrServer-Flow 1.1.4' || github.ref_name }}
           generate_release_notes: true
-          body_path: ${{ github.ref_name == 'MatriX.152.Flow-v1.6.0' && 'RELEASE_1_6_0_NOTES.md' || github.ref_name == 'MatriX.152.Flow-v1.5.0' && 'RELEASE_1_5_0_NOTES.md' || github.ref_name == 'MatriX.148.Flow-v1.4.0' && 'RELEASE_1_4_0_NOTES.md' || github.ref_name == 'MatriX.148.Flow-v1.3.0' && 'RELEASE_1_3_0_NOTES.md' || github.ref_name == 'MatriX.148.Flow-v1.2.0' && 'RELEASE_1_2_0_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.9' && 'RELEASE_1_1_9_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.8' && 'RELEASE_1_1_8_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.7' && 'RELEASE_1_1_7_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.6' && 'docs/history/RELEASE_1_1_6_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.5' && 'docs/history/RELEASE_1_1_5_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.4' && 'docs/history/RELEASE_1_1_4_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.3' && 'docs/history/RELEASE_1_1_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.0.1' && 'docs/history/RELEASE_1_0_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v0.2.0-preview.7' && 'docs/history/PREVIEW_2_7_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v0.2.0-preview.5' && 'docs/history/PREVIEW_2_NOTES.md' || 'DISTRIBUTION.md' }}
+          body_path: ${{ github.ref_name == 'MatriX.152.Flow-v1.6.1' && 'RELEASE_1_6_1_NOTES.md' || github.ref_name == 'MatriX.152.Flow-v1.6.0' && 'RELEASE_1_6_0_NOTES.md' || github.ref_name == 'MatriX.152.Flow-v1.5.0' && 'RELEASE_1_5_0_NOTES.md' || github.ref_name == 'MatriX.148.Flow-v1.4.0' && 'RELEASE_1_4_0_NOTES.md' || github.ref_name == 'MatriX.148.Flow-v1.3.0' && 'RELEASE_1_3_0_NOTES.md' || github.ref_name == 'MatriX.148.Flow-v1.2.0' && 'RELEASE_1_2_0_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.9' && 'RELEASE_1_1_9_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.8' && 'RELEASE_1_1_8_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.7' && 'RELEASE_1_1_7_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.6' && 'docs/history/RELEASE_1_1_6_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.5' && 'docs/history/RELEASE_1_1_5_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.4' && 'docs/history/RELEASE_1_1_4_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.1.3' && 'docs/history/RELEASE_1_1_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v1.0.1' && 'docs/history/RELEASE_1_0_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v0.2.0-preview.7' && 'docs/history/PREVIEW_2_7_NOTES.md' || github.ref_name == 'MatriX.145.Flow-v0.2.0-preview.5' && 'docs/history/PREVIEW_2_NOTES.md' || 'DISTRIBUTION.md' }}
   docker:
     needs: [classify, release]
     if: needs.classify.outputs.staged != 'true'

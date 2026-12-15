@@ -5,6 +5,21 @@ and provenance checks as other stable releases. Speed comes from scheduling
 independent work together and reusing dependencies within their existing trust
 boundaries.
 
+## Local patch feedback
+
+From a checkout with the native build environment and locked web dependencies
+installed, run `python build/patch_check.py --base master`. On Windows use
+`./build/Verify-Flow.ps1 -Scope Patch -Base master` in PowerShell, optionally
+with `-DryRun` for the plan. Omit the base for
+uncommitted work only. Add `--dry-run` to print the plan. Changes include
+staged files, unstaged files, both sides of renames and untracked source files.
+
+Documentation edits get a Git whitespace check. Web edits run types, lint and
+unit tests. Go edits run affected packages and reverse importers on the host,
+including test imports, with the normal Go test cache. Unknown paths trigger
+broader local checks. Run the platform builds and release gates separately.
+This command does not update assets, rebuild native dependencies or publish.
+
 ## Scheduling
 
 - A tagged release validates and builds the web interface once. Both cross and
@@ -12,6 +27,12 @@ boundaries.
   builds still validate their own interface. Shared-artifact wrapper jobs stay
   successful; only their duplicate validation steps are skipped, avoiding
   GitHub's propagation of skipped ancestor jobs.
+- Development and production Playwright suites overlap on separate servers.
+  Both exit codes gate the isolated performance lab and asset upload. The
+  production build runs the TypeScript check once.
+- Linux-only integration and bitrate tests start when Linux artifacts are ready.
+  They no longer wait for unrelated cross builds. Release and container gates
+  still require the cross builds.
 - Native queue simulations and platform compilation run independently. A failed
   simulation still fails the reusable build workflow and blocks publication.
 - Linux compilation uploads its ordinary binaries and exact native dependencies
@@ -32,7 +53,8 @@ boundaries.
 Ubuntu jobs use the official HTTPS Ubuntu archive instead of the sometimes slow
 Azure mirror, with bounded connection waits and retries. Repository signature
 verification remains enabled. Playwright browser binaries are cached by OS,
-architecture and the exact web dependency lockfile; system dependencies are
+architecture and the installed Playwright browser manifest. Yarn still uses
+the full frozen lockfile. System dependencies are
 still checked on each runner.
 
 Source caches, per-target native dependency caches, Go/Yarn caches and same-run
