@@ -44,7 +44,7 @@ export function RequestError({
       role="alert"
       className="panel border-amber-700 text-amber-200 space-y-2"
     >
-      <p>{t(key)}</p>
+      <p>{t(key, { defaultValue: t("status.requestFailed") })}</p>
       {stale && <p>{t("status.stale")}</p>}
       {retry && <Button onClick={retry}>{t("WAF.Retry")}</Button>}
     </div>

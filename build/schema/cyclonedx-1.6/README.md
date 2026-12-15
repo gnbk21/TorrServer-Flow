@@ -7,7 +7,7 @@ repository's Apache-2.0 `LICENSE`. Exact SHA-256 hashes are checked by
 `build/validate_sbom.cjs` before compilation. No schema downloads occur during
 validation; the two external references resolve to these local files.
 
-The validator uses build-time Ajv 6.15.0 and ajv-formats-draft2019 1.6.1 for the
+The validator uses build-time Ajv 8.20.0, ajv-formats 3.0.1 and ajv-formats-draft2019 1.6.1 for the
 schema's international URI/email formats; none enter the served UI. It checks the
 official schema plus Flow's complete, unique, closed dependency graph. This
 establishes format and graph correctness, not the completeness of supplied

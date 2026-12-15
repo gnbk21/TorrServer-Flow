@@ -1,7 +1,11 @@
 package dlna
 
 import (
+	"context"
+	"errors"
 	"fmt"
+	"io"
+	"log/slog"
 	"net"
 	"os"
 	"os/user"
@@ -13,7 +17,6 @@ import (
 	"time"
 
 	"github.com/anacrolix/dms/dlna/dms"
-	"github.com/anacrolix/log"
 	"github.com/wlynxg/anet"
 
 	"server/netbind"
@@ -23,53 +26,55 @@ import (
 
 var dmsServer *dms.Server
 
-// ssdpNoiseFilter wraps the real log handlers and drops the benign SSDP
-// datagram-parse errors the dms multicast listener emits on every malformed
-// read — almost always "EOF"/"unexpected EOF" from the M-SEARCH/NOTIFY packets
-// other UPnP devices on the LAN broadcast (ssdp.go: me.Logger.Println(err) in
-// handle()). They carry no level (logged at default), so they surfaced as a
-// constant "ssdp ... msg=EOF" drip in the server log without being actionable.
-// Every other dms/ssdp record (real errors, "started SSDP", HTTP, eventing) is
-// forwarded untouched, so this only quiets that one noise source.
+// DMS annotates multicast loggers with an ssdp attribute. Keep genuine
+// network errors and unrelated EOFs while filtering malformed datagram noise.
 type ssdpNoiseFilter struct {
-	next []log.Handler
+	slog.Handler
+	multicast bool
 }
 
-func (f ssdpNoiseFilter) Handle(r log.Record) {
-	if isSSDPNoise(r) {
-		return
-	}
-	for _, h := range f.next {
-		h.Handle(r)
-	}
-}
-
-func isSSDPNoise(r log.Record) bool {
-	isSSDP := false
-	for _, n := range r.Names {
-		if n == "ssdp" {
-			isSSDP = true
-			break
+func (f ssdpNoiseFilter) WithAttrs(attrs []slog.Attr) slog.Handler {
+	for _, a := range attrs {
+		if a.Key == "ssdp" {
+			f.multicast = true
 		}
 	}
-	return isSSDP && strings.Contains(r.Msg.String(), "EOF")
+	f.Handler = f.Handler.WithAttrs(attrs)
+	return f
+}
+
+func (f ssdpNoiseFilter) WithGroup(name string) slog.Handler {
+	f.Handler = f.Handler.WithGroup(name)
+	return f
+}
+
+func (f ssdpNoiseFilter) Handle(ctx context.Context, r slog.Record) error {
+	if f.multicast && r.Message == "error reading request" {
+		noise := false
+		r.Attrs(func(a slog.Attr) bool {
+			if a.Key == "error" {
+				err, _ := a.Value.Any().(error)
+				noise = errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF)
+			}
+			return !noise
+		})
+		if noise {
+			return nil
+		}
+	}
+	return f.Handler.Handle(ctx, r)
 }
 
 func Start() {
-	logger := log.Default.WithNames("dlna")
-	// The ssdp listener (a child of this dms logger) logs a benign EOF on every
-	// malformed multicast datagram. Wrap the dms logger's handlers with a filter
-	// that swallows just that noise; the ssdp child inherits these handlers via
-	// WithNames, so its EOF spam is dropped while real records pass through.
-	dmsLogger := logger.WithNames("dms", "server")
-	dmsLogger.SetHandlers(ssdpNoiseFilter{next: dmsLogger.Handlers})
+	logger := slog.With("component", "dlna")
+	dmsLogger := slog.New(ssdpNoiseFilter{Handler: logger.Handler()})
 	dmsServer = &dms.Server{
 		Logger: dmsLogger,
 		Interfaces: func() (ifs []net.Interface) {
 			var err error
 			ifaces, err := anet.Interfaces()
 			if err != nil {
-				logger.Levelf(log.Error, "%v", err)
+				logger.Error("DLNA server error", "error", err)
 				return
 				// os.Exit(1) // avoid start on Android 13+
 			}
@@ -85,16 +90,16 @@ func Start() {
 		HTTPConn: func() net.Listener {
 			port := 9080
 			for {
-				logger.Levelf(log.Info, "Check dlna port %d", port)
+				logger.Debug("Checking DLNA port", "port", port)
 				if err := netbind.CheckPort(settings.IPs, strconv.Itoa(port)); err == nil {
 					break
 				}
 				port++
 			}
-			logger.Levelf(log.Info, "Set dlna port %d", port)
+			logger.Info("DLNA listening", "port", port)
 			conn, err := netbind.Listen(settings.IPs, strconv.Itoa(port))
 			if err != nil {
-				logger.Levelf(log.Error, "%v", err)
+				logger.Error("DLNA server error", "error", err)
 				os.Exit(1)
 			}
 			return conn
@@ -134,12 +139,12 @@ func Start() {
 	}
 
 	if err := dmsServer.Init(); err != nil {
-		logger.Levelf(log.Error, "error initing dms server: %v", err)
+		logger.Error("Initializing DMS server", "error", err)
 		os.Exit(1)
 	}
 	go func() {
 		if err := dmsServer.Run(); err != nil {
-			logger.Levelf(log.Error, "%v", err)
+			logger.Error("DLNA server error", "error", err)
 			os.Exit(1)
 		}
 	}()
@@ -180,7 +185,7 @@ func onBrowseMeta(path string, rootObjectPath string, host, userAgent string) (r
 }
 
 func getDefaultFriendlyName() string {
-	logger := log.Default.WithNames("dlna")
+	logger := slog.With("component", "dlna")
 
 	if settings.BTsets().FriendlyName != "" {
 		return settings.BTsets().FriendlyName
@@ -190,13 +195,13 @@ func getDefaultFriendlyName() string {
 	userName := ""
 	user, err := user.Current()
 	if err != nil {
-		logger.Printf("getDefaultFriendlyName could not get username: %s", err)
+		logger.Warn("Cannot read username", "error", err)
 	} else {
 		userName = user.Name
 	}
 	host, err := os.Hostname()
 	if err != nil {
-		logger.Printf("getDefaultFriendlyName could not get hostname: %s", err)
+		logger.Warn("Cannot read hostname", "error", err)
 	}
 
 	if userName == "" && host == "" {

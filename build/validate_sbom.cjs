@@ -26,7 +26,8 @@ function validator() {
     }
     if (name.endsWith('.json')) schemas[name] = JSON.parse(bytes);
   }
-  const ajv = new Ajv({ allErrors: false, jsonPointers: true, logger: false });
+  const ajv = new Ajv({ allErrors: false, strict: false, logger: false });
+  requireWeb("ajv-formats")(ajv);
   applyFormats(ajv, { formats: ['iri-reference', 'idn-email'] });
   ajv.addSchema(schemas['spdx.schema.json']);
   ajv.addSchema(schemas['jsf-0.82.schema.json']);
@@ -42,7 +43,7 @@ function validate(document) {
   if (!check(document)) {
     // Do not echo instance values, package paths, or schema descriptions.
     const error = check.errors[0];
-    throw new Error(`CycloneDX 1.6 schema rejected inventory at ${error.dataPath || '/'} (${error.keyword})`);
+    throw new Error(`CycloneDX 1.6 schema rejected inventory at ${error.instancePath || '/'} (${error.keyword})`);
   }
   // JSON Schema cannot express cross-object reference integrity. Flow's generated
   // inventories use a complete component graph, including empty leaf vertices.

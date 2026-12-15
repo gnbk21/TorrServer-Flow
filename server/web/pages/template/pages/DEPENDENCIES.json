@@ -1,219 +1,221 @@
 {
   "schema_version": 1,
   "roots": [
-    "@radix-ui/react-dialog@1.1.23",
-    "@tanstack/react-query@5.104.0",
+    "@radix-ui/react-dialog@1.3.4",
+    "@tanstack/react-query@5.108.7",
     "@types/qrcode@1.5.6",
     "clsx@2.1.1",
-    "hls.js@1.7.3",
-    "i18next-browser-languagedetector@8.2.1",
-    "i18next@24.2.3",
-    "lucide-react@0.468.0",
+    "hls.js@1.7.5",
+    "i18next-browser-languagedetector@8.3.1",
+    "i18next@27.2.13",
+    "lucide-react@1.92.0",
     "qrcode@1.5.4",
-    "react-dom@19.3.0",
-    "react-hook-form@7.89.0",
-    "react-i18next@15.7.4",
-    "react-router-dom@7.18.4",
-    "react@19.3.0",
-    "tailwind-merge@3.7.0",
+    "react-dom@19.3.1",
+    "react-hook-form@7.93.0",
+    "react-i18next@18.0.3",
+    "react-router-dom@7.18.7",
+    "react@19.3.1",
+    "tailwind-merge@3.7.3",
     "zod@4.6.7"
   ],
   "packages": [
     {
-      "key": "@babel/runtime@7.29.7",
+      "key": "@babel/runtime@7.29.20",
       "name": "@babel/runtime",
-      "version": "7.29.7",
+      "version": "7.29.20",
       "license": "MIT",
       "notice_sha256": "117da2af0d4ce0fe1c8e19b5cff9dcd806adf973d328d27b11d4448c4ff24f76",
       "dependencies": []
     },
     {
-      "key": "@radix-ui/primitive@1.1.7",
-      "name": "@radix-ui/primitive",
+      "key": "@radix-ui/react-compose-refs@1.1.7",
+      "name": "@radix-ui/react-compose-refs",
       "version": "1.1.7",
       "license": "MIT",
       "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
       "dependencies": []
     },
     {
-      "key": "@radix-ui/react-compose-refs@1.1.5",
-      "name": "@radix-ui/react-compose-refs",
-      "version": "1.1.5",
+      "key": "@radix-ui/react-context@1.3.2",
+      "name": "@radix-ui/react-context",
+      "version": "1.3.2",
       "license": "MIT",
       "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
       "dependencies": []
     },
     {
-      "key": "@radix-ui/react-context@1.2.2",
-      "name": "@radix-ui/react-context",
+      "key": "@radix-ui/react-dialog@1.3.4",
+      "name": "@radix-ui/react-dialog",
+      "version": "1.3.4",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-compose-refs@1.1.7",
+        "@radix-ui/react-context@1.3.2",
+        "@radix-ui/react-dismissable-layer@1.2.4",
+        "@radix-ui/react-focus-guards@1.2.2",
+        "@radix-ui/react-focus-scope@1.3.4",
+        "@radix-ui/react-id@1.1.6",
+        "@radix-ui/react-portal@1.2.3",
+        "@radix-ui/react-presence@1.1.13",
+        "@radix-ui/react-primitive@2.2.3",
+        "@radix-ui/react-slot@1.5.3",
+        "@radix-ui/react-use-controllable-state@1.3.3",
+        "@radix-ui/react-use-layout-effect@1.1.6",
+        "@radix-ui/utils@0.0.5",
+        "react-remove-scroll@2.7.2"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-dismissable-layer@1.2.4",
+      "name": "@radix-ui/react-dismissable-layer",
+      "version": "1.2.4",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-compose-refs@1.1.7",
+        "@radix-ui/react-primitive@2.2.3",
+        "@radix-ui/react-use-callback-ref@1.1.7",
+        "@radix-ui/react-use-effect-event@0.0.7",
+        "@radix-ui/utils@0.0.5"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-focus-guards@1.2.2",
+      "name": "@radix-ui/react-focus-guards",
       "version": "1.2.2",
       "license": "MIT",
       "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
       "dependencies": []
     },
     {
-      "key": "@radix-ui/react-dialog@1.1.23",
-      "name": "@radix-ui/react-dialog",
-      "version": "1.1.23",
+      "key": "@radix-ui/react-focus-scope@1.3.4",
+      "name": "@radix-ui/react-focus-scope",
+      "version": "1.3.4",
       "license": "MIT",
       "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
       "dependencies": [
-        "@radix-ui/primitive@1.1.7",
-        "@radix-ui/react-compose-refs@1.1.5",
-        "@radix-ui/react-context@1.2.2",
-        "@radix-ui/react-dismissable-layer@1.1.19",
-        "@radix-ui/react-focus-guards@1.1.6",
-        "@radix-ui/react-focus-scope@1.1.16",
-        "@radix-ui/react-id@1.1.4",
-        "@radix-ui/react-portal@1.1.17",
-        "@radix-ui/react-presence@1.1.10",
-        "@radix-ui/react-primitive@2.1.10",
-        "@radix-ui/react-slot@1.3.3",
-        "@radix-ui/react-use-controllable-state@1.2.6",
-        "@radix-ui/react-use-layout-effect@1.1.4",
-        "aria-hidden@1.2.6",
-        "react-remove-scroll@2.7.2"
+        "@radix-ui/react-compose-refs@1.1.7",
+        "@radix-ui/react-primitive@2.2.3",
+        "@radix-ui/react-use-callback-ref@1.1.7"
       ]
     },
     {
-      "key": "@radix-ui/react-dismissable-layer@1.1.19",
-      "name": "@radix-ui/react-dismissable-layer",
-      "version": "1.1.19",
+      "key": "@radix-ui/react-id@1.1.6",
+      "name": "@radix-ui/react-id",
+      "version": "1.1.6",
       "license": "MIT",
       "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
       "dependencies": [
-        "@radix-ui/primitive@1.1.7",
-        "@radix-ui/react-compose-refs@1.1.5",
-        "@radix-ui/react-primitive@2.1.10",
-        "@radix-ui/react-use-callback-ref@1.1.4",
-        "@radix-ui/react-use-effect-event@0.0.5"
+        "@radix-ui/react-use-layout-effect@1.1.6"
       ]
     },
     {
-      "key": "@radix-ui/react-focus-guards@1.1.6",
-      "name": "@radix-ui/react-focus-guards",
+      "key": "@radix-ui/react-portal@1.2.3",
+      "name": "@radix-ui/react-portal",
+      "version": "1.2.3",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-primitive@2.2.3",
+        "@radix-ui/react-use-layout-effect@1.1.6"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-presence@1.1.13",
+      "name": "@radix-ui/react-presence",
+      "version": "1.1.13",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-use-layout-effect@1.1.6"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-primitive@2.2.3",
+      "name": "@radix-ui/react-primitive",
+      "version": "2.2.3",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-slot@1.5.3"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-slot@1.5.3",
+      "name": "@radix-ui/react-slot",
+      "version": "1.5.3",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-compose-refs@1.1.7",
+        "@radix-ui/utils@0.0.5"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-use-callback-ref@1.1.7",
+      "name": "@radix-ui/react-use-callback-ref",
+      "version": "1.1.7",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-use-layout-effect@1.1.6"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-use-controllable-state@1.3.3",
+      "name": "@radix-ui/react-use-controllable-state",
+      "version": "1.3.3",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-use-effect-event@0.0.7",
+        "@radix-ui/react-use-layout-effect@1.1.6",
+        "@radix-ui/utils@0.0.5"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-use-effect-event@0.0.7",
+      "name": "@radix-ui/react-use-effect-event",
+      "version": "0.0.7",
+      "license": "MIT",
+      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
+      "dependencies": [
+        "@radix-ui/react-use-layout-effect@1.1.6"
+      ]
+    },
+    {
+      "key": "@radix-ui/react-use-layout-effect@1.1.6",
+      "name": "@radix-ui/react-use-layout-effect",
       "version": "1.1.6",
       "license": "MIT",
       "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
       "dependencies": []
     },
     {
-      "key": "@radix-ui/react-focus-scope@1.1.16",
-      "name": "@radix-ui/react-focus-scope",
-      "version": "1.1.16",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/react-compose-refs@1.1.5",
-        "@radix-ui/react-primitive@2.1.10",
-        "@radix-ui/react-use-callback-ref@1.1.4"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-id@1.1.4",
-      "name": "@radix-ui/react-id",
-      "version": "1.1.4",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/react-use-layout-effect@1.1.4"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-portal@1.1.17",
-      "name": "@radix-ui/react-portal",
-      "version": "1.1.17",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/react-primitive@2.1.10",
-        "@radix-ui/react-use-layout-effect@1.1.4"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-presence@1.1.10",
-      "name": "@radix-ui/react-presence",
-      "version": "1.1.10",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/react-use-layout-effect@1.1.4"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-primitive@2.1.10",
-      "name": "@radix-ui/react-primitive",
-      "version": "2.1.10",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/react-slot@1.3.3"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-slot@1.3.3",
-      "name": "@radix-ui/react-slot",
-      "version": "1.3.3",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/react-compose-refs@1.1.5"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-use-callback-ref@1.1.4",
-      "name": "@radix-ui/react-use-callback-ref",
-      "version": "1.1.4",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": []
-    },
-    {
-      "key": "@radix-ui/react-use-controllable-state@1.2.6",
-      "name": "@radix-ui/react-use-controllable-state",
-      "version": "1.2.6",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/primitive@1.1.7",
-        "@radix-ui/react-use-effect-event@0.0.5",
-        "@radix-ui/react-use-layout-effect@1.1.4"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-use-effect-event@0.0.5",
-      "name": "@radix-ui/react-use-effect-event",
+      "key": "@radix-ui/utils@0.0.5",
+      "name": "@radix-ui/utils",
       "version": "0.0.5",
       "license": "MIT",
       "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
-      "dependencies": [
-        "@radix-ui/react-use-layout-effect@1.1.4"
-      ]
-    },
-    {
-      "key": "@radix-ui/react-use-layout-effect@1.1.4",
-      "name": "@radix-ui/react-use-layout-effect",
-      "version": "1.1.4",
-      "license": "MIT",
-      "notice_sha256": "0e80a2d229d2fd4fc7e8636142ec5d0ff0bc031f14c15b682e2ac01dfd5b5138",
       "dependencies": []
     },
     {
-      "key": "@tanstack/query-core@5.104.0",
+      "key": "@tanstack/query-core@5.108.7",
       "name": "@tanstack/query-core",
-      "version": "5.104.0",
+      "version": "5.108.7",
       "license": "MIT",
       "notice_sha256": "a405ee70c632bb938acb7ac5f210e814409b3760ea9d2329d8ed8ffcfd11a0e7",
       "dependencies": []
     },
     {
-      "key": "@tanstack/react-query@5.104.0",
+      "key": "@tanstack/react-query@5.108.7",
       "name": "@tanstack/react-query",
-      "version": "5.104.0",
+      "version": "5.108.7",
       "license": "MIT",
       "notice_sha256": "a405ee70c632bb938acb7ac5f210e814409b3760ea9d2329d8ed8ffcfd11a0e7",
       "dependencies": [
-        "@tanstack/query-core@5.104.0"
+        "@tanstack/query-core@5.108.7"
       ]
     },
     {
@@ -252,16 +254,6 @@
       "notice_sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
       "dependencies": [
         "color-convert@2.0.1"
-      ]
-    },
-    {
-      "key": "aria-hidden@1.2.6",
-      "name": "aria-hidden",
-      "version": "1.2.6",
-      "license": "MIT",
-      "notice_sha256": "30f0cfddf483d1128e3610205020f2041a6c5e837aa999e0aa82e5576187d4a9",
-      "dependencies": [
-        "tslib@2.8.1"
       ]
     },
     {
@@ -378,42 +370,38 @@
       "dependencies": []
     },
     {
-      "key": "hls.js@1.7.3",
+      "key": "hls.js@1.7.5",
       "name": "hls.js",
-      "version": "1.7.3",
+      "version": "1.7.5",
       "license": "Apache-2.0",
       "notice_sha256": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db",
       "dependencies": []
     },
     {
-      "key": "html-parse-stringify@3.1.0",
+      "key": "html-parse-stringify@4.0.1",
       "name": "html-parse-stringify",
-      "version": "3.1.0",
+      "version": "4.0.1",
       "license": "MIT",
-      "notice_sha256": "f51aa7a410f3d3ff9352a5422b76c072588ac76b63861f59447502caeacacc16",
-      "dependencies": [
-        "void-elements@3.1.0"
-      ]
+      "notice_sha256": "3eb2802a4d0ea79f80977817451b056571dccd8373c9bf4e9be4b05f86afbf90",
+      "dependencies": []
     },
     {
-      "key": "i18next-browser-languagedetector@8.2.1",
+      "key": "i18next-browser-languagedetector@8.3.1",
       "name": "i18next-browser-languagedetector",
-      "version": "8.2.1",
+      "version": "8.3.1",
       "license": "MIT",
-      "notice_sha256": "95bdba2cfae72e5337ecc7ccc33154492e33a533549628e385d32d98d1642859",
+      "notice_sha256": "29b8ae456ef442e53a98df183ad088cf98c2ece73aa84c462330c43e665b8ab2",
       "dependencies": [
-        "@babel/runtime@7.29.7"
+        "@babel/runtime@7.29.20"
       ]
     },
     {
-      "key": "i18next@24.2.3",
+      "key": "i18next@27.2.13",
       "name": "i18next",
-      "version": "24.2.3",
+      "version": "27.2.13",
       "license": "MIT",
-      "notice_sha256": "def56080ea8d5d30d11771d221d1c9e98f3942afb8c61dd6136be5e806c926d6",
-      "dependencies": [
-        "@babel/runtime@7.29.7"
-      ]
+      "notice_sha256": "1cd0a2b02a6cc40ef8ee16310d13eeffdd7b5de4a562fd3ee7c921d8eb54f60a",
+      "dependencies": []
     },
     {
       "key": "is-fullwidth-code-point@3.0.0",
@@ -434,11 +422,11 @@
       ]
     },
     {
-      "key": "lucide-react@0.468.0",
+      "key": "lucide-react@1.92.0",
       "name": "lucide-react",
-      "version": "0.468.0",
+      "version": "1.92.0",
       "license": "ISC",
-      "notice_sha256": "1e7290b35280a048667bbf0ebabac1c7fd52a75300e8b2946ac165715997f2bc",
+      "notice_sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
       "dependencies": []
     },
     {
@@ -498,9 +486,9 @@
       ]
     },
     {
-      "key": "react-dom@19.3.0",
+      "key": "react-dom@19.3.1",
       "name": "react-dom",
-      "version": "19.3.0",
+      "version": "19.3.1",
       "license": "MIT",
       "notice_sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
       "dependencies": [
@@ -508,22 +496,21 @@
       ]
     },
     {
-      "key": "react-hook-form@7.89.0",
+      "key": "react-hook-form@7.93.0",
       "name": "react-hook-form",
-      "version": "7.89.0",
+      "version": "7.93.0",
       "license": "MIT",
       "notice_sha256": "e8eeb472f0a5889c2c51625b86a3f9b8630680adb9f49a125352e2e426392780",
       "dependencies": []
     },
     {
-      "key": "react-i18next@15.7.4",
+      "key": "react-i18next@18.0.3",
       "name": "react-i18next",
-      "version": "15.7.4",
+      "version": "18.0.3",
       "license": "MIT",
-      "notice_sha256": "95bdba2cfae72e5337ecc7ccc33154492e33a533549628e385d32d98d1642859",
+      "notice_sha256": "29b8ae456ef442e53a98df183ad088cf98c2ece73aa84c462330c43e665b8ab2",
       "dependencies": [
-        "@babel/runtime@7.29.7",
-        "html-parse-stringify@3.1.0"
+        "html-parse-stringify@4.0.1"
       ]
     },
     {
@@ -552,19 +539,19 @@
       ]
     },
     {
-      "key": "react-router-dom@7.18.4",
+      "key": "react-router-dom@7.18.7",
       "name": "react-router-dom",
-      "version": "7.18.4",
+      "version": "7.18.7",
       "license": "MIT",
       "notice_sha256": "77c9ee6a9c5d5782fb0c50b50d101189116314c14f7df0a1b0d385fc96a7ba49",
       "dependencies": [
-        "react-router@7.18.4"
+        "react-router@7.18.7"
       ]
     },
     {
-      "key": "react-router@7.18.4",
+      "key": "react-router@7.18.7",
       "name": "react-router",
-      "version": "7.18.4",
+      "version": "7.18.7",
       "license": "MIT",
       "notice_sha256": "77c9ee6a9c5d5782fb0c50b50d101189116314c14f7df0a1b0d385fc96a7ba49",
       "dependencies": [
@@ -584,9 +571,9 @@
       ]
     },
     {
-      "key": "react@19.3.0",
+      "key": "react@19.3.1",
       "name": "react",
-      "version": "19.3.0",
+      "version": "19.3.1",
       "license": "MIT",
       "notice_sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93",
       "dependencies": []
@@ -654,9 +641,9 @@
       ]
     },
     {
-      "key": "tailwind-merge@3.7.0",
+      "key": "tailwind-merge@3.7.3",
       "name": "tailwind-merge",
-      "version": "3.7.0",
+      "version": "3.7.3",
       "license": "MIT",
       "notice_sha256": "d4c70c7ce38cea8778f0aed3fc0bef0a9dbd27f13bd8b6773cbd6d37941971e5",
       "dependencies": []
@@ -697,14 +684,6 @@
         "detect-node-es@1.1.0",
         "tslib@2.8.1"
       ]
-    },
-    {
-      "key": "void-elements@3.1.0",
-      "name": "void-elements",
-      "version": "3.1.0",
-      "license": "MIT",
-      "notice_sha256": "405a272eaef556691ad7dda96db3237c9544afe18725842a1a5b3ec308960222",
-      "dependencies": []
     },
     {
       "key": "which-module@2.0.1",

@@ -81,7 +81,7 @@ condition and do not treat test-induced stalls as the playback baseline.
 
 Stock Just Player remains supported. The separate **Flow Player (experimental)**
 APK patches immutable Just Player commit
-`aa85148f6ccbfdf931fe207bb75ec77c478d8eb0` (v0.217, Media3 1.11.1).
+`6df39ae74464ec8b9cb8bb3992ee3ab508513a11` (v0.220, Android 7+, Media3 1.12.0-beta01).
 Its distinct package `com.brouken.player.flow` installs alongside the stock app.
 The workflow **optional-flow-player** builds a debug-signed
 APK using the pinned source, recursive dependencies and source patch. Build
@@ -119,7 +119,7 @@ Reproduction requires Git, Python, JDK 21 and the pinned project's Android SDK/N
 
 ```text
 git clone --recurse-submodules https://github.com/moneytoo/Player.git player
-git -C player checkout aa85148f6ccbfdf931fe207bb75ec77c478d8eb0
+git -C player checkout 6df39ae74464ec8b9cb8bb3992ee3ab508513a11
 git -C player submodule update --init --recursive
 git -C player lfs pull
 python build/prepare_just_player.py player

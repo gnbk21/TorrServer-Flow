@@ -11,7 +11,8 @@
 set -euo pipefail
 
 # --- pinned versions -------------------------------------------------
-BOOST_VERSION=${BOOST_VERSION:-1.85.0}
+BOOST_VERSION=${BOOST_VERSION:-1.93.0}
+BOOST_SHA256=${BOOST_SHA256:-f398a9271c363c7a6bb51f57734db9226dd8a89be2bad6792ba906c9e5b0febb}
 LIBTORRENT_TAG=${LIBTORRENT_TAG:-v2.1.3}
 LIBTORRENT_REV=${LIBTORRENT_REV:-87b77c039e98200e0e7625ddc5bdc55b44c7f2c1}
 # Static OpenSSL per target: required by webtorrent=on (DTLS + wss:// trackers)

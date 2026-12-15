@@ -1,8 +1,8 @@
 --- a/app/src/main/java/com/brouken/player/PlayerActivity.java
 +++ b/app/src/main/java/com/brouken/player/PlayerActivity.java
-@@ -1227,9 +1227,10 @@
-                 .setExtensionRendererMode(mPrefs.decoderPriority)
-                 .setMapDV7ToHevc(mPrefs.mapDV7ToHevc);
+@@ -1228,9 +1228,10 @@
+         @SuppressLint("WrongConstant") RenderersFactory renderersFactory = new DefaultRenderersFactory(this)
+                 .setExtensionRendererMode(mPrefs.decoderPriority);
  
 +        FlowPlaybackAnalytics.Binding flowEvidence = new FlowPlaybackAnalytics.Binding();
          ExoPlayer.Builder playerBuilder = new ExoPlayer.Builder(this, renderersFactory)
@@ -12,7 +12,7 @@
  
          if (haveMedia && isNetworkUri) {
              if (mPrefs.mediaUri.getScheme().toLowerCase().startsWith("http")) {
-@@ -1239,12 +1240,19 @@
+@@ -1240,12 +1241,19 @@
                      headers.put("Authorization", "Basic " + Base64.encodeToString(userInfo.getBytes(), Base64.NO_WRAP));
                      DefaultHttpDataSource.Factory defaultHttpDataSourceFactory = new DefaultHttpDataSource.Factory();
                      defaultHttpDataSourceFactory.setDefaultRequestProperties(headers);
@@ -55,6 +55,6 @@
          def abiFilter = project.findProperty("abiFilter")
 -        applicationId "com.brouken.player"
 +        applicationId "com.brouken.player.flow"
-         minSdkVersion 23
+         minSdkVersion 24
          targetSdkVersion 36
-         versionCode 217
+         versionCode 220

@@ -4,7 +4,8 @@
 set -euo pipefail
 [[ "${MSYSTEM:-}" == UCRT64 ]] || { echo 'Run in the MSYS2 UCRT64 environment.' >&2; exit 1; }
 
-TARGET=windows-native-amd64
+TARGET=${FLOW_WINDOWS_NATIVE_TARGET:-windows-native-amd64}
+[[ "$TARGET" =~ ^windows-native-amd64(-[a-z0-9]+)?$ ]] || { echo 'Invalid local build target' >&2; exit 1; }
 BINEXT=.exe
 GOOS=windows GOARCH=amd64
 CC=gcc

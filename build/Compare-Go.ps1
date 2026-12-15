@@ -61,7 +61,7 @@ try {
             [void](Invoke-FlowGoComparison $flowCompareVersion "benchmark-$flowCompareRotation" @('test','-run','^$','-pgo=off','-bench','^BenchmarkLibrarySingleUpsert$','-benchtime','3x','-count=1','-benchmem','./settings'))
         }
     }
-    $flowCompareReport.native_receipt_sha256 = (Get-FileHash -LiteralPath '_deps/windows-native-amd64/.flow-native-receipt.json' -Algorithm SHA256).Hash.ToLowerInvariant()
+    $flowCompareReport.native_receipt_sha256 = (Get-FileHash -LiteralPath (Join-Path $flowDeps '.flow-native-receipt.json') -Algorithm SHA256).Hash.ToLowerInvariant()
     $flowCompareReport.passed = !@($flowCompareResults | Where-Object exit_code -ne 0).Count -and $flowCompareSamples.Count -ge 6
 } finally {
     $env:GOTOOLCHAIN = $flowComparePreviousToolchain

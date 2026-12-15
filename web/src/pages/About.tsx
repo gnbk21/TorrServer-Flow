@@ -6,7 +6,7 @@ import {
   Waves,
   ExternalLink,
   ScrollText,
-  Github,
+  GitBranch,
 } from "lucide-react";
 import { useVersion } from "../hooks/queries";
 const repo = "https://github.com/gnbk21/TorrServer-Flow";
@@ -41,7 +41,7 @@ export default function About() {
         <p>{t("aboutFlow.origin")}</p>
         <div>
           {[
-            { href: repo, label: "GitHub", Icon: Github },
+            { href: repo, label: "GitHub", Icon: GitBranch },
             {
               href: repo + "/releases",
               label: t("aboutFlow.releases"),

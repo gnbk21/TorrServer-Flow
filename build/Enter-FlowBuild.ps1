@@ -2,7 +2,9 @@
 $ErrorActionPreference = 'Stop'
 $flowRoot = Split-Path -Parent $PSScriptRoot
 $flowMsys = Join-Path $flowRoot '.tools\msys64'
-$flowDeps = Join-Path $flowRoot '_deps\windows-native-amd64'
+$flowNativeTarget = if ($env:FLOW_WINDOWS_NATIVE_TARGET) { $env:FLOW_WINDOWS_NATIVE_TARGET } else { 'windows-native-amd64' }
+if ($flowNativeTarget -cnotmatch '^windows-native-amd64(-[a-z0-9]+)?$') { throw 'Invalid local build target' }
+$flowDeps = Join-Path $flowRoot "_deps\$flowNativeTarget"
 if (!(Test-Path -LiteralPath (Join-Path $flowMsys 'ucrt64\bin\gcc.exe'))) {
     throw 'Install the local MSYS2 UCRT64 compiler first; see build/README.md.'
 }

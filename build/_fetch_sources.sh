@@ -16,6 +16,13 @@ if [[ ! -d "$BOOST_DIR" ]]; then
         curl -fL --retry 3 -o "$BOOST_TAR" \
             "https://archives.boost.io/release/${BOOST_VERSION}/source/boost_${BOOST_UND}.tar.bz2"
     fi
+    python3 - "$BOOST_TAR" "$BOOST_SHA256" <<'PY'
+import hashlib
+import sys
+with open(sys.argv[1], 'rb') as source:
+    if hashlib.file_digest(source, 'sha256').hexdigest() != sys.argv[2]:
+        raise SystemExit('Boost source archive checksum mismatch')
+PY
     log "extracting Boost"
     tar -xjf "$BOOST_TAR" -C "$SRC_DIR"
 else

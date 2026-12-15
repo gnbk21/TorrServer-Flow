@@ -6,7 +6,7 @@ from pathlib import Path
 import subprocess
 import shutil
 
-COMMIT = 'aa85148f6ccbfdf931fe207bb75ec77c478d8eb0'
+COMMIT = '6df39ae74464ec8b9cb8bb3992ee3ab508513a11'
 ROOT = Path(__file__).resolve().parent
 
 

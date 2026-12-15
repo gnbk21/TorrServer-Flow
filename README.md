@@ -132,7 +132,7 @@ Real-device Android (`Lampa` / `Just Player`) playback matrices, physical PC sle
 
 ## Development
 
-- **Web frontend (`web/`):** Requires Node `26.13.0` ([.node-version](.node-version)) and Yarn 1.22:
+- **Web frontend (`web/`):** Requires Node `26.14.0` ([.node-version](.node-version)) and Yarn 1.22:
 
   ```powershell
   cd web
