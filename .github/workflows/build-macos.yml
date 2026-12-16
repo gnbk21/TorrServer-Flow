@@ -53,10 +53,10 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
+            runner: macos-26
             artifact: TorrServer-LT-darwin-arm64
           - arch: amd64
-            runner: macos-15-intel
+            runner: macos-26-intel
             artifact: TorrServer-LT-darwin-amd64
     env:
       MACOSX_DEPLOYMENT_TARGET: '15.0'

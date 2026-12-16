@@ -107,8 +107,9 @@ watcher handles native-only output. Native bursts may briefly exceed the active
 threshold and concurrent native writes at the copy/truncate boundary are not
 guaranteed lossless. This is bounded diagnostic logging, not an audit ledger.
 
-Mac builds use supported native `macos-15` ARM and `macos-15-intel` Intel pools,
-with host/target-specific dependency caches. The historical 1.1.5 recovery stays
+Mac builds use native `macos-26` ARM and `macos-26-intel` Intel pools
+with separate dependency caches. Both builds target macOS 15.0 and verify
+the minimum OS in each Mach-O binary before upload. The historical 1.1.5 recovery stays
 as historical evidence. `release-recovery.yml` is the reusable future path:
 immutable existing tag, original successful full gates and source-identical
 CodeQL, checked binary build metadata, separately attested packaging identity,
