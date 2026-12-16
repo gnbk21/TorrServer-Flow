@@ -766,19 +766,51 @@
       "field_limitations": "See remaining_field_validation and RELEASE_1_6_0_NOTES.md. Owner approved separate follow-up.",
       "personal_configuration_uploaded": false,
       "owner_installation_replaced": false
+    },
+    {
+      "date": "2026-12-16",
+      "scope": "Flow 1.6.1 stable source qualification on PR #7. Tagged builds, attestations and draft package verification remain required before publishing.",
+      "tag": "MatriX.152.Flow-v1.6.1",
+      "source_commit": "888df3c70ba630f65f18461dfdc99b2777acf3da",
+      "status": "passed",
+      "pr_merge_commit": "5180551ef3e4c77d5bb64bffe1c0635d69b586d0",
+      "shared_tree": "8584c7037ff36c61bce42549aa987cdc2d70f2bf",
+      "ci_runs": {
+        "build": 49843267627,
+        "build-macos": 49843267586,
+        "Flow CodeQL": 49843267682,
+        "Flow branch checks": 49843267670,
+        "optional-flow-player": 49843267477
+      },
+      "successful_checks": 57,
+      "checks": [
+        "All eight targets including Linux and Android ARMv7 on go-fuse 2.11.0 and both native macOS 26 hosts targeting macOS 15",
+        "10 high-bitrate cases, 8 parallel streaming cases and 8 controlled integration groups",
+        "Go validation, race checks, browser regressions, production interface lab, Windows guard and optional Android player inventory",
+        "Windows local suite passed on 48d494b0 (only Mac runner labels and documentation changed afterwards), including 39 Go packages and 219 web tests. A native invalid-handle error on an earlier run did not reproduce in five package repeats or the full rerun. Cause unconfirmed.",
+        "Controlled Windows console selection and blocked-pipe tests with generated media and byte verification"
+      ],
+      "code_scanning": {
+        "scope": "PR #7 and preceding master scan at 46c52708. Recheck branch scans on the acceptance commit.",
+        "results": "No open PR alerts. The 13 previously documented branch findings remain open. No dismissals."
+      },
+      "field_acceptance_passed": false,
+      "field_limitations": "See remaining_field_validation and RELEASE_1_6_1_NOTES.md.",
+      "personal_configuration_uploaded": false,
+      "owner_installation_replaced": false
     }
   ],
   "remaining": [],
   "publication_policy": {
     "owner_authorized": true,
-    "authorization": "Owner authorized stable 1.6.0 after automated and package checks, with the unverified field checks disclosed in the release notes.",
+    "authorization": "Owner requested release of Flow 1.6.1. Retain staged package verification and disclosure of outstanding field checks.",
     "policy": "Stage stable artifacts for verification before making them public.",
     "field_checks_are_not_passed": true,
     "tagged_gate_required": "ts_release.yml rebuilds and verifies the exact tagged source before publication.",
-    "requested_release": "MatriX.152.Flow-v1.6.0",
-    "latest_owner_request": "Publish stable 1.6.0 with explicit field limitations.",
+    "requested_release": "MatriX.152.Flow-v1.6.1",
+    "latest_owner_request": "Release 1.6.1 after checking logs and polishing the web interface.",
     "further_two_hour_tests": "Unverified and deferred by owner decision on 2026-12-13.",
-    "stage_before_publish": "MatriX.152.Flow-v1.6.0"
+    "stage_before_publish": "MatriX.152.Flow-v1.6.1"
   },
   "remaining_field_validation": [
     "Representative real-phone playback matrix on Android/Lampa/Just Player",
@@ -788,19 +820,19 @@
     "Physical Cast and Android TV receivers, simultaneous receivers and reconnection",
     "Live artwork and subtitle providers and manual dialogue timing"
   ],
-  "release_target": "MatriX.152.Flow-v1.6.0",
-  "published_tag": "MatriX.152.Flow-v1.5.0",
-  "published_source_commit": "d6a39adcf9058b4cf1dd9d97fb6cc2b9d9fdafb5",
+  "release_target": "MatriX.152.Flow-v1.6.1",
+  "published_tag": "MatriX.152.Flow-v1.6.0",
+  "published_source_commit": "46c52708e711ad49f8651392dc00cf35d3df126c",
   "release_qualification": {
-    "tag": "MatriX.152.Flow-v1.6.0",
-    "source_commit": "cdd53f5cd80203c94b47723ad028eea5852d6301",
+    "tag": "MatriX.152.Flow-v1.6.1",
+    "source_commit": "888df3c70ba630f65f18461dfdc99b2777acf3da",
     "scope": "PR source and controlled tests. Final promotion requires tag workflow and exact package checks.",
     "ci_runs": {
-      "build": 49123457936,
-      "build-macos": 49123457911,
-      "Flow CodeQL": 49123457912,
-      "Flow branch checks": 49123457946,
-      "optional-flow-player": 49123457829
+      "build": 49843267627,
+      "build-macos": 49843267586,
+      "Flow CodeQL": 49843267682,
+      "Flow branch checks": 49843267670,
+      "optional-flow-player": 49843267477
     }
   },
   "stable_approval_scope": "Publication authorized subject to source qualification, tagged automation and draft package verification. Physical field acceptance remains separate.",
