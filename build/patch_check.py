@@ -51,6 +51,8 @@ def affected(files, graph):
              if p.startswith('server/') and p.endswith('.go')}
     if not roots <= graph.keys():
         return ['./...']
+    if all(p.endswith('_test.go') for p in files if p.startswith('server/') and p.endswith('.go')):
+        return sorted(roots)
     affected_packages = set(roots)
     while True:
         more = {name for name, deps in graph.items() if deps & affected_packages}

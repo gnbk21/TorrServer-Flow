@@ -19,5 +19,6 @@ class PatchScope(unittest.TestCase):
         graph = {'server/a': set(), 'server/b': {'server/a'}, 'server/c': {'server/b'},
                  'server/unrelated': set()}
         self.assertEqual(affected(['server/a/x.go'], graph), ['server/a', 'server/b', 'server/c'])
+        self.assertEqual(affected(['server/a/x_test.go'], graph), ['server/a'])
         self.assertEqual(affected(['server/c/x.go'], graph), ['server/c'])
         self.assertEqual(affected(['server/gone/x.go'], graph), ['./...'])
