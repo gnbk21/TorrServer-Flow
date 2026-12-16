@@ -1,44 +1,44 @@
 {
   "schema_version": 1,
-  "player_commit": "aa85148f6ccbfdf931fe207bb75ec77c478d8eb0",
-  "media_commit": "7286492527b8db7116f56abe836cba62002e3029",
-  "upstream_run_url": "https://github.com/moneytoo/media/actions/runs/34632899792",
-  "upstream_log_sha256": "419dabc02fe0869937ea5e1736c085ea218f71252d2e5b355ac218d1919dd60c",
+  "player_commit": "6df39ae74464ec8b9cb8bb3992ee3ab508513a11",
+  "media_commit": "28ec3845c04472af3633c446afa54aab9dc9759f",
+  "upstream_run_url": "https://github.com/moneytoo/media/actions/runs/43285668556",
+  "upstream_log_sha256": "87b64592949a7d7e6818239a8fbd9f6805e8e0d517e6c809777c5125850a5e0b",
   "bundled_aar_sha256": {
-    "lib-ui-release.aar": "726fbd10e34c6e35d414cdb99216bd511fb3d601ef1b3199ed652174a636e0b4",
-    "lib-exoplayer-release.aar": "1f0c19f511175450569a2eceedd9bf82db0ea0e4fe5462445f090abc13513682",
-    "lib-decoder-mpegh-release.aar": "c4c54711795f6d501a419619655514ad1481722c0c3210aef6e0559422529676",
-    "lib-decoder-iamf-release.aar": "52f55bd14cc954438adc2e96b58fa51e6cea4d6c1815a37643c8cbba1f5c0aec",
-    "lib-decoder-ffmpeg-release.aar": "cc47a4274586da3407e4cbaf683ad442fea5fd81f40886b6d4608b4dc51145d4",
-    "lib-decoder-av1-release.aar": "0110fb5d50431a4269ebc21c4295bd53abfe11f0158e563368a4a46150999d94"
+    "lib-ui-release.aar": "2ce86318e3a8bba1f9d62b0ebd7d5ca4925c5f007f44d10317179bb2717081bf",
+    "lib-exoplayer-release.aar": "8084a1a2a701d4d1a87d5a5f82c7becf19f0727a12e8d94af714b7642a1a4eba",
+    "lib-decoder-mpegh-release.aar": "7115cec418ae313c2ac7bafcd52afdf56017df83adbfccaf9cde47454812adc2",
+    "lib-decoder-iamf-release.aar": "53304bf7430d72229e7be7fb6f1ddbcfca0f1fd63aa365532912663ba29927f4",
+    "lib-decoder-ffmpeg-release.aar": "a4873c65448c1fb118182beb7c9cedeb31775f2f36f816ffbb29adabf8b01a20",
+    "lib-decoder-av1-release.aar": "0ac74bb373b907cfcd75eeda121bbdb76a95d21f031231325e783857c2c9a170"
   },
   "sources": [
     {
       "name": "media",
-      "revision": "7286492527b8db7116f56abe836cba62002e3029",
-      "url": "https://codeload.github.com/moneytoo/media/tar.gz/7286492527b8db7116f56abe836cba62002e3029",
-      "sha256": "519b3b51dedbb3230ec255524d817d371d5c0b583e316fcf93d591207f648a3f",
-      "bytes": 480734737,
+      "revision": "28ec3845c04472af3633c446afa54aab9dc9759f",
+      "url": "https://codeload.github.com/moneytoo/media/tar.gz/28ec3845c04472af3633c446afa54aab9dc9759f",
+      "sha256": "0bc1c89f918115d527c1ebbe325d69dfc35d33ccd9eae805878fa142d9efa72a",
+      "bytes": 556344340,
       "archive": "media.tar.gz",
       "scope": "wrapper/application libraries",
       "required_notices": [
-        "media-7286492527b8db7116f56abe836cba62002e3029/LICENSE"
+        "media-28ec3845c04472af3633c446afa54aab9dc9759f/LICENSE"
       ]
     },
     {
       "name": "ffmpeg",
-      "revision": "ba69be84a1ceabfb39127831ad8da0fd7cb471f3",
-      "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/ba69be84a1ceabfb39127831ad8da0fd7cb471f3",
-      "sha256": "ac1d9072d007b57b272538352fc25d23093a3bd135bc86f176c40f5c14cfebf0",
-      "bytes": 14772750,
+      "revision": "573f2b81ebd97da81def2ba762e81b0328547004",
+      "url": "https://codeload.github.com/FFmpeg/FFmpeg/tar.gz/573f2b81ebd97da81def2ba762e81b0328547004",
+      "sha256": "b2e888da05e52ac7c23fef4955bc28d6da948b6e2843d4f6cd421ac13fea804d",
+      "bytes": 14771659,
       "archive": "ffmpeg.tar.gz",
       "scope": "native decoder",
       "required_notices": [
-        "FFmpeg-ba69be84a1ceabfb39127831ad8da0fd7cb471f3/COPYING.GPLv2",
-        "FFmpeg-ba69be84a1ceabfb39127831ad8da0fd7cb471f3/COPYING.GPLv3",
-        "FFmpeg-ba69be84a1ceabfb39127831ad8da0fd7cb471f3/COPYING.LGPLv2.1",
-        "FFmpeg-ba69be84a1ceabfb39127831ad8da0fd7cb471f3/COPYING.LGPLv3",
-        "FFmpeg-ba69be84a1ceabfb39127831ad8da0fd7cb471f3/LICENSE.md"
+        "FFmpeg-573f2b81ebd97da81def2ba762e81b0328547004/COPYING.GPLv2",
+        "FFmpeg-573f2b81ebd97da81def2ba762e81b0328547004/COPYING.GPLv3",
+        "FFmpeg-573f2b81ebd97da81def2ba762e81b0328547004/COPYING.LGPLv2.1",
+        "FFmpeg-573f2b81ebd97da81def2ba762e81b0328547004/COPYING.LGPLv3",
+        "FFmpeg-573f2b81ebd97da81def2ba762e81b0328547004/LICENSE.md"
       ]
     },
     {
@@ -55,15 +55,15 @@
     },
     {
       "name": "dav1d",
-      "revision": "a34e0685b9111b9eb1d7835ea7bea5b425dced73",
-      "url": "https://codeload.github.com/videolan/dav1d/tar.gz/a34e0685b9111b9eb1d7835ea7bea5b425dced73",
-      "sha256": "ec9b2c1380df4b7f3df163fc6489bbc4bcd22244d5fbada40787ca8cfd0b5a2a",
-      "bytes": 1751913,
+      "revision": "39834d7f71c85a9c555f2ddd7a7add6d671750de",
+      "url": "https://codeload.github.com/videolan/dav1d/tar.gz/39834d7f71c85a9c555f2ddd7a7add6d671750de",
+      "sha256": "d29ab3de7c829fd8026de73ea1308bd2ef8bee38e19f5c09c2b89eea50b2f661",
+      "bytes": 1773127,
       "archive": "dav1d.tar.gz",
       "scope": "native decoder",
       "required_notices": [
-        "dav1d-a34e0685b9111b9eb1d7835ea7bea5b425dced73/COPYING",
-        "dav1d-a34e0685b9111b9eb1d7835ea7bea5b425dced73/doc/PATENTS"
+        "dav1d-39834d7f71c85a9c555f2ddd7a7add6d671750de/COPYING",
+        "dav1d-39834d7f71c85a9c555f2ddd7a7add6d671750de/doc/PATENTS"
       ]
     },
     {

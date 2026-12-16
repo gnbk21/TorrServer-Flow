@@ -12,6 +12,22 @@ from prepare_just_player import COMMIT, recipe_directory
 
 
 class DecoderSourceTests(unittest.TestCase):
+    def test_checked_in_lock_matches_upstream_checkout_and_media(self):
+        lock = json.loads((recipe_directory() / 'decoder-sources.json').read_text(encoding='utf-8'))
+        validate_lock(lock)
+        workflow = (Path(__file__).resolve().parent.parent / '.github/workflows/just-player.yml').read_text(encoding='utf-8')
+        self.assertIn('ref: ' + COMMIT, workflow)
+        components = {item['name']: item for item in lock['sources']}
+        self.assertEqual(components['media']['revision'], lock['media_commit'])
+        self.assertTrue(components['media']['url'].endswith('/' + lock['media_commit']))
+        self.assertEqual(len(lock['bundled_aar_sha256']), 6)
+        for sha in lock['bundled_aar_sha256'].values():
+            self.assertRegex(sha, r'^[a-f0-9]{64}$')
+        components['ffmpeg']['bytes'] = 513 * 1024 * 1024
+        lock['sources'] = [components['ffmpeg']]
+        with self.assertRaisesRegex(ValueError, 'size'):
+            validate_lock(lock)
+
     def test_recompression_preserves_content_pin_but_source_or_mode_change_fails(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

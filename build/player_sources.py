@@ -14,6 +14,9 @@ import zipfile
 from prepare_just_player import COMMIT, recipe_directory
 
 MAX_ARCHIVE = 512 * 1024 * 1024
+# The Media3 1.12 beta fork includes test assets (556,344,340 compressed bytes).
+# Keep the exception local to its pinned source, under the same aggregate cap.
+MAX_MEDIA_ARCHIVE = 536 * 1024 * 1024
 MAX_TOTAL = 1024 * 1024 * 1024
 MAX_NOTICE = 2 * 1024 * 1024
 HOSTS = {'codeload.github.com', 'github.com', 'android.googlesource.com', 'bitbucket.org'}
@@ -44,7 +47,9 @@ def validate_lock(lock):
             raise ValueError('Unexpected decoder source URL')
         if not re.fullmatch(r'[0-9a-f]{64}', item['sha256']):
             raise ValueError('Decoder source checksum is missing')
-        if not 0 < item['bytes'] <= MAX_ARCHIVE or not item['required_notices']:
+        limit = MAX_MEDIA_ARCHIVE if (item['name'] == 'media' and address.hostname == 'codeload.github.com'
+                                      and address.path == '/moneytoo/media/tar.gz/' + lock.get('media_commit', '')) else MAX_ARCHIVE
+        if not 0 < item['bytes'] <= limit or not item['required_notices']:
             raise ValueError('Decoder source size or notice list is invalid')
         tree = item.get('source_tree')
         if tree is not None:

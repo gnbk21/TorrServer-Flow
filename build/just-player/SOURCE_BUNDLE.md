@@ -21,7 +21,7 @@ Gradle dependencies; the application archive alone is not an offline build kit.
 ## Native decoder provenance and notices
 
 All six application AARs match the original `moneytoo/media` build at
-`7286492527b8db7116f56abe836cba62002e3029`, run `34632899792`. The checksum lock
+`28ec3845c04472af3633c446afa54aab9dc9759f`, run [43285668556](https://github.com/moneytoo/media/actions/runs/43285668556). The checksum lock
 in `flow-patch/decoder-sources.json` identifies that build, all six AAR digests,
 and the immutable FFmpeg, dav1d, cpu_features, IAMF and MPEG-H source revisions.
 It resolves the original workflow's moving FFmpeg/dav1d branches to the exact
