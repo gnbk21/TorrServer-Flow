@@ -1,0 +1,14 @@
+--- a/Jamfile
++++ b/Jamfile
+@@ -1030,6 +1030,11 @@
+ 
+ 	: # sources
+ 	src/$(SOURCES).cpp
++	# The WebTorrent tracker embeds Boost.JSON, which now needs Charconv.
++	# Compile its two implementation files with the target compiler and
++	# archive them with libtorrent, avoiding a host Boost or libquadmath.
++	$(BOOST_ROOT)/libs/charconv/src/from_chars.cpp
++	$(BOOST_ROOT)/libs/charconv/src/to_chars.cpp
+ 
+ 	: # requirements
+ 	<threading>multi

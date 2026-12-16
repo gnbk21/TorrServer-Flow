@@ -92,7 +92,7 @@ See [SECURITY.md](SECURITY.md) and [SECURITY_HARDENING.md](SECURITY_HARDENING.md
 
 ### Streaming engine & swarm profiles
 
-Built on pinned **`libtorrent` v2.1.3**, **Boost 1.85.0**, static **OpenSSL 3.5.10**, and **Go 1.27.5**, with Flow's cache-refetch extension, native priority restoration after deadline removal, a lazy bounded 1 MiB HTTP read buffer, and brief warm-session data retention when a mobile player reconnects.
+Built on pinned **`libtorrent` v2.1.3**, **Boost 1.93.0**, static **OpenSSL 3.5.10**, and **Go 1.27.5**, with Flow's cache-refetch extension, native priority restoration after deadline removal, a lazy bounded 1 MiB HTTP read buffer, and brief warm-session data retention when a mobile player reconnects.
 
 Select a profile under **Settings → Flow → Swarm profile** (profile changes require an engine restart or **Apply when idle**):
 

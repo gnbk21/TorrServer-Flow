@@ -2,7 +2,7 @@
 
 These scripts build **TorrServer-Flow** for supported targets on a Linux host
 without Docker or QEMU. Each one builds a static OpenSSL, the WebRTC
-deps (usrsctp/libjuice, via cmake) and libtorrent (plus `boost_system` straight
+deps (usrsctp/libjuice, via cmake) and libtorrent (plus Boost.Charconv straight
 from the Boost source tree, via Boost.Build/`b2`) into `_deps/<target>/`, then
 links the Go binary against it through pkg-config. Final binaries land in
 `_out/TorrServer-LT-<target>`. On the platforms a GStreamer runtime exists for
