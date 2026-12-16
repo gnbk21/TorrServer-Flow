@@ -1,0 +1,188 @@
+/* Keep the rail, landscape dock and bottom bar on one set of hit targets. */
+.flow-shell > aside {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.flow-shell .destination {
+  display: flex;
+  align-items: center;
+  min-block-size: 46px;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  color: var(--flow-secondary);
+  font-weight: 550;
+  line-height: 1.3;
+  text-wrap: balance;
+}
+.destination svg {
+  flex: none;
+  transition: scale 180ms var(--flow-motion-effects);
+}
+.flow-shell > nav .destination {
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.125rem;
+  font-size: 0.75rem;
+  min-height: 3.65rem;
+}
+.flow-shell nav .destination[aria-current="location"] {
+  background: var(--flow-surface-hover);
+  box-shadow: inset 0 0 0 1px var(--flow-primary);
+  color: var(--flow-text);
+}
+.flow-shell nav .destination[aria-current] svg {
+  stroke-width: 2.35;
+  animation: nav-arrive 220ms var(--flow-motion-effects);
+}
+@keyframes nav-arrive {
+  from {
+    scale: 0.86;
+  }
+  60% {
+    scale: 1.1;
+  }
+}
+.flow-shell .server-state {
+  padding-inline-start: 0.15rem;
+  line-height: 1.5rem;
+}
+.server-state::before {
+  content: "";
+  display: inline-block;
+  vertical-align: 0.1em;
+  margin-inline: 0.25rem 0.6rem;
+  inline-size: 0.55rem;
+  block-size: 0.55rem;
+  border-radius: 50%;
+  background: var(--state, var(--flow-muted));
+  box-shadow: 0 0 0 0.2rem
+    color-mix(in srgb, var(--state, var(--flow-muted)) 15%, transparent);
+}
+.server-state[data-status="online"] {
+  --state: #22bc91;
+}
+.server-state:is([data-status="offline"], [data-status="accessDenied"]) {
+  --state: #ef6464;
+}
+.server-state:is(
+  [data-status="starting"],
+  [data-status="degraded"],
+  [data-status="trackerWait"]
+) {
+  --state: #e5a136;
+}
+.overview-header {
+  gap: 0.75rem;
+}
+.overview-widgets summary,
+.overview > .actions > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.overview-widgets summary svg,
+.overview > .actions > a svg {
+  flex: none;
+}
+.overview-widgets summary::before {
+  display: none;
+}
+.overview .recent-playback {
+  min-block-size: 8.65rem;
+  padding-block: clamp(1.15rem, 2vw, 1.55rem);
+}
+.overview .recent-playback > p {
+  color: var(--flow-secondary);
+}
+.overview .recent-playback > p.panel[role="status"] {
+  padding-block: 0;
+  border: 0;
+  line-height: 1.5;
+}
+/* One finite ambient gesture. Never animate a full-screen filter or every card. */
+@media (prefers-reduced-motion: no-preference) and (update: fast) {
+  :root:not([data-motion="reduce"], [data-skin="minimal"]) .wave-halo {
+    transform-origin: 262px 101px;
+    animation: wave-breathe 3.6s ease-in-out;
+    translate: var(--drift, 0 0);
+    transition: translate 220ms ease-out;
+  }
+  .wave-lines {
+    transition: translate 220ms ease-out;
+  }
+  .wave-art:is(:hover, :focus-visible) .wave-lines {
+    translate: 0 -6px;
+  }
+  .destination:active svg {
+    scale: 0.9;
+  }
+  .mobile-more svg {
+    transition: rotate 180ms ease-out;
+  }
+  .mobile-more[aria-expanded="true"] svg {
+    rotate: 90deg;
+  }
+  .flow-shell > div > header:has(.top-tools[data-open="true"]) .mobile-more {
+    background: var(--flow-primary-container);
+    color: var(--flow-on-container);
+  }
+  .flow-shell main > :is(div, section, article):first-child {
+    animation: page-arrive 185ms var(--flow-motion-effects);
+  }
+}
+@keyframes wave-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  48% {
+    transform: scale(1.12);
+    opacity: 0.78;
+  }
+}
+@keyframes page-arrive {
+  from {
+    opacity: 0.65;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .flow-shell nav .destination:not([aria-current]):hover {
+    background: var(--flow-surface-hover);
+    color: var(--flow-text);
+  }
+  .destination:hover svg {
+    scale: 1.08;
+  }
+}
+@media (max-width: 480px) {
+  .overview-header {
+    flex-wrap: wrap;
+  }
+  .overview > .overview-start {
+    min-height: 13.875rem;
+  }
+  .overview > .overview-start h2 {
+    text-wrap: balance;
+  }
+  .flow-shell > nav .destination {
+    min-height: 3.45rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .destination:hover svg {
+    scale: none;
+  }
+}
+:root[data-motion="reduce"]
+  :is(
+    .destination:hover svg,
+    .destination:active svg,
+    .wave-art .wave-lines,
+    .mobile-more svg
+  ) {
+  scale: none;
+  translate: none;
+  rotate: none;
+}

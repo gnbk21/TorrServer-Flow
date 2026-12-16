@@ -16,131 +16,131 @@ var THIRDPARTYNOTICEStxt []byte
 //go:embed pages/appearance.js
 var Appearancejs []byte
 
-//go:embed pages/assets/About-CEnDGKCq.js
-var AssetsAboutCEnDGKCqjs []byte
+//go:embed pages/assets/About-BJzq_Yx5.js
+var AssetsAboutBJzqYx5js []byte
 
-//go:embed pages/assets/Add-BH6aESBP.js
-var AssetsAddBH6aESBPjs []byte
+//go:embed pages/assets/Add-DIwHJ_Bm.js
+var AssetsAddDIwHJBmjs []byte
 
-//go:embed pages/assets/AddTorrentModal-BA8JMhNu.js
-var AssetsAddTorrentModalBA8JMhNujs []byte
+//go:embed pages/assets/AddTorrentModal-rErBntpR.js
+var AssetsAddTorrentModalrErBntpRjs []byte
 
-//go:embed pages/assets/CacheMap-oa1upOaD.js
-var AssetsCacheMapoa1upOaDjs []byte
+//go:embed pages/assets/CacheMap-BVEUaDCM.js
+var AssetsCacheMapBVEUaDCMjs []byte
 
-//go:embed pages/assets/CaptionPanel-BciGu7EW.js
-var AssetsCaptionPanelBciGu7EWjs []byte
+//go:embed pages/assets/CaptionPanel-MuX0Ycv2.js
+var AssetsCaptionPanelMuX0Ycv2js []byte
 
-//go:embed pages/assets/CastButton-C10yn-tj.js
-var AssetsCastButtonC10yntjjs []byte
+//go:embed pages/assets/CastButton-DnWlk7y2.js
+var AssetsCastButtonDnWlk7y2js []byte
 
-//go:embed pages/assets/Certificates-CPeUJhUr.js
-var AssetsCertificatesCPeUJhUrjs []byte
+//go:embed pages/assets/Certificates-BX59Zyo3.js
+var AssetsCertificatesBX59Zyo3js []byte
 
-//go:embed pages/assets/CommandPalette-DmPJDxZv.js
-var AssetsCommandPaletteDmPJDxZvjs []byte
+//go:embed pages/assets/CommandPalette-CGHkg6wC.js
+var AssetsCommandPaletteCGHkg6wCjs []byte
 
-//go:embed pages/assets/FlowDiagnosticsDrawer-CvdzUPXP.js
-var AssetsFlowDiagnosticsDrawerCvdzUPXPjs []byte
+//go:embed pages/assets/FlowDiagnosticsDrawer-Cw5FY0Kg.js
+var AssetsFlowDiagnosticsDrawerCw5FY0Kgjs []byte
 
-//go:embed pages/assets/FlowHealthPanel-D9xPlFD2.js
-var AssetsFlowHealthPanelD9xPlFD2js []byte
+//go:embed pages/assets/FlowHealthPanel-D6d9UHVX.js
+var AssetsFlowHealthPanelD6d9UHVXjs []byte
 
-//go:embed pages/assets/FlowHistoricalChart-vHMzhVN5.js
-var AssetsFlowHistoricalChartvHMzhVN5js []byte
+//go:embed pages/assets/FlowHistoricalChart-B4YRyQqu.js
+var AssetsFlowHistoricalChartB4YRyQqujs []byte
 
-//go:embed pages/assets/GstRuntimeStatus-DKNJedcn.js
-var AssetsGstRuntimeStatusDKNJedcnjs []byte
+//go:embed pages/assets/GstRuntimeStatus-_zCQIfVU.js
+var AssetsGstRuntimeStatuszCQIfVUjs []byte
 
-//go:embed pages/assets/Handoffs-lAOboyKd.js
-var AssetsHandoffslAOboyKdjs []byte
+//go:embed pages/assets/Handoffs-Bz4t_Khe.js
+var AssetsHandoffsBz4tKhejs []byte
 
-//go:embed pages/assets/IntegrationSettings-DKU06X3W.js
-var AssetsIntegrationSettingsDKU06X3Wjs []byte
+//go:embed pages/assets/IntegrationSettings-f5jjGjua.js
+var AssetsIntegrationSettingsf5jjGjuajs []byte
 
-//go:embed pages/assets/LANTest-BYj3x0NN.js
-var AssetsLANTestBYj3x0NNjs []byte
+//go:embed pages/assets/LANTest-BPSX-1q0.js
+var AssetsLANTestBPSX1q0js []byte
 
-//go:embed pages/assets/MaintenancePanel-DAX-2PzT.js
-var AssetsMaintenancePanelDAX2PzTjs []byte
+//go:embed pages/assets/MaintenancePanel-B1UnasER.js
+var AssetsMaintenancePanelB1UnasERjs []byte
 
-//go:embed pages/assets/Modal-CkslafOJ.js
-var AssetsModalCkslafOJjs []byte
+//go:embed pages/assets/Modal-D-VN1OTj.js
+var AssetsModalDVN1OTjjs []byte
 
-//go:embed pages/assets/PhonePairingModal-B3hAzeZM.js
-var AssetsPhonePairingModalB3hAzeZMjs []byte
+//go:embed pages/assets/PhonePairingModal-B-xGKvIq.js
+var AssetsPhonePairingModalBxGKvIqjs []byte
 
-//go:embed pages/assets/PlaybackLinks-C437Xyo2.js
-var AssetsPlaybackLinksC437Xyo2js []byte
+//go:embed pages/assets/PlaybackLinks-q4hTNq_t.js
+var AssetsPlaybackLinksq4hTNqtjs []byte
 
-//go:embed pages/assets/PosterSearch-Cx8cTSO3.js
-var AssetsPosterSearchCx8cTSO3js []byte
+//go:embed pages/assets/PosterSearch-BrrYxH10.js
+var AssetsPosterSearchBrrYxH10js []byte
 
-//go:embed pages/assets/ProfilePlayer-v_0kfKza.js
-var AssetsProfilePlayerv0kfKzajs []byte
+//go:embed pages/assets/ProfilePlayer-CFa721fz.js
+var AssetsProfilePlayerCFa721fzjs []byte
 
-//go:embed pages/assets/RecentSessions-BvVDwAH_.js
-var AssetsRecentSessionsBvVDwAHjs []byte
+//go:embed pages/assets/RecentSessions-CGM_8skq.js
+var AssetsRecentSessionsCGM8skqjs []byte
 
-//go:embed pages/assets/Series-TfDurBhz.js
-var AssetsSeriesTfDurBhzjs []byte
+//go:embed pages/assets/Series-tF8UI8qZ.js
+var AssetsSeriestF8UI8qZjs []byte
 
 //go:embed pages/assets/Series-xI6JOWdc.css
 var AssetsSeriesxI6JOWdccss []byte
 
-//go:embed pages/assets/SessionCard-BU7Geust.js
-var AssetsSessionCardBU7Geustjs []byte
+//go:embed pages/assets/SessionCard-M_Jrjdz0.js
+var AssetsSessionCardMJrjdz0js []byte
 
-//go:embed pages/assets/Settings-D-r5IcSo.js
-var AssetsSettingsDr5IcSojs []byte
+//go:embed pages/assets/Settings-DrioJs0A.js
+var AssetsSettingsDrioJs0Ajs []byte
 
-//go:embed pages/assets/Television-De4ij1X2.js
-var AssetsTelevisionDe4ij1X2js []byte
+//go:embed pages/assets/Television-D6XyHfIx.js
+var AssetsTelevisionD6XyHfIxjs []byte
 
-//go:embed pages/assets/TorrentFilesDialog-DcmEkxU5.js
-var AssetsTorrentFilesDialogDcmEkxU5js []byte
+//go:embed pages/assets/TorrentFilesDialog-DcR3rLCI.js
+var AssetsTorrentFilesDialogDcR3rLCIjs []byte
 
-//go:embed pages/assets/Torrents-BV7GYhee.js
-var AssetsTorrentsBV7GYheejs []byte
+//go:embed pages/assets/Torrents-Bc98wh8U.js
+var AssetsTorrentsBc98wh8Ujs []byte
 
-//go:embed pages/assets/certificates-DXfbC5GX.js
-var AssetscertificatesDXfbC5GXjs []byte
+//go:embed pages/assets/certificates-BqzCLpkS.js
+var AssetscertificatesBqzCLpkSjs []byte
 
 //go:embed pages/assets/compatibility-B-l16Dxs.js
 var AssetscompatibilityBl16Dxsjs []byte
 
-//go:embed pages/assets/diagnosticsModule-BLzOv9Ef.js
-var AssetsdiagnosticsModuleBLzOv9Efjs []byte
+//go:embed pages/assets/diagnosticsModule-ZH_ZSw0P.js
+var AssetsdiagnosticsModuleZHZSw0Pjs []byte
 
-//go:embed pages/assets/episodes-BaVAfbeR.js
-var AssetsepisodesBaVAfbeRjs []byte
+//go:embed pages/assets/episodes-BHIm7Cxi.js
+var AssetsepisodesBHIm7Cxijs []byte
 
-//go:embed pages/assets/external-link-D_MdML8y.js
-var AssetsexternallinkDMdML8yjs []byte
+//go:embed pages/assets/external-link-CTjovXds.js
+var AssetsexternallinkCTjovXdsjs []byte
 
 //go:embed pages/assets/hls-_JdHj_0n.js
 var AssetshlsJdHj0njs []byte
 
-//go:embed pages/assets/index-D0EXgEFM.css
-var AssetsindexD0EXgEFMcss []byte
+//go:embed pages/assets/index-BtzW1nZq.js
+var AssetsindexBtzW1nZqjs []byte
 
-//go:embed pages/assets/index-DRCtRb8n.js
-var AssetsindexDRCtRb8njs []byte
+//go:embed pages/assets/index-CDEDwsjw.css
+var AssetsindexCDEDwsjwcss []byte
 
-//go:embed pages/assets/integrations-uZz2oVQh.js
-var AssetsintegrationsuZz2oVQhjs []byte
+//go:embed pages/assets/integrations-BdnHgiDf.js
+var AssetsintegrationsBdnHgiDfjs []byte
 
-//go:embed pages/assets/mediaBase-n9rKXS9M.js
-var AssetsmediaBasen9rKXS9Mjs []byte
+//go:embed pages/assets/mediaBase-4A1KMFjV.js
+var AssetsmediaBase4A1KMFjVjs []byte
 
-//go:embed pages/assets/profile-dQ9gHsUe.js
-var AssetsprofiledQ9gHsUejs []byte
+//go:embed pages/assets/profile-DbUlxx-N.js
+var AssetsprofileDbUlxxNjs []byte
 
-//go:embed pages/assets/qr-BOdkVBdJ.js
-var AssetsqrBOdkVBdJjs []byte
+//go:embed pages/assets/qr-Bu13kRSN.js
+var AssetsqrBu13kRSNjs []byte
 
-//go:embed pages/assets/subtitles-vmQcINmS.js
-var AssetssubtitlesvmQcINmSjs []byte
+//go:embed pages/assets/subtitles-CbQWr2oJ.js
+var AssetssubtitlesCbQWr2oJjs []byte
 
 //go:embed pages/assets/tmdb-CFoBVFnG.js
 var AssetstmdbCFoBVFnGjs []byte
@@ -166,8 +166,8 @@ var AssetstranslationDM2WmZrzjs []byte
 //go:embed pages/assets/translation-DiSfE0BS.js
 var AssetstranslationDiSfE0BSjs []byte
 
-//go:embed pages/assets/useMutation-BKc_e5al.js
-var AssetsuseMutationBKce5aljs []byte
+//go:embed pages/assets/useMutation-D9PWz6jK.js
+var AssetsuseMutationD9PWz6jKjs []byte
 
 //go:embed pages/browserconfig.xml
 var Browserconfigxml []byte

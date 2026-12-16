@@ -4,9 +4,11 @@ import {
   Suspense,
   useState,
   useEffect,
+  useLayoutEffect,
   useRef,
   Component,
   type ReactNode,
+  type KeyboardEvent as KeyEvent,
 } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -15,6 +17,7 @@ import {
   RouterProvider,
   Outlet,
   NavLink,
+  Link,
   useBlocker,
   useNavigate,
   useLocation,
@@ -30,6 +33,9 @@ import {
   Search,
   Settings as SettingsIcon,
   Smartphone,
+  Pause,
+  Play,
+  Command,
 } from "lucide-react";
 import i18n from "./i18n";
 import "./index.css";
@@ -68,9 +74,12 @@ if (!document.hidden && ["", "#", "#/"].includes(location.hash)) {
 const About = lazy(() => import("./pages/About"));
 const Series = lazy(() => import("./pages/Series"));
 const Television = lazy(() => import("./pages/Television"));
-const Torrents = lazy(() => import("./pages/Torrents"));
-const Add = lazy(() => import("./pages/Add"));
-const Settings = lazy(() => import("./pages/Settings"));
+const loadLibrary = () => import("./pages/Torrents");
+const loadAdd = () => import("./pages/Add");
+const loadSettings = () => import("./pages/Settings");
+const Torrents = lazy(loadLibrary);
+const Add = lazy(loadAdd);
+const Settings = lazy(loadSettings);
 const Modal = lazy(() =>
   import("./components/common/Modal").then((m) => ({ default: m.Modal })),
 );
@@ -84,11 +93,39 @@ const Commands = lazy(() =>
     default: m.CommandPalette,
   })),
 );
+function moveFocus(event: KeyEvent<HTMLElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const items = Array.from(event.currentTarget.querySelectorAll("a"));
+  const index = items.indexOf(event.target as HTMLAnchorElement);
+  if (index < 0) return;
+  const next = {
+    ArrowRight: (index + 1) % items.length,
+    ArrowDown: (index + 1) % items.length,
+    ArrowLeft: (index + items.length - 1) % items.length,
+    ArrowUp: (index + items.length - 1) % items.length,
+    Home: 0,
+    End: items.length - 1,
+  }[event.key];
+  if (typeof next === "number") {
+    event.preventDefault();
+    items[next]?.focus();
+  }
+}
+
 function Shell() {
-  const { pathname } = useLocation();
-  useEffect(() => {
+  const { pathname, search } = useLocation();
+  const previous = useRef(pathname);
+  const warmup = useRef<number | undefined>(undefined);
+  const cancelWarmup = () => window.clearTimeout(warmup.current);
+  useLayoutEffect(() => {
     if (pathname !== "/torrents") window.scrollTo(0, 0);
+    if (previous.current !== pathname) {
+      previous.current = pathname;
+      if (!document.querySelector('[role="dialog"]'))
+        document.getElementById("main")?.focus({ preventScroll: true });
+    }
     setToolsOpen(false);
+    return cancelWarmup;
   }, [pathname]);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [commandsOpen, setCommandsOpen] = useState(false);
@@ -272,10 +309,72 @@ function Shell() {
                   : networkStatus(network.data);
   const links = [
     { to: "/", key: "dashboard", Icon: Activity },
-    { to: "/torrents", key: "torrents", Icon: Library },
-    { to: "/add", key: "add", Icon: Search },
-    { to: "/settings", key: "settings", Icon: SettingsIcon },
+    { to: "/torrents", key: "torrents", Icon: Library, load: loadLibrary },
+    { to: "/add", key: "add", Icon: Search, load: loadAdd },
+    {
+      to: "/settings",
+      key: "settings",
+      Icon: SettingsIcon,
+      load: loadSettings,
+    },
   ];
+  const destinations = links.map(({ to, key, Icon, load }) => {
+    const current = pathname === to;
+    const parent = to === "/torrents" && pathname.startsWith("/series/");
+    const prepare = () => {
+      cancelWarmup();
+      const network = (
+        navigator as Navigator & {
+          connection?: { saveData?: boolean; effectiveType?: string };
+        }
+      ).connection;
+      if (
+        !load ||
+        current ||
+        network?.saveData ||
+        network?.effectiveType?.includes("2g")
+      )
+        return;
+      warmup.current = window.setTimeout(
+        () => void load().catch(() => {}),
+        125,
+      );
+    };
+    return (
+      <Link
+        key={to}
+        className="destination"
+        to={to}
+        aria-current={current ? "page" : parent ? "location" : undefined}
+        onPointerEnter={(event) => {
+          if (event.pointerType === "mouse") prepare();
+        }}
+        onPointerLeave={cancelWarmup}
+        onFocus={prepare}
+        onBlur={cancelWarmup}
+        onClick={(event) => {
+          cancelWarmup();
+          if (
+            current &&
+            !search &&
+            !event.defaultPrevented &&
+            event.button === 0 &&
+            !event.altKey &&
+            !event.ctrlKey &&
+            !event.shiftKey &&
+            !event.metaKey
+          ) {
+            event.preventDefault();
+            window.scrollTo(0, 0);
+            document.getElementById("main")?.focus({ preventScroll: true });
+          } else immediateNavigation(event, to, navigate);
+        }}
+      >
+        <Icon size={20} aria-hidden />
+        <span>{t("nav." + key)}</span>
+      </Link>
+    );
+  });
   return (
     <div className="flow-shell min-h-dvh">
       <a
@@ -304,21 +403,12 @@ function Shell() {
             {version.data?.split(".Flow-").pop() || "—"}
           </p>
         </div>
-        <nav className="space-y-2">
-          {links.map(({ to, key, Icon }) => (
-            <NavLink
-              onClick={(event) => immediateNavigation(event, to, navigate)}
-              end={to === "/"}
-              key={to}
-              to={to}
-              className={({ isActive }) =>
-                `flex items-center gap-3 p-3 rounded-xl ${isActive ? "bg-blue-600" : "hover:bg-slate-800"}`
-              }
-            >
-              <Icon size={20} />
-              {t("nav." + key)}
-            </NavLink>
-          ))}
+        <nav
+          className="space-y-2"
+          aria-label={t("nav.main")}
+          onKeyDown={moveFocus}
+        >
+          {destinations}
         </nav>
       </aside>
       <div className="lg:ml-60">
@@ -335,7 +425,8 @@ function Shell() {
             Flow
           </NavLink>
           <strong
-            className="mr-auto w-full sm:w-auto min-h-6 truncate text-sm lg:text-base"
+            className="server-state mr-auto min-h-6 truncate text-sm lg:text-base"
+            data-status={status}
             title={t(`status.${status}`)}
           >
             {t(`status.${status}`)}
@@ -391,6 +482,7 @@ function Shell() {
             <Appearance />
             <Button
               aria-keyshortcuts="Control+k Meta+k"
+              icon={<Command size={16} aria-hidden />}
               onClick={() => {
                 setToolsOpen(false);
                 setCommandsOpen(true);
@@ -400,6 +492,14 @@ function Shell() {
             </Button>
             <Button
               disabled={controlling || !tray.data || !!tray.error}
+              isLoading={controlling}
+              icon={
+                paused ? (
+                  <Play size={16} aria-hidden />
+                ) : (
+                  <Pause size={16} aria-hidden />
+                )
+              }
               onClick={() => void control()}
             >
               {t(paused ? "flow.resume" : "flow.pause")}
@@ -434,23 +534,11 @@ function Shell() {
       </div>
       <nav
         ref={navigation}
+        onKeyDown={moveFocus}
         aria-label={t("nav.main")}
         className="lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-4 border-t border-slate-700 bg-slate-900 pb-[env(safe-area-inset-bottom)]"
       >
-        {links.map(({ to, key, Icon }) => (
-          <NavLink
-            onClick={(event) => immediateNavigation(event, to, navigate)}
-            end={to === "/"}
-            key={to}
-            to={to}
-            className={({ isActive }) =>
-              `flex flex-col items-center justify-center min-h-16 p-1 text-xs gap-1 ${isActive ? "text-blue-300 bg-slate-800" : "text-slate-300"}`
-            }
-          >
-            <Icon size={20} />
-            {t("nav." + key)}
-          </NavLink>
-        ))}
+        {destinations}
       </nav>
       {pairing && (
         <Suspense fallback={<Loading />}>

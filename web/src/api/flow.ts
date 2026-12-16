@@ -1,27 +1,17 @@
 import { api } from "./client";
 import { observeFlow } from "../lib/observation";
 import { networkSchema } from "./networkSchema";
+import { flowSchema } from "./schemas";
 import {
   FlowNetworkStatus,
   FlowStatusResponse,
   FlowTrayStatus,
 } from "../types/flow";
 
-let flowSchemaLoader:
-  Promise<(typeof import("./schemas"))["flowSchema"]> | undefined;
-
-function loadFlowSchema() {
-  if (!flowSchemaLoader) {
-    flowSchemaLoader = import("./schemas").then((mod) => mod.flowSchema);
-  }
-  return flowSchemaLoader;
-}
-
 export async function parseObservedFlow(
   data: unknown,
   durationMs?: number,
 ): Promise<FlowStatusResponse> {
-  const flowSchema = await loadFlowSchema();
   return observeFlow(
     flowSchema.parse(data) as FlowStatusResponse,
     undefined,

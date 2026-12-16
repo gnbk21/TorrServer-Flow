@@ -12,6 +12,13 @@ This maintenance build fixes a hang when adding torrents from Lampa or the web i
 - The HTTP clipboard fallback selects text inside the current dialog and restores focus without scrolling. New messages are translated in all seven interface languages.
 - Subtitle providers receive the running Flow build version. Saved timing changes are applied by delay and confidence, without resetting a manual adjustment merely because the profile object was refreshed.
 
+## Web interface
+
+- Use the arrow keys, Home and End to move between destinations. Enter opens the focused page. Selecting the current destination again returns to the top without another history entry on unfiltered pages. Series pages keep Library highlighted.
+- Hovering or focusing a destination briefly prepares its interface. Touch interactions and connections that report data saver or 2G skip hover preloading.
+- The dashboard uses a compact recent-playback panel, a labeled connection indicator and an interactive play illustration. Motion stops after the opening animation and follows the system and Flow reduced-motion preferences.
+- The desktop rail scrolls on short displays. The bottom bar keeps touch targets accessible while reserving more space for media.
+
 ## Dependency and testing changes
 
 - Updated the Go module graph, DLNA logging adapter, web dependencies, browser engines and pinned CI actions. The web build uses Node 26.14.0. TypeScript stays on 6.0.3 for compatibility with typescript-eslint.
@@ -23,4 +30,4 @@ This maintenance build fixes a hang when adding torrents from Lampa or the web i
 
 Run `python build/console_stall.py --executable <path>` for unread-pipe testing. On Windows with a classic console host, repeat with `--windows-selection resume` and `--windows-selection shutdown`. The test creates its own server, local tracker and peer, downloads generated data and compares a 64 KiB range while output is blocked. The Windows selection options use the console host's Select All command in the fixture's hidden window.
 
-Physical phone playback and live subtitle provider searches require separate validation. This update introduces no required configuration or port change.
+Field checks still pending include physical Android and Lampa playback, external players, Cast and Android TV receivers, sleep and network changes, multi-hour playback, screen-reader use, live artwork and subtitles, and manual dialogue timing. This update introduces no required configuration or port change.

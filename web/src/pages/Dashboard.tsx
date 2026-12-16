@@ -1,4 +1,5 @@
 import { Install } from "../components/common/Install";
+import { Tv, History, SlidersHorizontal } from "lucide-react";
 import { networkStatus } from "../lib/network";
 import { useLibraryPage } from "../hooks/queries";
 import { Link as ShelfLink } from "react-router-dom";
@@ -134,7 +135,10 @@ export default function Dashboard() {
       <div className="overview-header">
         <h1 className="text-2xl font-semibold">{t("studio.overview")}</h1>
         <details className="overview-widgets">
-          <summary>{t("studio.customize")}</summary>
+          <summary>
+            <SlidersHorizontal size={16} aria-hidden />
+            {t("studio.customize")}
+          </summary>
           <div className="widget-list">
             {Object.entries(widgets).map(([key, label]) => (
               <label key={key}>
@@ -151,11 +155,12 @@ export default function Dashboard() {
       </div>
       <div className="actions">
         <ShelfLink className="flow-button flow-button-tonal px-4 py-3" to="/tv">
-          Android TV
+          <Tv size={17} aria-hidden /> Android TV
         </ShelfLink>
         <Install />
         <Button
           aria-expanded={linksOpen}
+          icon={<History size={17} aria-hidden />}
           onClick={() => setLinksOpen(!linksOpen)}
         >
           {t("studio.handoffs")}
@@ -222,6 +227,23 @@ export default function Dashboard() {
         <section className="panel overview-start min-h-52 space-y-3">
           <Link
             className="wave-art"
+            onPointerMove={(event) => {
+              if (
+                event.pointerType !== "mouse" ||
+                document.documentElement.dataset.motion === "reduce" ||
+                matchMedia("(prefers-reduced-motion: reduce)").matches
+              )
+                return;
+              const el = event.currentTarget;
+              const box = el.getBoundingClientRect();
+              el.style.setProperty(
+                "--drift",
+                `${(event.clientX - box.left - box.width / 2) * 0.05}px ${(event.clientY - box.top - box.height / 2) * 0.08}px`,
+              );
+            }}
+            onPointerLeave={(event) =>
+              event.currentTarget.style.removeProperty("--drift")
+            }
             aria-label={t("torrent.files")}
             to={
               show("added") && latest.data?.items[0]
@@ -230,42 +252,46 @@ export default function Dashboard() {
             }
           >
             <svg aria-hidden="true" viewBox="0 0 420 210" fill="none">
-              <circle
-                cx="262"
-                cy="101"
-                r="126"
-                fill="currentColor"
-                opacity=".09"
-              />
-              <circle
-                cx="262"
-                cy="101"
-                r="97"
-                fill="currentColor"
-                opacity=".14"
-              />
-              {Array.from({ length: 13 }, (_, n) => (
-                <path
-                  key={n}
-                  d={
-                    "M0 " +
-                    (99 + n * 8) +
-                    " C105 " +
-                    (98 + n * 12) +
-                    " 105 " +
-                    (6 + n * 5) +
-                    " 229 " +
-                    (64 + n * 9) +
-                    " S370 " +
-                    (163 + n * 3) +
-                    " 438 " +
-                    (8 + n * 8)
-                  }
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  opacity=".35"
+              <g className="wave-halo">
+                <circle
+                  cx="262"
+                  cy="101"
+                  r="126"
+                  fill="currentColor"
+                  opacity=".09"
                 />
-              ))}
+                <circle
+                  cx="262"
+                  cy="101"
+                  r="97"
+                  fill="currentColor"
+                  opacity=".14"
+                />
+              </g>
+              <g className="wave-lines">
+                {Array.from({ length: 13 }, (_, n) => (
+                  <path
+                    key={n}
+                    d={
+                      "M0 " +
+                      (99 + n * 8) +
+                      " C105 " +
+                      (98 + n * 12) +
+                      " 105 " +
+                      (6 + n * 5) +
+                      " 229 " +
+                      (64 + n * 9) +
+                      " S370 " +
+                      (163 + n * 3) +
+                      " 438 " +
+                      (8 + n * 8)
+                    }
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    opacity=".35"
+                  />
+                ))}
+              </g>
               <circle cx="262" cy="101" r="60" fill="currentColor" />
               <path
                 d="M249 77Q249 72 254 75L291 98Q296 101 291 104L254 127Q249 130 249 125Z"
@@ -298,7 +324,7 @@ export default function Dashboard() {
       {show("recent") && (
         <Suspense
           fallback={
-            <section className="panel min-h-52">
+            <section className="panel recent-playback">
               <Loading />
             </section>
           }

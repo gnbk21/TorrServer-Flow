@@ -58,7 +58,7 @@ export function RecentPlayback() {
   const unsupported =
     recent.error instanceof ApiError && recent.error.status === 404;
   return (
-    <section className="panel min-h-52 space-y-4">
+    <section className="panel recent-playback space-y-4">
       <h2 className="text-xl">
         {t(
           recent.data?.items.some(
