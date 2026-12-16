@@ -15,7 +15,7 @@ require (
 	github.com/gin-contrib/location/v2 v2.0.5
 	github.com/gin-gonic/gin v1.12.0
 	github.com/grandcat/zeroconf v1.0.0
-	github.com/hanwen/go-fuse/v2 v2.12.1
+	github.com/hanwen/go-fuse/v2 v2.11.0 // v2.12.x assumes syscall.Splice returns int64 on ARMv7.
 	github.com/kljensen/snowball v0.10.0
 	github.com/mattn/go-isatty v0.0.24
 	github.com/modelcontextprotocol/go-sdk v1.9.1

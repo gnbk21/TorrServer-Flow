@@ -22,6 +22,7 @@ This maintenance build fixes a hang when adding torrents from Lampa or the web i
 ## Dependency and testing changes
 
 - Updated the Go module graph, DLNA logging adapter, web dependencies, browser engines and pinned CI actions. The web build uses Node 26.14.0. TypeScript stays on 6.0.3 for compatibility with typescript-eslint.
+- Linux and Android keep 32-bit ARM support with go-fuse 2.11.0. The 2.12.x releases fail to compile on ARMv7. Branch checks now catch this before the full native builds.
 - Boost 1.93.0 is checked against its archive SHA-256 before extraction. The native build retains libtorrent 2.1.3 and OpenSSL 3.5.10 LTS.
 - The optional experimental Flow player patch now targets Just Player v0.220 with Media3 1.12.0-beta01 and requires Android 7 or later. This does not replace Just Player Pro or change its launch target.
 - Use `./build/Verify-Flow.ps1 -Scope Patch -Base master` for local feedback. Both browser suites run concurrently before the performance lab. Linux-only tests can start before other platforms finish compiling. Stable publishing still requires full verification.

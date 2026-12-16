@@ -73,6 +73,16 @@ jobs:
       - name: Portable library export privacy and format checks
         working-directory: server
         run: go test ./web/api/library_export_projection.go ./web/api/library_export_projection_test.go
+      - name: Cross-compile FUSE for both 32-bit ARM targets
+        if: matrix.os == 'ubuntu-latest'
+        working-directory: server
+        env:
+          GOARCH: arm
+          GOARM: '7'
+          CGO_ENABLED: '0'
+        run: |
+          GOOS=linux go build -mod=readonly github.com/hanwen/go-fuse/v2/fs
+          GOOS=android go build -mod=readonly github.com/hanwen/go-fuse/v2/fs
       - name: 32-bit settings metadata integer bounds
         working-directory: server
         env:
