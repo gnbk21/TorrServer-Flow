@@ -1,3 +1,12 @@
+/* Cap padding when text is enlarged, leaving room for translated labels. */
+@media (max-width: 480px) {
+  .field.panel:has(.settings-switch-row) {
+    padding: min(var(--flow-panel-padding), 16px);
+  }
+  .field.panel .settings-switch-row {
+    gap: 10px;
+  }
+}
 .settings-switch-row {
   display: flex;
   align-items: center;

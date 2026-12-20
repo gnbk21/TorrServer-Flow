@@ -67,8 +67,21 @@ export function captionTarget(path: string) {
     /\.(mkv|mp4|avi|webm|mov|m4v|ts|m2ts|srt|ass|ssa|vtt)$/i,
     "",
   );
-  const year = leaf.match(/\b(?:19|20)\d{2}\b/)?.[0];
+  // In film names like "1917 (2019)" the final date is the release
+  // year. Keep earlier numbers in the title to distinguish remakes.
+  const dates = [...leaf.replaceAll("_", " ").matchAll(/\b(?:19|20)\d{2}\b/g)];
+  const numericFilm = dates.length > 1 && !parsed.isEpisode;
+  const year = (numericFilm ? dates.at(-1) : dates[0])?.[0];
+  const filmTitle = numericFilm
+    ? leaf
+        .slice(0, dates.at(-1)!.index)
+        .replace(/^\[[^\]]+\]\s*/, "")
+        .replace(/[._]/g, " ")
+        .replace(/[-\s[(]+$/, "")
+        .trim()
+    : "";
   const title =
+    filmTitle ||
     clean(leaf.replace(/^\d{1,3}(?:\s*-.*)?$/, "")) ||
     parts
       .slice(-3, -1)
@@ -156,7 +169,26 @@ export function assessCaption(path: string, lang: string, row: Match) {
     candidate = captionTarget(row.name);
   const language = row.language.trim().toLowerCase();
   const alt = target.alternate;
-  const labels = [row.name, row.release].filter(Boolean).join(" ");
+  const labels = [row.name, row.release]
+    .filter(Boolean)
+    .join(" ")
+    .replaceAll("_", " ");
+  // A provider can return a plausible member from a differently labelled
+  // release. Conflicting numbering requires review, even for an exact name.
+  const releaseInfo = row.release ? captionTarget(row.release) : undefined;
+  const packSeason = row.release?.match(
+    /(?:^|[ ._-])s(\d{1,2})(?=$|[ ._-])/i,
+  )?.[1];
+  const season =
+    releaseInfo?.season ?? (packSeason ? Number(packSeason) : undefined);
+  const differentEpisode =
+    (season !== undefined &&
+      season !== target.season &&
+      season !== alt?.season) ||
+    (releaseInfo?.episode !== undefined &&
+      releaseInfo.episode !== target.episode &&
+      releaseInfo.episode !== alt?.episode) ||
+    (releaseInfo?.end !== undefined && releaseInfo.end !== target.end);
   const sameNumber =
     (candidate.season === target.season &&
       candidate.episode === target.episode) ||
@@ -183,14 +215,20 @@ export function assessCaption(path: string, lang: string, row: Match) {
   if (!matchLanguage) reason = "captionLanguage";
   else if (!normalized || !other) reason = "captionUnknown";
   else if (normalized !== other) reason = "captionTitle";
-  else if (target.year && candidate.year && candidate.year !== target.year)
+  else if (
+    target.year &&
+    ((candidate.year && candidate.year !== target.year) ||
+      (releaseInfo?.year && releaseInfo.year !== target.year))
+  )
     reason = "captionVersion";
   else if (
     cut(target.leaf) !== cut(labels) ||
+    (cut(row.release ?? "") !== undefined &&
+      cut(row.release ?? "") !== cut(target.leaf)) ||
     (target.episode == null && (!target.year || candidate.year !== target.year))
   )
     reason = "captionVersion";
-  else if (!sameNumber || target.end !== candidate.end)
+  else if (!sameNumber || differentEpisode || target.end !== candidate.end)
     reason = "captionEpisode";
   else if (dub.test(labels)) reason = "captionDub";
   else if (

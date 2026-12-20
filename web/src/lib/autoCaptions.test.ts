@@ -17,6 +17,42 @@ const match = (name: string, language = "English") => ({
   hi: false,
   provider: "subdl",
 });
+it("checks provider release labels independently of filenames", () => {
+  const file = "Night.S01E02.mkv";
+  for (const release of [
+    "Night_S01E02_Dub_SDH",
+    "Night_S01E02_Signs_only",
+    "Night.S01E03",
+    "Night.S02",
+    "Night_S01E02_Commentary",
+  ]) {
+    expect(
+      autoMatch(file, "en", [{ ...match("Night.S01E02.srt"), release }]),
+    ).toBeUndefined();
+  }
+  expect(
+    autoMatch(file, "en", [
+      { ...match("Night.S01E02.srt"), release: "Night_S01E02_SDH", hi: true },
+    ]),
+  ).toBeDefined();
+});
+it("keeps dates in film titles separate from the release year", () => {
+  expect(captionTarget("1917.2019.mkv")).toMatchObject({
+    title: "1917",
+    year: "2019",
+  });
+  expect(
+    autoMatch("1917.2019.mkv", "en", [match("1917.2019.srt")]),
+  ).toBeDefined();
+  expect(
+    autoMatch("1917.2019.mkv", "en", [match("1917.2025.srt")]),
+  ).toBeUndefined();
+  expect(
+    autoMatch("Blade.Runner.2049.2017.mkv", "en", [
+      match("Blade.Runner.2017.srt"),
+    ]),
+  ).toBeUndefined();
+});
 it("requires the same edition, episode span and unique member", () => {
   const path = "Dune.2021.Extended.mkv";
   expect(
