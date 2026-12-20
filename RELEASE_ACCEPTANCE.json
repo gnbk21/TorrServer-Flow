@@ -798,19 +798,49 @@
       "field_limitations": "See remaining_field_validation and RELEASE_1_6_1_NOTES.md.",
       "personal_configuration_uploaded": false,
       "owner_installation_replaced": false
+    },
+    {
+      "date": "2026-12-20",
+      "scope": "Source qualification on PR #8. Exact-commit CodeQL, tagged workflow, draft integrity and packaged runtime checks required before publication.",
+      "tag": "MatriX.152.Flow-v1.7.0",
+      "source_commit": "8740a6dca027e2df17b4447a1551f8bb33b35185",
+      "status": "passed",
+      "pr_merge_commit": "085c131dfe8e9a7814d65719ac101bd39b124f30",
+      "shared_tree": "3479f95f4289d35480623e4453fcb1876dce5ec2",
+      "ci_runs": {
+        "optional-flow-player": 50629210323,
+        "build-macos": 50629210305,
+        "Flow branch checks": 50629210308,
+        "Flow CodeQL": 50629210431,
+        "build": 50629210356
+      },
+      "successful_checks": 56,
+      "checks": [
+        "Full release PR workflows including cross-platform builds, web, native, streaming and optional player inventory.",
+        "Windows server/lt reported an invalid handle in a parallel suite. Five isolated repeats and a sequential run of all 39 tested packages passed. Cause unconfirmed. Local Windows candidate passed the generated video, caption, profile restore and grant checks. All 24 labeled matching fixtures made the expected auto-apply or review decision.",
+        "Settings switch checks covered all six tabs at nine viewport sizes, including 320 px Russian with enlarged text."
+      ],
+      "code_scanning": {
+        "scope": "PR #8",
+        "results": "No open PR alerts. Recheck the base branch findings against the acceptance commit."
+      },
+      "field_acceptance_passed": false,
+      "field_limitations": "See remaining_field_validation and RELEASE_1_7_0_NOTES.md.",
+      "personal_configuration_uploaded": false,
+      "owner_installation_replaced": false
     }
   ],
   "remaining": [],
   "publication_policy": {
     "owner_authorized": true,
-    "authorization": "Owner requested release of Flow 1.6.1. Retain staged package verification and disclosure of outstanding field checks.",
+    "authorization": "Owner requested stable Flow Server 1.7.0 publication. Keep staged verification and disclose unverified field checks.",
     "policy": "Stage stable artifacts for verification before making them public.",
     "field_checks_are_not_passed": true,
     "tagged_gate_required": "ts_release.yml rebuilds and verifies the exact tagged source before publication.",
-    "requested_release": "MatriX.152.Flow-v1.6.1",
-    "latest_owner_request": "Release 1.6.1 after checking logs and polishing the web interface.",
+    "requested_release": "MatriX.152.Flow-v1.7.0",
+    "latest_owner_request": "Complete and release Flow Server 1.7.0 with accessible Settings switches.",
     "further_two_hour_tests": "Unverified and deferred by owner decision on 2026-12-13.",
-    "stage_before_publish": "MatriX.152.Flow-v1.6.1"
+    "stage_before_publish": "MatriX.152.Flow-v1.7.0"
   },
   "remaining_field_validation": [
     "Representative real-phone playback matrix on Android/Lampa/Just Player",
@@ -820,19 +850,19 @@
     "Physical Cast and Android TV receivers, simultaneous receivers and reconnection",
     "Live artwork and subtitle providers and manual dialogue timing"
   ],
-  "release_target": "MatriX.152.Flow-v1.6.1",
-  "published_tag": "MatriX.152.Flow-v1.6.0",
-  "published_source_commit": "46c52708e711ad49f8651392dc00cf35d3df126c",
+  "release_target": "MatriX.152.Flow-v1.7.0",
+  "published_tag": "MatriX.152.Flow-v1.6.1",
+  "published_source_commit": "2ea37bd5119ced6553e3457f591b6807ae6af76f",
   "release_qualification": {
-    "tag": "MatriX.152.Flow-v1.6.1",
-    "source_commit": "888df3c70ba630f65f18461dfdc99b2777acf3da",
-    "scope": "PR source and controlled tests. Final promotion requires tag workflow and exact package checks.",
+    "tag": "MatriX.152.Flow-v1.7.0",
+    "source_commit": "8740a6dca027e2df17b4447a1551f8bb33b35185",
+    "scope": "Source qualification on PR #8. Exact-commit CodeQL, tagged workflow, draft integrity and packaged runtime checks required before publication.",
     "ci_runs": {
-      "build": 49843267627,
-      "build-macos": 49843267586,
-      "Flow CodeQL": 49843267682,
-      "Flow branch checks": 49843267670,
-      "optional-flow-player": 49843267477
+      "optional-flow-player": 50629210323,
+      "build-macos": 50629210305,
+      "Flow branch checks": 50629210308,
+      "Flow CodeQL": 50629210431,
+      "build": 50629210356
     }
   },
   "stable_approval_scope": "Publication authorized subject to source qualification, tagged automation and draft package verification. Physical field acceptance remains separate.",
