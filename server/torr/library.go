@@ -32,6 +32,9 @@ func (t *Torrent) LibrarySummary() state.TorrentStatus {
 		row.InfoHashV2 = t.InfoHashV2
 	}
 	t.mu.Unlock()
+	if snapshot := t.filesSnapshot.Load(); snapshot != nil {
+		row.FileCount = len(snapshot.sorted)
+	}
 	if cache := torrstor.Global().CacheByHash(t.StorageHash()); cache != nil {
 		row.ActiveReaders = cache.StreamingReaders()
 	}

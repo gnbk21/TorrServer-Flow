@@ -31,6 +31,7 @@ const (
 )
 
 type TorrentStatus struct {
+	FileCount           int                   `json:"file_count,omitempty"`
 	Title               string                `json:"title"`
 	Category            string                `json:"category"`
 	Poster              string                `json:"poster"`

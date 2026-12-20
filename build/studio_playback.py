@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import urllib.request
+import urllib.error
 
 from controlled_peer import LocalSwarm
 from playback_harness import OwnedServer, upload
@@ -33,7 +34,8 @@ def run(exe, directory):
                                        "PlaybackTokenTTL": 600}})
     try:
         server.ready()
-        server.json("/flow/profile")
+        profile = server.json("/flow/profile")
+        assert "caption_choices" in server.json("/flow/v1/capabilities")["features"]
         with LocalSwarm([video, subtitles], private=True) as peer:
             torrent = upload(server, peer)
             identity = torrent["hash"]
@@ -46,6 +48,32 @@ def run(exe, directory):
             with urllib.request.urlopen(server.base + grant["path"], timeout=35) as response:
                 assert response.read() == video.read_bytes()
             print("Signed anonymous video delivery matched every source byte", flush=True)
+            invitation = server.json("/flow/playback-link", {"hash": identity, "index": index, "kind": "phone"})
+            text = "WEBVTT\n\n00:00:00.000 --> 00:00:02.000\nPhone subtitle\n"
+            choice = f"/flow/v1/captions/choice?hash={identity}&index={index}"
+            result = server.json(choice, {"revision": profile["revision"], "name": "English", "text": text})
+            track_id = result["captionChoices"][f"{identity}:{index}"]["id"]
+            resource = choice + "&id=" + track_id
+            try:
+                urllib.request.urlopen(server.base + resource, timeout=5).close()
+                raise AssertionError("Profile caption allowed an unsigned request")
+            except urllib.error.HTTPError as refusal:
+                assert refusal.code in (401, 403)
+            with server.request(resource) as response:
+                restored = response.read().decode()
+            assert restored == text
+            attached = server.json("/flow/captions/attach", {"path": invitation["path"], "text": restored})
+            assert attached["path"].startswith(invitation["path"] + "/user-")
+            with urllib.request.urlopen(server.base + attached["path"], timeout=10) as response:
+                assert response.read() == text.encode()
+            print("Signed phone subtitle matched without dashboard authentication", flush=True)
+            assert server.json("/flow/handoffs/" + invitation["id"] + "/revoke", {})["revoked"]
+            try:
+                urllib.request.urlopen(server.base + attached["path"], timeout=5).close()
+                raise AssertionError("A revoked invitation still serves its captions")
+            except urllib.error.HTTPError as refusal:
+                assert refusal.code in (401, 403, 404, 410)
+            print("Private profile access and independent phone grant revocation passed", flush=True)
             with urllib.request.urlopen(server.base + grant["subtitle_path"] + "?format=vtt", timeout=20) as response:
                 data = response.read()
                 assert data.startswith(b"WEBVTT") and b"Flow test track" in data

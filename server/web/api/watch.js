@@ -100,6 +100,7 @@
   get("textarea").value = url;
   get("textarea").onclick = (e) => e.target.select();
   const sub = params.get("sub");
+  let proSubtitle = "";
   if (
     sub &&
     sub.startsWith("/flow/play/" + match[1] + "/") &&
@@ -107,6 +108,8 @@
     /^\/flow\/play\/[\w.-]+\/(?:media\.\w+|user-[0-9a-f]{32}\.vtt)$/.test(sub)
   ) {
     const link = get("#sub");
+    proSubtitle = encodeURIComponent(location.origin + sub);
+    get("small").textContent = "";
     link.hidden = false;
     link.href = sub;
     link.textContent = subtitles;
@@ -121,6 +124,7 @@
   }
   const players = {
     pro: "app.justplayerpro.android",
+    preview: "io.github.gnbk21.flowplayer.debug",
     just: "com.brouken.player",
     flow: "com.brouken.player.flow",
     vlc: "org.videolan.vlc",
@@ -128,7 +132,8 @@
   const labels = {
     pro: "Just Player Pro",
     just: "Just Player",
-    flow: "Flow Player",
+    flow: "Flow Player (legacy)",
+    preview: "Flow Player · Private",
     vlc: "VLC",
     browser,
   };
@@ -158,6 +163,9 @@
         ";package=" +
         pkg +
         ";type=video/*;" +
+        (["pro", "preview"].includes(select.value) && proSubtitle
+          ? "S.subs=" + proSubtitle + ";S.subs.enable=" + proSubtitle + ";"
+          : "") +
         (position && ["just", "flow"].includes(select.value)
           ? "i.position=" + position + ";"
           : "") +

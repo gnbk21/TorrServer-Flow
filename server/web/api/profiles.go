@@ -22,10 +22,11 @@ import (
 // Only the authenticated identity selects a profile. Never derive the path
 // from request parameters. Progress and organizational edits merge separately.
 type userProfile struct {
-	Revision uint64            `json:"revision"`
-	Library  json.RawMessage   `json:"library"`
-	Viewed   []*sets.Viewed    `json:"viewed"`
-	Recent   []sets.RecentItem `json:"recent"`
+	CaptionChoices map[string]savedCaption `json:"captionChoices,omitempty"`
+	Revision       uint64                  `json:"revision"`
+	Library        json.RawMessage         `json:"library"`
+	Viewed         []*sets.Viewed          `json:"viewed"`
+	Recent         []sets.RecentItem       `json:"recent"`
 }
 
 var profileMu sync.Mutex
@@ -111,7 +112,7 @@ func withProfile(c *gin.Context, mutate bool, fn func(*userProfile) bool) {
 		c.AbortWithStatus(500)
 		return
 	}
-	c.JSON(200, gin.H{"revision": p.Revision, "library": p.Library, "login": c.GetString(gin.AuthUserKey)})
+	c.JSON(200, gin.H{"revision": p.Revision, "library": p.Library, "login": c.GetString(gin.AuthUserKey), "captionChoices": p.CaptionChoices})
 }
 
 func validShelf(raw json.RawMessage) bool {
@@ -127,11 +128,15 @@ func validShelf(raw json.RawMessage) bool {
 			Audio, Captions, Group            string
 			OpeningStart, OpeningEnd, Credits int
 		}
-		Filters        map[string]map[string]string
-		Subtitles      map[string]int
-		Language, Sort string
+		Filters                                map[string]map[string]string
+		Subtitles                              map[string]int
+		Language, Sort                         string
+		AutoCaptionLanguage, AutoCaptionSource string
 	}
 	if len(raw) == 0 || raw[0] != '{' || json.Unmarshal(raw, &shelf) != nil {
+		return false
+	}
+	if len(shelf.AutoCaptionLanguage) > 5 || (shelf.AutoCaptionSource != "" && shelf.AutoCaptionSource != "subdl" && shelf.AutoCaptionSource != "opensubtitles") {
 		return false
 	}
 	if len(shelf.Language) > 12 || (shelf.Sort != "" && shelf.Sort != "recent" && shelf.Sort != "title" && shelf.Sort != "size") {

@@ -1,9 +1,11 @@
 package api
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -31,6 +33,7 @@ type captionRequest struct {
 type captionMatch struct {
 	ID       string `json:"id"`
 	Name     string `json:"name"`
+	Release  string `json:"release,omitempty"`
 	Language string `json:"language"`
 	HI       bool   `json:"hi"`
 	Forced   bool   `json:"forced"`
@@ -96,21 +99,44 @@ func findCaptions(ctx context.Context, q captionRequest, key string) ([]captionM
 		}
 		var response struct {
 			Subtitles []struct {
-				ID             string `json:"n_id"`
-				Release        string `json:"release_name"`
-				Name, Language string
-				HI, Forced     bool
-				Files          []json.RawMessage `json:"unpack_files"`
+				ID                   string `json:"n_id"`
+				Release              string `json:"release_name"`
+				Name, Language, Lang string
+				HI, Forced           bool
+				Files                []struct {
+					Name, Language string
+					HI, Forced     bool
+				} `json:"unpack_files"`
 			}
 		}
 		if json.Unmarshal(raw, &response) != nil || response.Subtitles == nil {
 			return nil, flow.ErrSubtitle
 		}
 		for _, s := range response.Subtitles {
-			if len(s.Files) > 1 || !captionID.MatchString(s.ID) {
+			if !captionID.MatchString(s.ID) {
 				continue
 			}
-			out = append(out, captionMatch{s.ID, firstLabel(s.Release, s.Name), s.Language, s.HI, s.Forced})
+			base := captionMatch{ID: s.ID, Name: firstLabel(s.Release, s.Name), Language: firstLabel(s.Language, s.Lang), HI: s.HI, Forced: s.Forced}
+			if len(s.Files) == 0 {
+				out = append(out, base)
+				continue
+			}
+			for _, file := range s.Files {
+				if len(file.Name) > 1024 || !captionFile.MatchString(file.Name) {
+					continue
+				}
+				m := base
+				m.Name, m.Release = file.Name, s.Release
+				m.Language = firstLabel(file.Language, base.Language)
+				m.HI, m.Forced = file.HI || base.HI, file.Forced || base.Forced
+				if len(s.Files) > 1 {
+					m.ID = "zip:" + s.ID + ":" + captionMemberID(file.Name)
+				}
+				out = append(out, m)
+				if len(out) >= 2048 {
+					return out, nil
+				}
+			}
 		}
 	} else {
 		params.Set("query", q.Title)
@@ -143,7 +169,7 @@ func findCaptions(ctx context.Context, q captionRequest, key string) ([]captionM
 		for _, item := range response.Data {
 			a := item.Attributes
 			for _, f := range a.Files {
-				out = append(out, captionMatch{strconv.Itoa(f.ID), firstLabel(f.Name, a.Release), a.Language, a.HI, a.Forced})
+				out = append(out, captionMatch{ID: strconv.Itoa(f.ID), Name: firstLabel(f.Name, a.Release), Language: a.Language, HI: a.HI, Forced: a.Forced})
 			}
 		}
 	}
@@ -159,7 +185,60 @@ func firstLabel(a, b string) string {
 	return b
 }
 
+var captionFile = regexp.MustCompile(`(?i)\.(srt|ass|ssa|vtt)$`)
+
+func captionMemberID(name string) string {
+	hash := sha256.Sum256([]byte(name))
+	return hex.EncodeToString(hash[:])
+}
+
+// SubDL's format=file returns only the first entry. Resolve the selected
+// member in memory, without trusting provider URLs or extracting to disk.
+func readCaptionMember(data []byte, id string) ([]byte, error) {
+	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil || len(z.File) > 4096 {
+		return nil, flow.ErrSubtitle
+	}
+	var selected *zip.File
+	for _, f := range z.File {
+		if !captionFile.MatchString(f.Name) || captionMemberID(f.Name) != id {
+			continue
+		}
+		if selected != nil || !f.Mode().IsRegular() || f.UncompressedSize64 > captionLimit {
+			return nil, flow.ErrSubtitle
+		}
+		selected = f
+	}
+	if selected == nil {
+		return nil, flow.ErrSubtitle
+	}
+	r, err := selected.Open()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	b, err := io.ReadAll(io.LimitReader(r, captionLimit+1))
+	if err != nil || len(b) > captionLimit {
+		return nil, flow.ErrSubtitle
+	}
+	return b, nil
+}
+
 func downloadCaption(ctx context.Context, q captionRequest, key string) ([]byte, error) {
+	if q.Provider == "subdl" && strings.HasPrefix(q.ID, "zip:") {
+		pack, member, ok := strings.Cut(strings.TrimPrefix(q.ID, "zip:"), ":")
+		if !ok || !captionID.MatchString(pack) || len(member) != 64 {
+			return nil, flow.ErrSubtitle
+		}
+		if _, err := hex.DecodeString(member); err != nil {
+			return nil, flow.ErrSubtitle
+		}
+		data, err := providerRequest(ctx, "https://api.subdl.com/api/v2/subtitles/"+pack+"/download?format=zip", key, nil)
+		if err != nil {
+			return nil, err
+		}
+		return readCaptionMember(data, member)
+	}
 	if !captionID.MatchString(q.ID) {
 		return nil, flow.ErrSubtitle
 	}
