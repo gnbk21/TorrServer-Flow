@@ -2,6 +2,10 @@
 
 Current user guides stay at the repository root. Historical plans and measurements are retained for traceability; they describe their original version and test scope, not fresh validation of the current release.
 
+## In development
+
+- [Flow 1.8.0 library, continuity and Player 0.2 preview plan](development/FLOW_18.md)
+
 ## Current guides
 
 - [Release pipeline](../CI_PIPELINE.md)

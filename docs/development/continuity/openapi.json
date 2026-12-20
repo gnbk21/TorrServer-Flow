@@ -1,0 +1,496 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Flow continuity • first slice",
+    "version": "1.8.0-draft.1",
+    "description": "Development contract only. Only GET capabilities is present in 1.7. Responses are private, no-store. Use existing dashboard authorization or an approved scoped device. Never authenticate a progress operation with a guest video link. Server derives profile, device, source and current authority."
+  },
+  "servers": [
+    {
+      "url": "/flow/v1"
+    }
+  ],
+  "security": [
+    {
+      "Dashboard": []
+    },
+    {
+      "Device": []
+    }
+  ],
+  "paths": {
+    "/capabilities": {
+      "get": {
+        "operationId": "capabilities",
+        "x-stage": "existing",
+        "summary": "Read features under the configured dashboard access policy. Device authorization is proposed.",
+        "responses": {
+          "200": {
+            "description": "A 1.7 example is in the schema. Require explicit support for new operations.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Capabilities"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "post": {
+        "operationId": "openSession",
+        "summary": "Reserve a file session without taking ownership or advancing progress.",
+        "x-stage": "proposed",
+        "responses": {
+          "201": {
+            "description": "Session identity is not a credential. Expiry is UTC Unix milliseconds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Typed error. Use 400 for invalid payload, 401 for missing credentials, 403 for denied access or tracking disabled, 404 for missing resources, 410 for expiry, 429 for throttling and 503 for transient unavailability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/File"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{id}/renew": {
+      "post": {
+        "operationId": "renewSession",
+        "summary": "Recheck authority and extend access without resetting sequence or claiming playback.",
+        "x-stage": "proposed",
+        "responses": {
+          "200": {
+            "description": "Same session ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Typed error. Use 400 for invalid payload, 401 for missing credentials, 403 for denied access or tracking disabled, 404 for missing resources, 410 for expiry, 429 for throttling and 503 for transient unavailability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{22,128}$"
+            }
+          }
+        ]
+      }
+    },
+    "/sessions/{id}/close": {
+      "post": {
+        "operationId": "closeSession",
+        "summary": "End writer access idempotently. Never infer a final timestamp.",
+        "x-stage": "proposed",
+        "responses": {
+          "204": {
+            "description": "Closed."
+          },
+          "default": {
+            "description": "Typed error. Use 400 for invalid payload, 401 for missing credentials, 403 for denied access or tracking disabled, 404 for missing resources, 410 for expiry, 429 for throttling and 503 for transient unavailability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{22,128}$"
+            }
+          }
+        ]
+      }
+    },
+    "/progress": {
+      "get": {
+        "operationId": "getProgress",
+        "summary": "Read one authorized file without opening a torrent.",
+        "x-stage": "proposed",
+        "responses": {
+          "200": {
+            "description": "Current profile bookmark.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bookmark"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Typed error. Use 400 for invalid payload, 401 for missing credentials, 403 for denied access or tracking disabled, 404 for missing resources, 410 for expiry, 429 for throttling and 503 for transient unavailability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "hash",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+            }
+          },
+          {
+            "name": "index",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 999999999
+            }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "reportProgress",
+        "summary": "Apply an ordered, confirmed event to the session file.",
+        "x-stage": "proposed",
+        "responses": {
+          "200": {
+            "description": "Current durable state. Duplicate events perform no write.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Reconcile without rebasing an old event.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Conflict"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Typed error. Use 400 for invalid payload, 401 for missing credentials, 403 for denied access or tracking disabled, 404 for missing resources, 410 for expiry, 429 for throttling and 503 for transient unavailability.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Failure"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Event"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "Dashboard": {
+        "type": "http",
+        "scheme": "basic",
+        "description": "Existing dashboard session policy. Never send dashboard credentials from a paired player."
+      },
+      "Device": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Proposed scoped device grant. Verify server identity before use."
+      }
+    },
+    "schemas": {
+      "Capabilities": {
+        "type": "object",
+        "required": [
+          "version",
+          "features",
+          "paired_devices"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "uniqueItems": true
+          },
+          "paired_devices": {
+            "type": "boolean"
+          }
+        },
+        "examples": [
+          {
+            "version": 1,
+            "features": [
+              "caption_choices",
+              "file_handoff",
+              "caption_attachment"
+            ],
+            "paired_devices": false
+          },
+          {
+            "version": 1,
+            "features": ["caption_choices", "file_handoff", "caption_attachment", "sessions", "progress"],
+            "paired_devices": true
+          }
+        ]
+      },
+      "File": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$"
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 999999999
+          }
+        },
+        "required": [
+          "hash",
+          "index"
+        ]
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{22,128}$"
+          },
+          "expires_at_ms": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Bookmark"
+          }
+        },
+        "required": [
+          "session_id",
+          "expires_at_ms",
+          "progress"
+        ]
+      },
+      "Bookmark": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "position_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800000
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800000
+          },
+          "watched": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "revision",
+          "position_ms",
+          "duration_ms",
+          "watched"
+        ],
+        "description": "Original timeline. Zero duration means unknown. An empty bookmark has revision zero. Reset retains a revision tombstone."
+      },
+      "Event": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{22,128}$"
+          },
+          "sequence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "event": {
+            "type": "string",
+            "enum": [
+              "playing",
+              "checkpoint",
+              "seeked",
+              "pause",
+              "ended",
+              "exit"
+            ]
+          },
+          "position_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800000
+          },
+          "duration_ms": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 604800000
+          }
+        },
+        "required": [
+          "session_id",
+          "sequence",
+          "expected_revision",
+          "event",
+          "position_ms",
+          "duration_ms"
+        ],
+        "description": "Only confirmed player events. Start with playing. Sequence increases for this session. Duration zero means unknown. Position cannot exceed known duration. Send exit before close only with a confirmed sample."
+      },
+      "Result": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "duplicate"
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Bookmark"
+          }
+        },
+        "required": [
+          "status",
+          "progress"
+        ]
+      },
+      "Conflict": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "stale",
+              "manually_overridden"
+            ]
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Bookmark"
+          }
+        },
+        "required": [
+          "status",
+          "progress"
+        ]
+      },
+      "Failure": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "invalid_request",
+              "unauthorized",
+              "forbidden",
+              "tracking_disabled",
+              "not_found",
+              "expired",
+              "rate_limited",
+              "unavailable"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      }
+    }
+  }
+}
