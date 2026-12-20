@@ -102,6 +102,9 @@ for (const skin of ["aurora", "minimal"]) {
   }
   for (const theme of ["light", "dark"]) {
     test(skin + " readability " + theme, async ({ page }, info) => {
+      // Six full accessibility scans share one test deadline on hosted
+      // runners. Keep all individual action and assertion timeouts intact.
+      test.setTimeout(60_000);
       await setup(page, skin, theme === "dark" ? 390 : 1440, theme);
       for (const route of [
         "/",

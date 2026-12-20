@@ -2,7 +2,24 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { upgradeFixture } from "./upgrade-fixture";
 
-test("Windows accent, fixed palettes, wallpaper selection and skin persistence", async ({
+test("Every fixed palette is selectable", async ({ page }) => {
+  await upgradeFixture(page, 1);
+  await page.goto("/#/about");
+  const html = page.locator("html");
+  const view = page.locator("[data-appearance]");
+  await view.locator("summary").click();
+  await view.getByLabel("Surface style").selectOption("aurora");
+  await expect(view.locator("[data-swatch]").first()).toBeVisible();
+  for (const chip of await view.locator("[data-swatch]").all()) {
+    await chip.click();
+    await expect(html).toHaveAttribute(
+      "data-palette",
+      (await chip.getAttribute("data-swatch"))!,
+    );
+  }
+});
+
+test("Windows accent, wallpaper selection and skin persistence", async ({
   page,
 }) => {
   await upgradeFixture(page, 1);
@@ -19,13 +36,7 @@ test("Windows accent, fixed palettes, wallpaper selection and skin persistence",
   const view = page.locator("[data-appearance]");
   await view.getByLabel("Surface style").selectOption("aurora");
   await expect(html).toHaveAttribute("data-skin", "aurora");
-  for (const chip of await view.locator("[data-swatch]").all()) {
-    await chip.click();
-    await expect(html).toHaveAttribute(
-      "data-palette",
-      (await chip.getAttribute("data-swatch"))!,
-    );
-  }
+  await view.locator('[data-swatch="custom"]').click();
   await view.locator(".hex-field").fill("#009152");
   await expect(html).toHaveCSS("--flow-seed", "#009152");
   await view.locator("input[type=file]").setInputFiles({
