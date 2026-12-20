@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { redactDiagnostic } from "../../lib/redact";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../common/Modal";

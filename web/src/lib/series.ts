@@ -64,6 +64,9 @@ export function preferredSubtitle(
     (item) =>
       item.match !== "ambiguous" &&
       !item.forced &&
+      !/(?:^|[ _./\\-])(?:dub(?:bed)?|signs|commentary|forced)(?:[ _./\\-]|$)/i.test(
+        item.path ?? "",
+      ) &&
       item.size <= 4 * 1024 * 1024 &&
       (wanted
         ? trackLanguage(item.language) === wanted
@@ -73,7 +76,9 @@ export function preferredSubtitle(
     (group && subtitleGroup(item.path) === group ? 4 : 0) +
     (item.match === "exact" ? 2 : 0) +
     (item.hearing_impaired ? 0 : 1);
-  return options.sort((a, b) => rank(b) - rank(a))[0]?.file_index;
+  options.sort((a, b) => rank(b) - rank(a));
+  if (options[0] && options[1] && rank(options[0]) === rank(options[1])) return;
+  return options[0]?.file_index;
 }
 export function preferredAudio(
   tracks: { Index: number; Language?: string }[],

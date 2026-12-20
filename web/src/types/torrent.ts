@@ -39,6 +39,7 @@ export interface Torrent {
   total_peers?: number;
   total_seeders?: number;
   file_stats?: TorrentFile[];
+  file_count?: number;
   timestamp?: number;
 }
 

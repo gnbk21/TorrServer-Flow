@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { PieceCoverageSnapshot } from "../../api/coverage";

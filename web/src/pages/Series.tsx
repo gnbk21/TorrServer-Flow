@@ -9,11 +9,9 @@ import { viewedApi } from "../api/viewed";
 import { useProfile } from "../hooks/profile";
 import { formatDuration, parseEpisodeInfo } from "../lib/format";
 import { api } from "../api/client";
-import { searchPosters } from "../api/tmdb";
-import { integrationsApi } from "../api/integrations";
+import { useArtwork } from "../components/common/Artwork";
 import {
   mediaEpisode,
-  artworkQuery,
   orderedVideos,
   presentation,
   resumeTarget,
@@ -28,35 +26,6 @@ const Files = lazy(() =>
     default: m.TorrentFilesDialog,
   })),
 );
-const preference = "flow.tvmaze.enabled";
-function enabled() {
-  try {
-    return localStorage.getItem(preference) === "yes";
-  } catch {
-    return false;
-  }
-}
-async function fetchArt(name: string, signal: AbortSignal) {
-  const response = await fetch(
-    "https://api.tvmaze.com/singlesearch/shows?q=" + encodeURIComponent(name),
-    { credentials: "omit", referrerPolicy: "no-referrer", signal },
-  );
-  if (!response.ok) throw new Error("No artwork");
-  const item = await response.json();
-  if (
-    !/^https:\/\/static\.tvmaze\.com\/uploads\/images\//.test(
-      item?.image?.original,
-    ) ||
-    !Number.isSafeInteger(item.id) ||
-    typeof item.name !== "string"
-  )
-    throw new Error("Missing poster");
-  return {
-    url: String(item.image.original),
-    credit: "https://www.tvmaze.com/shows/" + item.id,
-    name: item.name as string,
-  };
-}
 export default function Series({ tv = false }: { tv?: boolean }) {
   const { hash = "" } = useParams();
   if (!isTorrentHash(hash))
@@ -64,7 +33,7 @@ export default function Series({ tv = false }: { tv?: boolean }) {
   return <SeriesContent key={hash} hash={hash} tv={tv} />;
 }
 function SeriesContent({ hash, tv }: { hash: string; tv: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const client = useQueryClient();
   const { shelf, login } = useProfile();
   const info = useQuery({
@@ -97,48 +66,15 @@ function SeriesContent({ hash, tv }: { hash: string; tv: boolean }) {
     followUp?: boolean;
   }>();
   const [selected, setSelected] = useState<number>();
-  const [art, setArt] = useState(enabled);
-  const [filmArt, setFilmArt] = useState(() => {
-    try {
-      return localStorage.getItem("flow.tmdb.enabled") === "yes";
-    } catch {
-      return false;
-    }
-  });
-  const consent = kind === "series" ? art : filmArt;
-  const [failed, setFailed] = useState("");
   const [limit, setLimit] = useState(36);
   const title = data?.title || data?.name || "";
-  const search = artworkQuery(title);
-  const artwork = useQuery({
-    queryKey: ["series-art", kind, search, i18n.language],
-    enabled:
-      consent &&
-      !!search &&
-      !!main.length &&
-      kind !== "collection" &&
-      !data?.poster,
-    queryFn: async ({ signal }) => {
-      if (kind === "series") return fetchArt(search, signal);
-      const config = await integrationsApi.getTMDB(signal);
-      if (!config.APIKey) throw new Error("TMDB");
-      const [url] = await searchPosters(
-        config,
-        search,
-        i18n.language,
-        signal,
-        true,
-      );
-      if (!url) throw new Error("No match");
-      return { url, credit: "https://www.themoviedb.org/", name: search };
-    },
-    retry: false,
-    staleTime: 3600000,
-    gcTime: 900000,
-    refetchOnWindowFocus: false,
-  });
-  const url = data?.poster || (consent ? artwork.data?.url : undefined);
-  const poster = failed !== url ? url : undefined;
+  const { poster, setFailed, search, consent, setConsent, artwork } =
+    useArtwork(
+      { hash, title, poster: data?.poster },
+      kind,
+      main.length > 0,
+      true,
+    );
   const picked = files.find((v) => v.id === selected) || target;
   const current = files.find((v) => v.id === playing?.id);
   const [nextFailed, setNextFailed] = useState(false);
@@ -370,8 +306,8 @@ function SeriesContent({ hash, tv }: { hash: string; tv: boolean }) {
         )}
         {picked && !viewed.isPending && (
           <PlaybackLinks
-            prepareSelected
             key={picked.id}
+            mediaPath={picked.path}
             url={torrentsApi.getStreamUrl(hash, picked.id)}
             title={picked.path.split(/[\\/]/).pop()}
             primaryLabel={
@@ -401,19 +337,7 @@ function SeriesContent({ hash, tv }: { hash: string; tv: boolean }) {
             <input
               type="checkbox"
               checked={consent}
-              onChange={(e) => {
-                const checked = e.currentTarget.checked;
-                if (kind === "series") setArt(checked);
-                else setFilmArt(checked);
-                try {
-                  localStorage.setItem(
-                    kind === "series" ? preference : "flow.tmdb.enabled",
-                    checked ? "yes" : "no",
-                  );
-                } catch {
-                  /*Memory only*/
-                }
-              }}
+              onChange={(e) => setConsent(e.currentTarget.checked)}
             />
             {t(kind === "series" ? "studio.artHint" : "studio.filmArt")} “
             {search}”

@@ -36,14 +36,24 @@ const library = z.object({
     .default({}),
   subtitles: z.record(z.string(), z.number()).default({}),
   language: z.string().default(""),
+  autoCaptionLanguage: z.string().max(5).optional(),
+  autoCaptionSource: z.enum(["subdl", "opensubtitles", ""]).optional(),
   sort: z.string().default("recent"),
 });
-const profile = z.object({ login: z.string(), revision: z.number(), library });
+const profile = z.object({
+  login: z.string(),
+  revision: z.number(),
+  captionChoices: z
+    .record(z.string(), z.object({ id: z.string(), name: z.string() }))
+    .nullish(),
+  library,
+});
 export type Shelf = z.infer<typeof library>;
-export function useProfile() {
+export function useProfile(enabled = true) {
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["profile"],
+    enabled,
     queryFn: async ({ signal }) =>
       profile.parse(await api.get("/flow/profile", signal)),
     staleTime: 15000,
@@ -69,5 +79,39 @@ export function useProfile() {
       void query.refetch();
     },
   });
-  return { shelf: query.data?.library, login: query.data?.login, save };
+  const choose = useMutation({
+    scope: { id: "profile" },
+    mutationFn: async ({
+      hash,
+      index,
+      ...entry
+    }: {
+      hash: string;
+      index: number;
+      name?: string;
+      text?: string;
+      clear?: boolean;
+    }) => {
+      const data = query.data;
+      if (!data) throw new Error("Profile unavailable");
+      return profile.parse(
+        await api.post(
+          "/flow/v1/captions/choice?" +
+            new URLSearchParams({ hash, index: String(index) }),
+          { revision: data.revision, ...entry },
+        ),
+      );
+    },
+    onSuccess: (data) => client.setQueryData(["profile"], data),
+    onError: () => {
+      void query.refetch();
+    },
+  });
+  return {
+    choices: query.data?.captionChoices,
+    choose,
+    shelf: query.data?.library,
+    login: query.data?.login,
+    save,
+  };
 }

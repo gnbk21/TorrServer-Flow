@@ -1,3 +1,4 @@
+import { Artwork } from "../common/Artwork";
 import { prepareDiagnostics } from "../flow/diagnosticsModule";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,7 +32,7 @@ export function TorrentCard({
   onCopyPlaylist,
 }: TorrentCardProps) {
   const { t } = useTranslation();
-  const [broken, setBroken] = useState<string>();
+
   const [confirm, setConfirm] = useState(false);
   return (
     <article
@@ -39,22 +40,12 @@ export function TorrentCard({
     >
       <div className="flex gap-4">
         <div
-          className={`${compact ? "w-12" : "w-20"} max-w-[25%] aspect-[2/3] shrink-0 rounded-lg bg-slate-800 overflow-hidden flex items-center justify-center`}
+          className={`${compact ? "w-12" : "w-20"} self-start max-w-[25%] aspect-[2/3] shrink-0 rounded-lg bg-slate-800 overflow-hidden flex items-center justify-center`}
         >
-          {torrent.poster && torrent.poster !== broken ? (
-            <img
-              src={torrent.poster}
-              onError={() => setBroken(torrent.poster)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <span aria-hidden="true" className="text-2xl">
-              ▶
-            </span>
-          )}
+          <Artwork
+            item={torrent}
+            className="w-full h-full object-cover grid place-items-center"
+          />
         </div>
         <div className="min-w-0 flex-1">
           <span className="text-sm text-blue-300">
@@ -82,11 +73,13 @@ export function TorrentCard({
             {torrent.category && torrent.category + " · "}
             {humanizeBytes(torrent.torrent_size)}
           </p>
-          {torrent.file_stats && (
+          {torrent.file_count || torrent.file_stats?.length ? (
             <p className="text-sm text-slate-400">
-              {t("torrent.fileCount", { count: torrent.file_stats.length })}
+              {t("torrent.fileCount", {
+                count: torrent.file_count ?? torrent.file_stats?.length,
+              })}
             </p>
-          )}
+          ) : null}
           {[1, 2, 3].includes(torrent.stat) && (
             <p className="text-sm">
               {humanizeSpeed(torrent.download_speed ?? 0)} ·{" "}

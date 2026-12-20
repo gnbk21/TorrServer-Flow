@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { useTranslation } from "react-i18next";
 import type { FlowStartup } from "../../types/flow";
 

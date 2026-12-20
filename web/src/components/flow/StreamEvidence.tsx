@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { useTranslation } from "react-i18next";
 import { humanizeBytes } from "../../lib/format";
 import type { StreamEvidence as Evidence } from "../../types/flow";

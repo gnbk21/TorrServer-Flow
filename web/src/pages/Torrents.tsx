@@ -72,6 +72,9 @@ function LiveTorrentCard(props: TorrentCardProps) {
     ? {
         ...props.torrent,
         ...live.torrent,
+        // The active projection only includes files with a playback session.
+        file_stats: props.torrent.file_stats,
+        poster: props.torrent.poster || live.torrent.poster,
         flow_playback: (live.status.sessions || [])
           .filter((session) => session.active_readers > 0)
           .map((session) => ({

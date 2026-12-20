@@ -15,11 +15,15 @@ export function SubtitlePicker({
   hash,
   index,
   value,
+  automatic,
+  onAuto,
   onChange,
 }: {
   hash: string;
   index: number;
   value?: number;
+  automatic?: string;
+  onAuto?: () => void;
   onChange: (value?: number) => void;
 }) {
   const { t } = useTranslation();
@@ -100,18 +104,30 @@ export function SubtitlePicker({
       <label className="field mt-2">
         {t("torrent.sidecars.select")}
         <select
-          value={previewing ? (sample ?? "") : (value ?? "")}
+          value={
+            previewing
+              ? (sample ?? "")
+              : value == null && automatic
+                ? "auto"
+                : value || ""
+          }
           onChange={(e) => {
             if (previewing) {
               setSample(Number(e.target.value) || undefined);
               return;
             }
-            onChange(e.target.value ? Number(e.target.value) : undefined);
+            if (e.target.value === "auto") onAuto?.();
+            else onChange(e.target.value ? Number(e.target.value) : undefined);
             setSample(undefined);
             setCopied(false);
             setManual("");
           }}
         >
+          {automatic && !previewing && (
+            <option value="auto">
+              {t("Auto")} · {automatic}
+            </option>
+          )}
           <option value="">{t("status.disabled")}</option>
           {query.data?.tracks.map((track) => (
             <option

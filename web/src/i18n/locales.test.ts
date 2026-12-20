@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import diagnostics from "virtual:flow-en-diagnostics";
 import shell from "virtual:flow-en-shell";
 import settings from "virtual:flow-en-settings";
 import en from "./locales/en/translation.json";
@@ -26,7 +27,7 @@ describe("modern language coverage", () => {
   const english = flatten(en);
   it("splits the fallback without losing settings keys or shared player labels", () => {
     const startup = flatten(shell);
-    const deferred = flatten(settings);
+    const deferred = { ...flatten(settings), ...flatten(diagnostics) };
     for (const name of ["lanTitle", "lanHint", "lanRun", "lanResult"])
       expect(startup["settings." + name]).toBeTruthy();
     expect(startup["settings.fields.TrackTimecode"]).toBeTruthy();

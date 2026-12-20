@@ -36,6 +36,12 @@ it("only selects safe and unambiguous captions of the preferred language", () =>
   ).toBeUndefined();
   expect(preferredSubtitle([track], "ru")).toBeUndefined();
   expect(
+    preferredSubtitle([track, { ...track, file_index: 22 }], "en"),
+  ).toBeUndefined();
+  expect(
+    preferredSubtitle([{ ...track, path: "show.english.dub.srt" }], "en"),
+  ).toBeUndefined();
+  expect(
     preferredSubtitle(
       [{ ...track, file_index: 12, match: "episode" }, track],
       "en-US",

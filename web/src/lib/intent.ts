@@ -22,9 +22,10 @@ export function safeStreamUrl(value: string): URL {
 }
 export function buildAndroidIntent(
   streamUrl: string,
-  player: "just" | "pro" | "flow" | "vlc" = "just",
+  player: "just" | "preview" | "pro" | "flow" | "vlc" = "just",
   startSeconds?: number,
   recovery?: string,
+  subtitlePath?: string,
 ): string {
   const url = safeStreamUrl(streamUrl);
   const data = url.href.slice(url.protocol.length + 2).replace(/;/g, "%3B");
@@ -38,11 +39,25 @@ export function buildAndroidIntent(
       : "";
   const packages = {
     pro: "app.justplayerpro.android",
+    preview: "io.github.gnbk21.flowplayer.debug",
     flow: "com.brouken.player.flow",
     just: "com.brouken.player",
     vlc: "org.videolan.vlc",
   };
   const recoveryURL = recovery || url.origin + "/watch#retry=1";
+  // Pro 5.5 accepts one URL as a string for both the available and active track.
+  const base = url.pathname.match(
+    /^\/flow\/play\/([\w-]+\.[\w-]{43})(?:\/media\.[a-z0-9]{1,8})?$/,
+  )?.[1];
+  const sub =
+    (player === "pro" || player === "preview") &&
+    base &&
+    subtitlePath?.startsWith("/flow/play/" + base + "/") &&
+    /^\/flow\/play\/[\w.-]+\/(?:media\.(?:srt|vtt|ass|ssa)|user-[0-9a-f]{32}\.vtt)$/.test(
+      subtitlePath,
+    )
+      ? encodeURIComponent(url.origin + subtitlePath)
+      : "";
   const fallback =
     "S.browser_fallback_url=" + encodeURIComponent(recoveryURL) + ";";
   return (
@@ -54,6 +69,7 @@ export function buildAndroidIntent(
     packages[player] +
     ";type=video/*;" +
     position +
+    (sub ? "S.subs=" + sub + ";S.subs.enable=" + sub + ";" : "") +
     fallback +
     "end"
   );

@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { prepareDiagnostics } from "./diagnosticsModule";
 import { useTranslation } from "react-i18next";
 import type { FlowSession } from "../../types/flow";

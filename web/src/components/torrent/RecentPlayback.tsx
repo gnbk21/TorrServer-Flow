@@ -1,3 +1,4 @@
+import { Artwork } from "../common/Artwork";
 import { useState, lazy, Suspense } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -104,16 +105,7 @@ export function RecentPlayback() {
           const position = restart === key ? 0 : saved;
           return (
             <article key={key} className="panel space-y-3 continue-item">
-              {row.poster && (
-                <img
-                  alt=""
-                  src={row.poster}
-                  loading="lazy"
-                  decoding="async"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => (e.currentTarget.hidden = true)}
-                />
-              )}
+              <Artwork item={row} empty />
               <h3 className="font-semibold break-words">
                 <a href={"#/series/" + row.hash}>{row.title} →</a>
               </h3>
@@ -164,6 +156,7 @@ export function RecentPlayback() {
                   }
                   title={row.file_path.split(/[\\/]/).pop()}
                   url={torrentsApi.getStreamUrl(row.hash, row.file_index)}
+                  mediaPath={row.file_path}
                   startSeconds={position || undefined}
                   onInternal={(url) =>
                     setPlayer({

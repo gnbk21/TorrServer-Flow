@@ -1,3 +1,4 @@
+import { Artwork } from "../components/common/Artwork";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
@@ -114,16 +115,7 @@ function TVLibrary() {
       <div className="tv-grid">
         {items?.map((v) => (
           <Link key={v.hash} to={"/tv/" + v.hash}>
-            {v.poster ? (
-              <img
-                src={v.poster}
-                referrerPolicy="no-referrer"
-                loading="lazy"
-                alt=""
-              />
-            ) : (
-              <span>▶</span>
-            )}
+            <Artwork item={v} />
             <strong>{v.title || v.name || v.hash}</strong>
           </Link>
         ))}

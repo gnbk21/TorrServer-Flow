@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { useTranslation } from "react-i18next";
 import type { FlowSession } from "../../types/flow";
 import { humanizeBytes } from "../../lib/format";

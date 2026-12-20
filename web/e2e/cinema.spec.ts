@@ -64,6 +64,74 @@ test("series picks the personal resume target and gates artwork by consent", asy
   await page.locator(".cinema-episodes button").last().click();
   await expect(page.locator(".cinema-title")).toContainText("S01E03");
 });
+test("automatic posters follow consent in Library and Overview and keep existing art", async ({
+  page,
+}) => {
+  await upgradeFixture(page, 2);
+  const title = "NARUTO Shippuuden RAW HDTV";
+  const saved = "https://static.tvmaze.com/uploads/images/saved.png";
+  const thumb =
+    "https://static.tvmaze.com/uploads/images/medium_portrait/3/9413.jpg";
+  let requests = 0;
+  await page.route("**/flow/library**", (r) =>
+    r.fulfill({
+      json: {
+        items: [
+          { hash, title, stat: 3, file_count: 679 },
+          { hash: "1".repeat(40), title: "Other S01", poster: saved, stat: 3 },
+        ],
+        total: 2,
+        library_total: 2,
+        page: 1,
+        limit: 50,
+        categories: [],
+        sampled_at: new Date().toISOString(),
+      },
+    }),
+  );
+  await page.route("https://api.tvmaze.com/**", (r) => {
+    requests++;
+    expect(new URL(r.request().url()).searchParams.get("q")).toBe(
+      "NARUTO Shippuuden",
+    );
+    return r.fulfill({
+      headers: { "Access-Control-Allow-Origin": "*" },
+      json: {
+        name: "Naruto: Shippūden",
+        id: 488,
+        image: { medium: thumb, original: thumb },
+      },
+    });
+  });
+  await page.route("https://static.tvmaze.com/**", (r) =>
+    r.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="15"/>',
+    }),
+  );
+  await page.goto("/#/torrents");
+  await expect(page.locator(".library-row img")).toHaveAttribute("src", saved);
+  await expect(page.getByText("679 files")).toBeVisible();
+  expect(requests).toBe(0);
+  await page.addInitScript(() =>
+    localStorage.setItem("flow.tvmaze.enabled", "yes"),
+  );
+  await page.reload();
+  await expect(page.locator(".library-row img").first()).toHaveAttribute(
+    "src",
+    thumb,
+  );
+  await page.goto("/#/");
+  await expect(page.locator(".shelf-link img").first()).toHaveAttribute(
+    "src",
+    thumb,
+  );
+  await expect(page.locator(".shelf-link img").last()).toHaveAttribute(
+    "src",
+    saved,
+  );
+  expect(requests).toBe(1);
+});
 test("TV direction, select and Back work without a mouse", async ({ page }) => {
   await library(page);
   await page.goto("/#/tv");
@@ -182,6 +250,7 @@ test("two phone invitations for one movie have independent grants", async ({
       .locator(".cinema-controls")
       .getByRole("button", { name: "Play on phone" })
       .click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await expect.poll(() => issued).toBe(n);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);

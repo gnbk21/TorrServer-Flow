@@ -1,3 +1,4 @@
+import { Artwork } from "../components/common/Artwork";
 import { Install } from "../components/common/Install";
 import { Tv, History, SlidersHorizontal } from "lucide-react";
 import { networkStatus } from "../lib/network";
@@ -354,20 +355,7 @@ export default function Dashboard() {
                 key={item.hash}
                 to={"/series/" + item.hash}
               >
-                {item.poster ? (
-                  <img
-                    alt=""
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                    src={item.poster}
-                    onError={(e) => {
-                      e.currentTarget.hidden = true;
-                    }}
-                  />
-                ) : (
-                  <span aria-hidden="true">▶</span>
-                )}
+                <Artwork item={item} />
                 <strong>{item.title || item.name || item.hash}</strong>
               </ShelfLink>
             ))}

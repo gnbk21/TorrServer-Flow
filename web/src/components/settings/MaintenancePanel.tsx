@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";

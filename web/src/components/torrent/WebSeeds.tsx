@@ -1,3 +1,4 @@
+import "../../i18n/diagnostics";
 import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";

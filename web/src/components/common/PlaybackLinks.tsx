@@ -24,18 +24,21 @@ import {
 } from "../../lib/intent";
 import { rankServerAddresses } from "../../lib/network";
 import { useExternalMediaBase } from "../../hooks/mediaBase";
+import { useAutoCaptions } from "../../hooks/autoCaptions";
 import { useProfile } from "../../hooks/profile";
+import { shiftCaptions } from "../../lib/captionTiming";
 import { preferredSubtitle } from "../../lib/series";
 import { externalMediaURL } from "../../lib/mediaBase";
 import { Button } from "./Button";
 const CastButton = lazy(() => import("./CastButton"));
-const Modal = lazy(() => import("./Modal").then((m) => ({ default: m.Modal })));
+import { Modal } from "./Modal";
 
 const playerKey = "flow.player.v1";
 const apps = {
   pro: "Just Player Pro",
   just: "Just Player",
-  flow: "Flow Player",
+  flow: "Flow Player (legacy)",
+  preview: "Flow Player · Private",
   vlc: "VLC",
 };
 type App = keyof typeof apps;
@@ -53,23 +56,27 @@ function preferred(): Player | undefined {
   }
 }
 export function PlaybackLinks({
-  prepareSelected = false,
   primaryLabel,
   url: originalURL,
   onInternal,
   subtitleIndex,
   startSeconds,
   title,
+  mediaPath,
   customCaption,
+  customDelay = 0,
+  customFrom = 0,
 }: {
-  prepareSelected?: boolean;
   primaryLabel?: string;
   url: string;
   onInternal?: (url: string) => void;
   subtitleIndex?: number;
   startSeconds?: number;
   title?: string;
+  mediaPath?: string;
   customCaption?: string;
+  customDelay?: number;
+  customFrom?: number;
 }) {
   const { t, i18n } = useTranslation();
   const [panel, setPanel] = useState<"choose" | "phone" | "links">();
@@ -83,7 +90,6 @@ export function PlaybackLinks({
   );
   const [request, setRequest] = useState(0);
   const [renewable, setRenewable] = useState(false);
-  const [intent, setIntent] = useState(false);
   const [preparing, setPreparing] = useState(false);
   const [failed, setFailed] = useState(false);
   const network = useNetwork();
@@ -100,11 +106,31 @@ export function PlaybackLinks({
   const protectedStream =
     settings.data?.Flow?.RequirePlaybackToken || !!subtitleIndex;
   const [chosen, setChosen] = useState<number>();
-  const { shelf } = useProfile();
+  const { shelf, save } = useProfile();
   const preference = shelf?.series[hash];
+  const [skip, setSkip] = useState(false);
+  const selectedTrack = subtitleIndex ?? shelf?.subtitles[hash + ":" + index];
+  // Selecting or hovering an episode must never spend a subtitle quota.
+  const [preparedFor, setPreparedFor] = useState("");
+  const wantsPlayer =
+    eligible &&
+    (!!panel ||
+      (preparedFor === originalURL && !!player && player !== "browser"));
+  const auto = useAutoCaptions(
+    hash,
+    index,
+    mediaPath || title || "",
+    wantsPlayer &&
+      panel !== "links" &&
+      !skip &&
+      !customCaption &&
+      chosen == null &&
+      selectedTrack == null,
+  );
+  const imported = !skip && !!(customCaption || auto.data);
   const tracks = useQuery({
     queryKey: ["subtitles", hash, index],
-    enabled: panel === "phone" && eligible && !customCaption,
+    enabled: panel === "phone" && eligible && !imported,
     queryFn: async ({ signal }) =>
       (await import("../../api/subtitles")).subtitlesApi.list(
         hash,
@@ -122,16 +148,22 @@ export function PlaybackLinks({
       )
     : undefined;
   const trackId =
-    panel === "phone"
-      ? (chosen ?? subtitleIndex ?? suggested) || undefined
-      : subtitleIndex;
+    skip || imported
+      ? undefined
+      : (chosen ??
+          selectedTrack ??
+          auto.local ??
+          (panel === "phone" && !auto.enabled ? suggested : undefined)) ||
+        undefined;
   const needTrack =
-    panel === "phone" &&
-    !customCaption &&
-    !subtitleIndex &&
-    chosen == null &&
-    !!(preference?.captions || preference?.group) &&
-    tracks.isPending;
+    auto.pending ||
+    (panel === "phone" &&
+      !skip &&
+      !imported &&
+      selectedTrack == null &&
+      chosen == null &&
+      !!(preference?.captions || preference?.group) &&
+      tracks.isPending);
   const link = useQuery({
     queryKey: [
       "playback-link",
@@ -151,11 +183,7 @@ export function PlaybackLinks({
         panel === "phone" ? "phone" : panel === "links" ? "share" : "player",
         renewable && panel !== "links",
       ),
-    enabled:
-      eligible &&
-      !needTrack &&
-      (!!panel ||
-        ((intent || prepareSelected) && !!player && player !== "browser")),
+    enabled: wantsPlayer && !needTrack,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     retry: false,
@@ -189,14 +217,34 @@ export function PlaybackLinks({
   );
   const base =
     addresses.find((a) => a.url === address)?.url || addresses[0]?.url;
+  const timingKey = auto.timingKey;
+  const savedTiming = timingKey ? shelf?.timing[timingKey] : undefined;
+  const from = customCaption
+    ? customFrom
+    : savedTiming?.score === 0
+      ? savedTiming.at
+      : 0;
+  const delay = customCaption ? customDelay : (savedTiming?.delay ?? 0);
   const attached = useQuery({
-    queryKey: ["caption-handoff", grant?.path, customCaption],
-    enabled: !!customCaption && !!valid && panel === "phone",
+    queryKey: [
+      "caption-handoff",
+      grant?.path,
+      customCaption,
+      delay,
+      from,
+      timingKey,
+      auto.data?.name,
+      shelf?.autoCaptionLanguage,
+      shelf?.autoCaptionSource,
+    ],
+    enabled: imported && !!valid && wantsPlayer && panel !== "links",
     queryFn: async ({ signal }) => {
-      const text = await (await fetch(customCaption!, { signal })).text();
+      const text = customCaption
+        ? await (await fetch(customCaption, { signal })).text()
+        : auto.data!.text;
       return api.post<object, { path: string }>(
         "/flow/captions/attach",
-        { text, path: grant!.path },
+        { text: shiftCaptions(text, delay, from), path: grant!.path },
         signal,
       );
     },
@@ -204,22 +252,18 @@ export function PlaybackLinks({
     staleTime: Infinity,
     gcTime: 60000,
   });
+  const subPath = imported ? attached.data?.path : grant?.subtitle_path;
+  const ready = !needTrack && (!imported || !!subPath || panel === "links");
   const fragment = new URLSearchParams({
     path: grant?.path || "",
     exp: String(deadline),
     title: (title || t("studio.play")).slice(0, 130),
     lang: i18n.resolvedLanguage || "en",
-    sub: attached.data?.path || grant?.subtitle_path || "",
+    sub: subPath || "",
     resume: String(Math.floor((startSeconds || 0) * 1000)),
   });
   const watch = "/watch#" + fragment;
-  const phone =
-    valid &&
-    (!customCaption || !!attached.data?.path) &&
-    panel === "phone" &&
-    base
-      ? base + watch
-      : "";
+  const phone = valid && ready && panel === "phone" && base ? base + watch : "";
   const { qr, pending: qrPending } = useQr(phone);
   function remember(choice: Player) {
     setPlayer(choice);
@@ -235,10 +279,10 @@ export function PlaybackLinks({
     onInternal?.(protectedStream ? src.href : originalURL);
   }
   function appButton(id: App, primary = false) {
-    if (!valid) return null;
+    if (!valid || !ready) return null;
     const recovery = location.origin + watch + "&retry=1";
     const href = isAndroidDevice()
-      ? buildAndroidIntent(url, id, startSeconds, recovery)
+      ? buildAndroidIntent(url, id, startSeconds, recovery, subPath)
       : "vlc://" + url;
     return (
       <a
@@ -252,6 +296,7 @@ export function PlaybackLinks({
             setPanel("choose");
             return;
           }
+          setPreparedFor(originalURL);
           remember(id);
           setMessage(t("studio.recover"));
           setPanel("choose");
@@ -267,7 +312,8 @@ export function PlaybackLinks({
     setExpired(false);
     setRequest((v) => v + 1);
     setPanel(next);
-    if (next === "phone") setChosen(undefined);
+    setChosen(undefined);
+    setSkip(false);
     if (next === "choose" && expired) void link.refetch();
   };
   async function primary() {
@@ -311,16 +357,18 @@ export function PlaybackLinks({
   };
   return (
     <div className="actions">
-      {player && player !== "browser" && valid ? (
+      {wantsPlayer &&
+      !panel &&
+      player &&
+      player !== "browser" &&
+      valid &&
+      ready ? (
         appButton(player, true)
       ) : (
         <Button
           variant="primary"
           icon={<Play size={17} />}
           disabled={preparing}
-          onPointerEnter={(e) => {
-            if (e.pointerType === "mouse") setIntent(true);
-          }}
           onClick={() => void primary()}
         >
           {primaryLabel ||
@@ -382,7 +430,6 @@ export function PlaybackLinks({
             onClose={() => setClosing(true)}
             onAfterClose={() => {
               setPanel(undefined);
-              setIntent(false);
               setClosing(false);
             }}
           >
@@ -412,12 +459,107 @@ export function PlaybackLinks({
                 </Button>
               )}
               {(link.isFetching || attached.isFetching || needTrack) &&
-                !valid && (
+                (!valid || !ready) && (
                   <div className="playback-wait">
                     <progress aria-label={t("Loading")} />
                   </div>
                 )}
-              {attached.error && (
+              {panel !== "links" && !skip && (
+                <>
+                  {auto.pending && <p role="status">{t("studio.online")}…</p>}
+                  {auto.data && (
+                    <p role="status">
+                      {t("studio.captions")} · {auto.data.name}
+                      {auto.data.changes.map((c) => (
+                        <small className="block" key={c.at}>
+                          {t("Auto")} ·{" "}
+                          {new Date(c.at).toISOString().slice(11, 19)} →{" "}
+                          {c.delay > 0 ? "+" : ""}
+                          {c.delay / 1000} s
+                        </small>
+                      ))}
+                    </p>
+                  )}
+                  {timingKey && shelf && (
+                    <form
+                      key={timingKey + ":" + delay + ":" + from}
+                      className="space-y-2"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const fields = new FormData(e.currentTarget);
+                        const input = Number(fields.get("delay"));
+                        const [minutes, seconds] = String(fields.get("from"))
+                          .split(":")
+                          .map(Number);
+                        const at = minutes! * 60 + seconds!;
+                        if (!Number.isInteger(at) || at < 0 || at > 86400)
+                          return;
+                        if (!Number.isFinite(input) || Math.abs(input) > 12)
+                          return;
+                        const timing = new Map(
+                          Object.entries(shelf.timing)
+                            .filter(([id]) => id !== timingKey)
+                            .slice(-499),
+                        );
+                        if (input !== 0)
+                          timing.set(timingKey, {
+                            delay: input,
+                            at,
+                            score: 0,
+                          });
+                        save.mutate({ timing: Object.fromEntries(timing) });
+                      }}
+                    >
+                      <div className="actions">
+                        <label>
+                          {t("studio.captionDelay")}{" "}
+                          <input
+                            name="delay"
+                            type="number"
+                            defaultValue={delay}
+                            min="-12"
+                            max="12"
+                            step="0.1"
+                            required
+                            style={{ width: "6em" }}
+                          />
+                        </label>
+                        <label>
+                          {t("studio.delayFrom")}{" "}
+                          <input
+                            name="from"
+                            defaultValue={
+                              Math.floor(from / 60) +
+                              ":" +
+                              String(from % 60).padStart(2, "0")
+                            }
+                            pattern="[0-9]{1,3}:[0-5][0-9]"
+                            placeholder="0:00"
+                            style={{ width: "6em" }}
+                            required
+                          />
+                        </label>
+                        <Button type="submit" disabled={save.isPending}>
+                          {t("Save")}
+                        </Button>
+                      </div>
+                      <small>{t("studio.delayHint")}</small>
+                      {save.isError && (
+                        <p role="alert">{t("status.requestFailed")}</p>
+                      )}
+                    </form>
+                  )}
+                  {(auto.missing || auto.failed) && (
+                    <p role="status">{t("studio.noAutoMatch")}</p>
+                  )}
+                  {(imported || auto.pending || !!auto.local) && (
+                    <Button onClick={() => setSkip(true)}>
+                      {t("studio.noCaptions")}
+                    </Button>
+                  )}
+                </>
+              )}
+              {imported && attached.error && (
                 <p role="alert">{t("torrent.sidecars.deferred")}</p>
               )}
               {(link.error || expired) && (
@@ -426,7 +568,7 @@ export function PlaybackLinks({
                 </p>
               )}
               {panel === "phone" &&
-                !customCaption &&
+                !imported &&
                 !!tracks.data?.tracks.length && (
                   <label className="field">
                     {t("studio.captions")}
@@ -453,6 +595,8 @@ export function PlaybackLinks({
                   </label>
                 )}
               {panel === "phone" &&
+                !imported &&
+                !auto.pending &&
                 tracks.data?.known &&
                 !tracks.data.tracks.length && (
                   <p>{t("torrent.sidecars.none")}</p>
@@ -499,9 +643,12 @@ export function PlaybackLinks({
                     panel === "choose" && (
                       <div className="actions player-options">
                         {isAndroidDevice()
-                          ? (Object.keys(apps) as App[]).map((id) =>
-                              appButton(id),
-                            )
+                          ? (Object.keys(apps) as App[])
+                              .sort(
+                                (a, b) =>
+                                  Number(b === player) - Number(a === player),
+                              )
+                              .map((id) => appButton(id))
                           : appButton("vlc")}
                         {isAppleDevice() && (
                           <>

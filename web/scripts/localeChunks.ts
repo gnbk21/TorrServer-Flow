@@ -8,11 +8,16 @@ export function localeChunks(): Plugin {
   return {
     name: "flow-english-settings",
     resolveId(id) {
-      if (id === "virtual:flow-en-shell" || id === "virtual:flow-en-settings")
+      if (
+        id === "virtual:flow-en-diagnostics" ||
+        id === "virtual:flow-en-shell" ||
+        id === "virtual:flow-en-settings"
+      )
         return "\0" + id;
     },
     load(id) {
       if (
+        id !== "\0virtual:flow-en-diagnostics" &&
         id !== "\0virtual:flow-en-shell" &&
         id !== "\0virtual:flow-en-settings"
       )
@@ -24,6 +29,20 @@ export function localeChunks(): Plugin {
       const { settings, SettingsDialog, ...shell } = JSON.parse(
         readFileSync(file, "utf8"),
       );
+      // Keep shared labels and status text on the dashboard. Detail dictionaries
+      // load with diagnostics, session details and the affected settings panels.
+      const diagnostics: Record<string, unknown> = {};
+      for (const [key, value] of Object.entries(shell.flow)) {
+        if (
+          typeof value === "object" &&
+          !["health", "healthDescription"].includes(key)
+        ) {
+          diagnostics[key] = value;
+          delete shell.flow[key];
+        }
+      }
+      if (id.endsWith("-diagnostics"))
+        return "export default " + JSON.stringify({ flow: diagnostics });
       const { CacheSize, ...dialog } = SettingsDialog;
       const {
         apply,

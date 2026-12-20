@@ -29,6 +29,8 @@ import {
 import { flowApi } from "../../api/flow";
 import { torrentsApi } from "../../api/torrents";
 import { PlaybackLinks } from "../common/PlaybackLinks";
+import { useAutoCaptions } from "../../hooks/autoCaptions";
+import { isTorrentHash } from "../../lib/torrentLink";
 type Timing = { at: number; delay: number; score: number };
 import { ScreenControls } from "./ScreenControls";
 const CaptionPanel = lazy(() => import("./CaptionPanel"));
@@ -88,9 +90,10 @@ export default function VideoPlayer({
     setLocalTrack(url);
   }
   const [chosenSubtitle, setSubtitleIndex] = useState<number>();
+  const [overrideInitial, setOverrideInitial] = useState(false);
   const manualSubtitle = localTrack
     ? undefined
-    : (chosenSubtitle ?? initialSubtitle);
+    : (chosenSubtitle ?? (overrideInitial ? undefined : initialSubtitle));
   const available = useQuery({
     queryKey: ["subtitles", hash, index],
     queryFn: ({ signal }) => subtitlesApi.list(hash, index, signal),
@@ -102,9 +105,16 @@ export default function VideoPlayer({
     staleTime: 30000,
     retry: false,
   });
+  const auto = useAutoCaptions(
+    hash,
+    index,
+    path,
+    !localTrack && manualSubtitle == null,
+  );
   const subtitleIndex =
     manualSubtitle ??
-    (!localTrack && available.data
+    auto.local ??
+    (!auto.enabled && !localTrack && available.data
       ? preferredSubtitle(
           available.data.tracks,
           series?.captions,
@@ -128,8 +138,27 @@ export default function VideoPlayer({
   >();
   const timingKey = subtitleIndex
     ? [hash, index, subtitleIndex, Math.max(0, playingAudio)].join(":")
-    : "";
+    : auto.timingKey
+      ? playingAudio > 0
+        ? auto.timingKey + ":" + playingAudio
+        : auto.timingKey
+      : "";
   const prior = timing?.[timingKey];
+  const [undoTiming, setUndoTiming] = useState<{
+    key: string;
+    value?: Timing;
+  }>();
+  function adjustHere(direction: number) {
+    if (!video || !timingKey || !onTiming) return;
+    const at = Math.max(0, Math.floor(origin.current + video.currentTime));
+    const amount = Math.min(
+      12,
+      Math.max(-12, direction * (Math.abs(delay) || 0.5)),
+    );
+    setUndoTiming({ key: timingKey, value: prior });
+    onTiming(timingKey, { at, score: 0, delay: amount });
+  }
+  const delayFrom = prior?.score === 0 ? prior.at : 0;
   const savedDelay = prior?.delay;
   const savedScore = prior?.score;
   const [score, setScore] = useState<number>();
@@ -143,7 +172,7 @@ export default function VideoPlayer({
   const [recovering, setRecovering] = useState(false);
   const syncAbort = useRef<AbortController | undefined>(undefined);
   useEffect(() => {
-    setAlignment(savedDelay !== undefined ? "matched" : undefined);
+    setAlignment(savedScore ? "matched" : undefined);
     setDrift(false);
     setScore(savedScore);
     setDelay(savedDelay ?? 0);
@@ -396,7 +425,16 @@ export default function VideoPlayer({
   }, [video, hash, index, settings.data?.TrackTimecode, queryClient]);
   useEffect(() => {
     setSubtitleError(undefined);
-    setSubtitle(subtitleIndex ? undefined : localTrack);
+    setSubtitle(
+      subtitleIndex
+        ? undefined
+        : (localTrack ??
+            (auto.data
+              ? URL.createObjectURL(
+                  new Blob([auto.data.text], { type: "text/vtt" }),
+                )
+              : undefined)),
+    );
     if (!subtitleIndex) return;
     const controller = new AbortController();
     setSubtitleError(undefined);
@@ -412,7 +450,7 @@ export default function VideoPlayer({
         if (!controller.signal.aborted) setSubtitleError(error);
       });
     return () => controller.abort();
-  }, [hash, index, subtitleIndex, subtitleAttempt, localTrack]);
+  }, [hash, index, subtitleIndex, subtitleAttempt, localTrack, auto.data]);
   useEffect(() => {
     const controller = new AbortController();
     let stopped = false;
@@ -699,13 +737,14 @@ export default function VideoPlayer({
     for (const cue of Array.from(list)) {
       const item = cue as VTTCue & { original?: number[] };
       const [start, end] = (item.original ??= [cue.startTime, cue.endTime]);
-      cue.startTime = Math.max(0, start! + delay - offset);
-      cue.endTime = Math.max(0, end! + delay - offset);
+      const appliedDelay = start! >= delayFrom ? delay : 0;
+      cue.startTime = Math.max(0, start! + appliedDelay - offset);
+      cue.endTime = Math.max(0, end! + appliedDelay - offset);
       item.line = bottom;
       item.snapToLines = false;
     }
   }
-  useEffect(syncCues, [video, delay, offset, bottom]);
+  useEffect(syncCues, [video, delay, delayFrom, offset, bottom]);
   return (
     <Modal isOpen onClose={onClose} title={title} maxWidth="4xl">
       {reason && (
@@ -927,13 +966,43 @@ export default function VideoPlayer({
               </Button>
             )}
           </div>
-          <PlaybackLinks
-            title={title}
-            url={torrentsApi.getStreamUrl(hash, index)}
-            subtitleIndex={subtitleIndex || undefined}
-            startSeconds={lastTime.current}
-          />
         </section>
+      )}
+      {auto.pending && <p role="status">{t("studio.online")}…</p>}
+      {(auto.failed || auto.missing) && (
+        <p role="status">{t("studio.noAutoMatch")}</p>
+      )}
+      {(auto.data || localTrack) && (
+        <div className="actions">
+          <small>{auto.data?.name || t("studio.captions")}</small>
+          {auto.data?.changes.map((c) => (
+            <small key={c.at}>
+              {t("Auto")} · {new Date(c.at).toISOString().slice(11, 19)} →{" "}
+              {c.delay > 0 ? "+" : ""}
+              {c.delay / 1000} s
+            </small>
+          ))}
+          <Button
+            onClick={() => {
+              setLocalTrack(undefined);
+              setSubtitleIndex(0);
+            }}
+          >
+            {t("studio.noCaptions")}
+          </Button>
+        </div>
+      )}
+      {(error || (isTorrentHash(hash) && (!!subtitle || !!subtitleIndex))) && (
+        <PlaybackLinks
+          title={title}
+          mediaPath={path}
+          customCaption={subtitleIndex ? undefined : subtitle}
+          customDelay={delay}
+          customFrom={delayFrom}
+          url={torrentsApi.getStreamUrl(hash, index)}
+          subtitleIndex={subtitleIndex}
+          startSeconds={lastTime.current}
+        />
       )}
       {!!(
         subtitleError ||
@@ -1085,6 +1154,11 @@ export default function VideoPlayer({
                 group: groupFor(id),
               });
           }}
+          onStored={() => {
+            setLocalTrack(undefined);
+            setSubtitleIndex(undefined);
+            setOverrideInitial(true);
+          }}
           onImport={importTrack}
         />
       </Suspense>
@@ -1212,14 +1286,64 @@ export default function VideoPlayer({
         )}
         <div className="actions">
           <label>
-            ± s{" "}
+            {t("studio.captionDelay")}{" "}
             <input
               type="number"
               step="0.1"
               value={delay}
-              onChange={(e) => setDelay(Number(e.target.value))}
+              min="-12"
+              max="12"
+              onChange={(e) =>
+                setDelay(Math.min(12, Math.max(-12, Number(e.target.value))))
+              }
             />
           </label>
+          {timingKey && subtitle && (
+            <>
+              <Button
+                disabled={!onTiming || !video}
+                onClick={() => adjustHere(1)}
+              >
+                {t("studio.laterHere")} (+{Math.abs(delay) || 0.5} s)
+              </Button>
+              <Button
+                disabled={!onTiming || !video}
+                onClick={() => adjustHere(-1)}
+              >
+                {t("studio.earlierHere")} (−{Math.abs(delay) || 0.5} s)
+              </Button>
+              {undoTiming?.key === timingKey && (
+                <Button
+                  disabled={!onTiming}
+                  onClick={() => {
+                    onTiming?.(timingKey, undoTiming.value);
+                    setUndoTiming(undefined);
+                  }}
+                >
+                  {t("studio.undoTiming")}
+                </Button>
+              )}
+            </>
+          )}
+          {delayFrom > 0 && (
+            <small>
+              {t("studio.delayFrom")} {Math.floor(delayFrom / 60)}:
+              {String(delayFrom % 60).padStart(2, "0")}
+            </small>
+          )}
+          {timingKey && delay !== (savedDelay ?? 0) && (
+            <Button
+              disabled={!onTiming}
+              onClick={() =>
+                onTiming?.(
+                  timingKey,
+                  delay ? { at: delayFrom, score: 0, delay } : undefined,
+                )
+              }
+            >
+              {t("Save")}
+            </Button>
+          )}
           <label>
             Aa {captionSize}%
             <input

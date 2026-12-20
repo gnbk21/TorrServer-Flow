@@ -247,7 +247,12 @@ export function TorrentFilesDialog({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title={torrent.title || torrent.hash}
+      title={
+        (torrent.title !== torrent.hash && torrent.title) ||
+        (info.data?.title !== torrent.hash && info.data?.title) ||
+        files[0]?.path.split(/[\\/]/).find(Boolean) ||
+        torrent.hash
+      }
       maxWidth="4xl"
     >
       <div className="space-y-4">
@@ -489,15 +494,15 @@ export function TorrentFilesDialog({
                     </label>
                   )}
                   <PlaybackLinks
-                    prepareSelected
                     key={itemKey}
                     title={episode.displayTitle}
+                    mediaPath={file.path}
                     customCaption={caption}
                     url={url}
                     startSeconds={
                       resumeFile === file.id ? mark?.timecode : undefined
                     }
-                    subtitleIndex={chosen || undefined}
+                    subtitleIndex={chosen}
                     onInternal={(playbackURL) =>
                       setPlayer({
                         url: playbackURL,
@@ -516,7 +521,32 @@ export function TorrentFilesDialog({
                       hash={torrent.hash}
                       index={file.id}
                       path={file.path}
-                      value={chosen || undefined}
+                      value={caption ? undefined : chosen}
+                      videos={ordered}
+                      onStored={() => {
+                        setCaption(undefined);
+                        setSubtitles((old) => ({
+                          ...old,
+                          [file.id]: undefined,
+                        }));
+                      }}
+                      onAuto={() => {
+                        if (!shelf) return;
+                        const next = { ...shelf.subtitles };
+                        delete next[itemKey];
+                        save.mutate(
+                          { subtitles: next },
+                          {
+                            onSuccess: () => {
+                              setCaption(undefined);
+                              setSubtitles((old) => ({
+                                ...old,
+                                [file.id]: undefined,
+                              }));
+                            },
+                          },
+                        );
+                      }}
                       onChange={(value) => {
                         setSubtitles((old) => ({
                           ...old,
@@ -531,7 +561,11 @@ export function TorrentFilesDialog({
                             },
                           });
                       }}
-                      onImport={setCaption}
+                      onImport={(url) => {
+                        setCaption(url);
+                        // This temporary choice must not persist as "subtitles off".
+                        setSubtitles((old) => ({ ...old, [file.id]: 0 }));
+                      }}
                     />
                   </Suspense>
                   <PrepareEpisode hash={torrent.hash} index={file.id} />

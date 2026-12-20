@@ -45,7 +45,11 @@ export function presentation(files: TorrentFile[]) {
     shows.length > 0 &&
     shows.length === titles.length &&
     (numbered || new Set(shows.map((v) => v.ep.episode)).size > 1);
-  const kind = series ? "series" : titles.length === 1 ? "movie" : "collection";
+  const kind: "series" | "movie" | "collection" = series
+    ? "series"
+    : titles.length === 1
+      ? "movie"
+      : "collection";
   const main = series
     ? shows
         .sort(
