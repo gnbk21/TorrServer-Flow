@@ -43,12 +43,23 @@ const apps = {
 };
 type App = keyof typeof apps;
 type Player = App | "browser";
+function available(id: string) {
+  if (id !== "preview") return true;
+  try {
+    return localStorage.getItem("flow.player.private") === "1";
+  } catch {
+    return false;
+  }
+}
 function preferred(): Player | undefined {
   try {
     const value = localStorage.getItem(playerKey);
     if (
       value === "browser" ||
-      (value && Object.hasOwn(apps, value) && isAndroidDevice())
+      (value &&
+        Object.hasOwn(apps, value) &&
+        available(value) &&
+        isAndroidDevice())
     )
       return value as Player;
   } catch {
@@ -644,6 +655,7 @@ export function PlaybackLinks({
                       <div className="actions player-options">
                         {isAndroidDevice()
                           ? (Object.keys(apps) as App[])
+                              .filter(available)
                               .sort(
                                 (a, b) =>
                                   Number(b === player) - Number(a === player),

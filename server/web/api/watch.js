@@ -137,6 +137,11 @@
     vlc: "VLC",
     browser,
   };
+  let privatePlayer = false;
+  try {
+    privatePlayer = localStorage.getItem("flow.player.private") === "1";
+  } catch {}
+  if (!privatePlayer) delete labels.preview;
   for (const [id, name] of Object.entries(labels))
     select.add(new Option(name, id));
   const key = "flow.player.v1";

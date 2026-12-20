@@ -91,7 +91,7 @@ for (const [width, height] of [
     await page.goto("/#/settings");
     await page.getByRole("tab", { name: "Flow", exact: true }).click();
     await page
-      .getByRole("checkbox", { name: /^Show advanced settings/ })
+      .getByRole("switch", { name: /^Show advanced settings/ })
       .check();
     await expect(page.locator("#Flow__SwarmProfile")).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 0));

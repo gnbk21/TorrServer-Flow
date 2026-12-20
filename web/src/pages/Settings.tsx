@@ -1,3 +1,4 @@
+import { SettingsSwitch } from "../components/settings/SettingsSwitch";
 import i18n from "../i18n";
 import settingsStrings from "virtual:flow-en-settings";
 import { api } from "../api/client";
@@ -597,18 +598,19 @@ export default function Settings() {
         ))}
       </div>
       {!search.trim() && tab !== "advanced" && (
-        <label className="actions">
-          <input
-            type="checkbox"
+        <label className="settings-switch-row w-fit">
+          <SettingsSwitch
             checked={showAdvanced}
             onChange={(event) => setShowAdvanced(event.target.checked)}
           />
-          {t("settings.showAdvanced")}
-          {hiddenCount > 0 && (
-            <span className="text-sm">
-              {t("settings.hiddenFields", { count: hiddenCount })}
-            </span>
-          )}
+          <span>
+            {t("settings.showAdvanced")}{" "}
+            {hiddenCount > 0 && (
+              <span className="text-sm">
+                {t("settings.hiddenFields", { count: hiddenCount })}
+              </span>
+            )}
+          </span>
         </label>
       )}
       {search.trim() && keys.length === 0 && (
@@ -753,24 +755,33 @@ export default function Settings() {
               key === "CacheSize" ? "MiB" : (rule?.unit ?? settingsUnit(key));
             return (
               <div
-                className={`field panel ${key === "DefaultTrackers" || key === "TorznabUrls" ? "md:col-span-2" : ""}`}
+                className={`field panel content-start ${key === "DefaultTrackers" || key === "TorznabUrls" ? "md:col-span-2" : ""}`}
                 key={key}
               >
-                <label htmlFor={field(key)}>{label}</label>
-                {changed.includes(key) && (
-                  <Button
-                    size="sm"
-                    onClick={() =>
-                      setValue(key, originalFields[key]!, { shouldDirty: true })
-                    }
-                  >
-                    {t("studio.undo")}
-                  </Button>
+                {typeof value === "boolean" ? (
+                  <label className="settings-switch-row">
+                    <span>{label}</span>
+                    <SettingsSwitch id={field(key)} {...register(key)} />
+                  </label>
+                ) : (
+                  <label htmlFor={field(key)}>{label}</label>
                 )}
                 {changed.includes(key) && (
-                  <span className="text-xs text-primary">
-                    {t("settings.changed")}
-                  </span>
+                  <div className="actions">
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        setValue(key, originalFields[key]!, {
+                          shouldDirty: true,
+                        })
+                      }
+                    >
+                      {t("studio.undo")}
+                    </Button>
+                    <span className="text-xs text-primary">
+                      {t("settings.changed")}
+                    </span>
+                  </div>
                 )}
                 {typeof value === "number" && unit && (
                   <span className="text-xs text-slate-400">
@@ -872,9 +883,8 @@ export default function Settings() {
                       </option>
                     ))}
                   </select>
-                ) : typeof value === "boolean" ? (
-                  <input id={field(key)} type="checkbox" {...register(key)} />
-                ) : key === "Flow.SwarmProfile" ? (
+                ) : typeof value === "boolean" ? null : key ===
+                  "Flow.SwarmProfile" ? (
                   <>
                     <select id={field(key)} {...register(key)}>
                       {(

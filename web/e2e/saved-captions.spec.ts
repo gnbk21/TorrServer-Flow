@@ -13,6 +13,7 @@ test("a manual file choice survives reload and reaches the Android picker withou
     grants = 0,
     searches = 0;
   await page.addInitScript(() => {
+    localStorage.setItem("flow.player.private", "1");
     Object.defineProperty(navigator, "userAgent", { value: "Android" });
     localStorage.setItem("flow.player.v1", "pro");
   });

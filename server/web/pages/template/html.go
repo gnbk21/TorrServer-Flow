@@ -16,137 +16,140 @@ var THIRDPARTYNOTICEStxt []byte
 //go:embed pages/appearance.js
 var Appearancejs []byte
 
-//go:embed pages/assets/About-BZaXOXmL.js
-var AssetsAboutBZaXOXmLjs []byte
+//go:embed pages/assets/About-3HIrfGHr.js
+var AssetsAbout3HIrfGHrjs []byte
 
-//go:embed pages/assets/Add-BHVoExtD.js
-var AssetsAddBHVoExtDjs []byte
+//go:embed pages/assets/Add-CxuMGtU3.js
+var AssetsAddCxuMGtU3js []byte
 
-//go:embed pages/assets/AddTorrentModal-BC2ZjUCU.js
-var AssetsAddTorrentModalBC2ZjUCUjs []byte
+//go:embed pages/assets/AddTorrentModal-KRwAFPCQ.js
+var AssetsAddTorrentModalKRwAFPCQjs []byte
 
-//go:embed pages/assets/CacheMap-W30JjmSM.js
-var AssetsCacheMapW30JjmSMjs []byte
+//go:embed pages/assets/CacheMap-D39zdXsy.js
+var AssetsCacheMapD39zdXsyjs []byte
 
-//go:embed pages/assets/CaptionPanel-i0eeAUKD.js
-var AssetsCaptionPaneli0eeAUKDjs []byte
+//go:embed pages/assets/CaptionPanel-DSLr6rpg.js
+var AssetsCaptionPanelDSLr6rpgjs []byte
 
-//go:embed pages/assets/CastButton-y680ceyn.js
-var AssetsCastButtony680ceynjs []byte
+//go:embed pages/assets/CastButton-DJHZMKRG.js
+var AssetsCastButtonDJHZMKRGjs []byte
 
-//go:embed pages/assets/Certificates-DBSIQ_eZ.js
-var AssetsCertificatesDBSIQeZjs []byte
+//go:embed pages/assets/Certificates-BGbO7-K8.js
+var AssetsCertificatesBGbO7K8js []byte
 
-//go:embed pages/assets/CommandPalette-f7ZbycbY.js
-var AssetsCommandPalettef7ZbycbYjs []byte
+//go:embed pages/assets/CommandPalette-BiE_qLs4.js
+var AssetsCommandPaletteBiEqLs4js []byte
 
-//go:embed pages/assets/FlowDiagnosticsDrawer-sVpbpzFq.js
-var AssetsFlowDiagnosticsDrawersVpbpzFqjs []byte
+//go:embed pages/assets/FlowDiagnosticsDrawer-3Da7r7iA.js
+var AssetsFlowDiagnosticsDrawer3Da7r7iAjs []byte
 
-//go:embed pages/assets/FlowHealthPanel-DLIfxIb0.js
-var AssetsFlowHealthPanelDLIfxIb0js []byte
+//go:embed pages/assets/FlowHealthPanel-Co9SH-ku.js
+var AssetsFlowHealthPanelCo9SHkujs []byte
 
-//go:embed pages/assets/FlowHistoricalChart-CjSrpiYh.js
-var AssetsFlowHistoricalChartCjSrpiYhjs []byte
+//go:embed pages/assets/FlowHistoricalChart-CpecdXNq.js
+var AssetsFlowHistoricalChartCpecdXNqjs []byte
 
-//go:embed pages/assets/GstRuntimeStatus-DhOvDWwY.js
-var AssetsGstRuntimeStatusDhOvDWwYjs []byte
+//go:embed pages/assets/GstRuntimeStatus-CgdarVtC.js
+var AssetsGstRuntimeStatusCgdarVtCjs []byte
 
-//go:embed pages/assets/Handoffs-1IkEuHvd.js
-var AssetsHandoffs1IkEuHvdjs []byte
+//go:embed pages/assets/Handoffs-DDzd9k4y.js
+var AssetsHandoffsDDzd9k4yjs []byte
 
-//go:embed pages/assets/IntegrationSettings-CKraFSbR.js
-var AssetsIntegrationSettingsCKraFSbRjs []byte
+//go:embed pages/assets/IntegrationSettings-UsU3lU7K.js
+var AssetsIntegrationSettingsUsU3lU7Kjs []byte
 
-//go:embed pages/assets/LANTest-Dy2Fs-Rr.js
-var AssetsLANTestDy2FsRrjs []byte
+//go:embed pages/assets/LANTest-CeFhztOA.js
+var AssetsLANTestCeFhztOAjs []byte
 
-//go:embed pages/assets/MaintenancePanel-CHXz4nJe.js
-var AssetsMaintenancePanelCHXz4nJejs []byte
+//go:embed pages/assets/MaintenancePanel-C4hHWxJs.js
+var AssetsMaintenancePanelC4hHWxJsjs []byte
 
-//go:embed pages/assets/Modal-DubcvlFf.js
-var AssetsModalDubcvlFfjs []byte
+//go:embed pages/assets/Modal-BEZV0SOr.js
+var AssetsModalBEZV0SOrjs []byte
 
-//go:embed pages/assets/PhonePairingModal-kvp4P_OK.js
-var AssetsPhonePairingModalkvp4POKjs []byte
+//go:embed pages/assets/PhonePairingModal-CEeaBrie.js
+var AssetsPhonePairingModalCEeaBriejs []byte
 
-//go:embed pages/assets/PlaybackLinks-R1HHHaw1.js
-var AssetsPlaybackLinksR1HHHaw1js []byte
+//go:embed pages/assets/PlaybackLinks-ppRip1gj.js
+var AssetsPlaybackLinksppRip1gjjs []byte
 
-//go:embed pages/assets/PosterSearch-BGhXz0V3.js
-var AssetsPosterSearchBGhXz0V3js []byte
+//go:embed pages/assets/PosterSearch-xrqWPhCG.js
+var AssetsPosterSearchxrqWPhCGjs []byte
 
-//go:embed pages/assets/ProfilePlayer-Bd_dOFmt.js
-var AssetsProfilePlayerBddOFmtjs []byte
+//go:embed pages/assets/ProfilePlayer-DZ_vHzrZ.js
+var AssetsProfilePlayerDZvHzrZjs []byte
 
-//go:embed pages/assets/RecentSessions-BvMnXLG4.js
-var AssetsRecentSessionsBvMnXLG4js []byte
+//go:embed pages/assets/RecentSessions-pZt3yFrU.js
+var AssetsRecentSessionspZt3yFrUjs []byte
 
-//go:embed pages/assets/Series-CKHFzgl2.js
-var AssetsSeriesCKHFzgl2js []byte
+//go:embed pages/assets/Series-lpkqWm-6.js
+var AssetsSerieslpkqWm6js []byte
 
 //go:embed pages/assets/Series-xI6JOWdc.css
 var AssetsSeriesxI6JOWdccss []byte
 
-//go:embed pages/assets/SessionCard-DPRopNvU.js
-var AssetsSessionCardDPRopNvUjs []byte
+//go:embed pages/assets/SessionCard-B8Ms6m_E.js
+var AssetsSessionCardB8Ms6mEjs []byte
 
-//go:embed pages/assets/Settings-D-B4EITx.js
-var AssetsSettingsDB4EITxjs []byte
+//go:embed pages/assets/Settings-FnX7flSM.js
+var AssetsSettingsFnX7flSMjs []byte
 
-//go:embed pages/assets/Television-CcjyR7d0.js
-var AssetsTelevisionCcjyR7d0js []byte
+//go:embed pages/assets/SettingsSwitch-BmRO0gh6.js
+var AssetsSettingsSwitchBmRO0gh6js []byte
 
-//go:embed pages/assets/TorrentFilesDialog-4WpogAu6.js
-var AssetsTorrentFilesDialog4WpogAu6js []byte
+//go:embed pages/assets/Television-g0RwrMGv.js
+var AssetsTelevisiong0RwrMGvjs []byte
 
-//go:embed pages/assets/Torrents-Bb64iWWg.js
-var AssetsTorrentsBb64iWWgjs []byte
+//go:embed pages/assets/TorrentFilesDialog-n0IU7NDr.js
+var AssetsTorrentFilesDialogn0IU7NDrjs []byte
 
-//go:embed pages/assets/autoCaptions-DKLAo3Sp.js
-var AssetsautoCaptionsDKLAo3Spjs []byte
+//go:embed pages/assets/Torrents-DxucstP_.js
+var AssetsTorrentsDxucstPjs []byte
 
-//go:embed pages/assets/certificates-B-YbEUEW.js
-var AssetscertificatesBYbEUEWjs []byte
+//go:embed pages/assets/autoCaptions-DAnwl3Vl.js
+var AssetsautoCaptionsDAnwl3Vljs []byte
+
+//go:embed pages/assets/certificates-QevjeZaa.js
+var AssetscertificatesQevjeZaajs []byte
 
 //go:embed pages/assets/compatibility-B-l16Dxs.js
 var AssetscompatibilityBl16Dxsjs []byte
 
-//go:embed pages/assets/diagnostics-BcoZSiar.js
-var AssetsdiagnosticsBcoZSiarjs []byte
+//go:embed pages/assets/diagnostics-CE6qGJoY.js
+var AssetsdiagnosticsCE6qGJoYjs []byte
 
-//go:embed pages/assets/diagnosticsModule-Dyngjykn.js
-var AssetsdiagnosticsModuleDyngjyknjs []byte
+//go:embed pages/assets/diagnosticsModule-DWpNqXRe.js
+var AssetsdiagnosticsModuleDWpNqXRejs []byte
 
-//go:embed pages/assets/external-link-Covqum9d.js
-var AssetsexternallinkCovqum9djs []byte
+//go:embed pages/assets/external-link-C5B7b3Wp.js
+var AssetsexternallinkC5B7b3Wpjs []byte
 
 //go:embed pages/assets/hls-_JdHj_0n.js
 var AssetshlsJdHj0njs []byte
 
-//go:embed pages/assets/index-BhPNI9xK.js
-var AssetsindexBhPNI9xKjs []byte
+//go:embed pages/assets/index-CM9wAxb8.css
+var AssetsindexCM9wAxb8css []byte
 
-//go:embed pages/assets/index-DiY6UCxW.css
-var AssetsindexDiY6UCxWcss []byte
+//go:embed pages/assets/index-pMWMDhYx.js
+var AssetsindexpMWMDhYxjs []byte
 
-//go:embed pages/assets/integrations-CITViW3e.js
-var AssetsintegrationsCITViW3ejs []byte
+//go:embed pages/assets/integrations-CXd9ZM_I.js
+var AssetsintegrationsCXd9ZMIjs []byte
 
-//go:embed pages/assets/mediaBase-obmExxhs.js
-var AssetsmediaBaseobmExxhsjs []byte
+//go:embed pages/assets/mediaBase-Cpab0kQt.js
+var AssetsmediaBaseCpab0kQtjs []byte
 
-//go:embed pages/assets/profile-DTK6hGvD.js
-var AssetsprofileDTK6hGvDjs []byte
+//go:embed pages/assets/profile-B76H3I-U.js
+var AssetsprofileB76H3IUjs []byte
 
-//go:embed pages/assets/qr-X6WkClJX.js
-var AssetsqrX6WkClJXjs []byte
+//go:embed pages/assets/qr-BWBGPIP1.js
+var AssetsqrBWBGPIP1js []byte
 
-//go:embed pages/assets/resolveArtwork-BXq8cHxs.js
-var AssetsresolveArtworkBXq8cHxsjs []byte
+//go:embed pages/assets/resolveArtwork-CKWCPjT4.js
+var AssetsresolveArtworkCKWCPjT4js []byte
 
-//go:embed pages/assets/subtitles-JypW5_6O.js
-var AssetssubtitlesJypW56Ojs []byte
+//go:embed pages/assets/subtitles-NIbotWyK.js
+var AssetssubtitlesNIbotWyKjs []byte
 
 //go:embed pages/assets/tmdb-CFoBVFnG.js
 var AssetstmdbCFoBVFnGjs []byte
@@ -169,8 +172,8 @@ var AssetstranslationCuhchMrKjs []byte
 //go:embed pages/assets/translation-DquwvFuG.js
 var AssetstranslationDquwvFuGjs []byte
 
-//go:embed pages/assets/useMutation-BDsnhfZ6.js
-var AssetsuseMutationBDsnhfZ6js []byte
+//go:embed pages/assets/useMutation-CbS9B14H.js
+var AssetsuseMutationCbS9B14Hjs []byte
 
 //go:embed pages/browserconfig.xml
 var Browserconfigxml []byte

@@ -1099,11 +1099,15 @@ test("settings advanced view and keyboard groups preserve hidden draft fields", 
   await page.goto("/#/settings");
   await page.getByRole("tab", { name: "Network", exact: true }).click();
   await expect(page.locator("#ConnectionsLimit")).toHaveCount(0);
-  await page.getByRole("checkbox", { name: "Show advanced settings" }).check();
+  const advanced = page.getByRole("switch", { name: "Show advanced settings" });
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+  await expect(advanced).not.toBeChecked();
+  await expect(advanced).toHaveCSS("height", "44px");
+  await advanced.press("Space");
+  await expect(advanced).toBeChecked();
+  await expect(advanced).toBeFocused();
   await page.locator("#ConnectionsLimit").fill("321");
-  await page
-    .getByRole("checkbox", { name: "Show advanced settings" })
-    .uncheck();
+  await page.getByRole("switch", { name: "Show advanced settings" }).uncheck();
   await expect(page.locator("#ConnectionsLimit")).toHaveCount(0);
   const network = page.getByRole("tab", { name: "Network", exact: true });
   await network.focus();
@@ -1163,8 +1167,8 @@ test("deadline experiment is off by default and saves only after confirmation", 
   const saves = await mockServer(page);
   await page.goto("/#/settings");
   await page.getByRole("tab", { name: "Flow", exact: true }).click();
-  await page.getByRole("checkbox", { name: "Show advanced settings" }).check();
-  const experiment = page.getByRole("checkbox", {
+  await page.getByRole("switch", { name: "Show advanced settings" }).check();
+  const experiment = page.getByRole("switch", {
     name: "Rate-aware deadline experiment",
     exact: true,
   });

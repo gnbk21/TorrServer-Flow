@@ -6,6 +6,7 @@
 @import "./theme/aurora.css";
 @import "./theme/minimal.css";
 @import "./theme/navigation.css";
+@import "./theme/switch.css";
 @theme {
   --color-flow-bg: #090d16;
   --color-slate-950: var(--flow-bg);

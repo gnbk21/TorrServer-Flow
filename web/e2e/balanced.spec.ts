@@ -235,7 +235,7 @@ for (const language of ["en", "ru", "ua", "bg", "fr", "ro", "zh"]) {
       .getByRole("tab", { name: labels.settings.tabs.flow, exact: true })
       .click();
     await page
-      .getByRole("checkbox", {
+      .getByRole("switch", {
         name: new RegExp(
           labels.settings.showAdvanced.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
         ),

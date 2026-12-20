@@ -169,7 +169,7 @@ func findCaptions(ctx context.Context, q captionRequest, key string) ([]captionM
 		for _, item := range response.Data {
 			a := item.Attributes
 			for _, f := range a.Files {
-				out = append(out, captionMatch{ID: strconv.Itoa(f.ID), Name: firstLabel(f.Name, a.Release), Language: a.Language, HI: a.HI, Forced: a.Forced})
+				out = append(out, captionMatch{ID: strconv.Itoa(f.ID), Name: firstLabel(f.Name, a.Release), Release: a.Release, Language: a.Language, HI: a.HI, Forced: a.Forced})
 			}
 		}
 	}
@@ -333,19 +333,33 @@ func captions(c *gin.Context) {
 				c.AbortWithStatus(400)
 				return
 			}
-			matches, searchErr := findCaptions(c.Request.Context(), q, string(secret))
+			q.ID, q.Key, q.Filename, q.Format = "", "", "", ""
+			matches, searchErr := providerReplies.get(c.Request.Context(), captionCacheKey(profilePath(c), action, secret, q), func(ctx context.Context) ([]byte, error) {
+				rows, err := findCaptions(ctx, q, string(secret))
+				if err != nil {
+					return nil, err
+				}
+				return json.Marshal(rows)
+			})
 			if searchErr != nil {
 				c.AbortWithStatus(502)
 				return
 			}
-			c.JSON(200, matches)
+			c.Data(200, "application/json; charset=utf-8", matches)
 			return
 		}
 		if action != "download" {
 			c.AbortWithStatus(404)
 			return
 		}
-		data, err = downloadCaption(c.Request.Context(), q, string(secret))
+		if len(q.ID) > 165 {
+			c.AbortWithStatus(400)
+			return
+		}
+		q = captionRequest{Provider: q.Provider, ID: q.ID}
+		data, err = providerReplies.get(c.Request.Context(), captionCacheKey(profilePath(c), action, secret, q), func(ctx context.Context) ([]byte, error) {
+			return downloadCaption(ctx, q, string(secret))
+		})
 		format = "srt"
 		if bytes.HasPrefix(data, []byte("WEBVTT")) {
 			format = "vtt"

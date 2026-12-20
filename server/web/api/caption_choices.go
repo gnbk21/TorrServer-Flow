@@ -114,7 +114,7 @@ func captionChoice(c *gin.Context) {
 		// Replace an explicit "off" or sidecar selection for this file only.
 		var shelf map[string]json.RawMessage
 		var tracks map[string]int
-		if json.Unmarshal(p.Library, &shelf) == nil && json.Unmarshal(shelf["subtitles"], &tracks) == nil && tracks != nil {
+		if !in.Clear && json.Unmarshal(p.Library, &shelf) == nil && json.Unmarshal(shelf["subtitles"], &tracks) == nil && tracks != nil {
 			delete(tracks, key)
 			shelf["subtitles"], _ = json.Marshal(tracks)
 			p.Library, _ = json.Marshal(shelf)

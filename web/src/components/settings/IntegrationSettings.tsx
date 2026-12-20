@@ -1,3 +1,4 @@
+import { SettingsSwitch } from "./SettingsSwitch";
 import { validateGst } from "../../lib/gstreamer";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -151,9 +152,8 @@ export default function IntegrationSettings({
                   />
                 </label>
               ))}
-              <label>
-                <input
-                  type="checkbox"
+              <label className="settings-switch-row">
+                <SettingsSwitch
                   disabled={wafDraft.read_only}
                   checked={wafDraft.default_referers_enabled}
                   onChange={(e) =>
@@ -307,7 +307,14 @@ export default function IntegrationSettings({
             <>
               <div className="grid sm:grid-cols-2 gap-3">
                 {Object.entries(gstDraft).map(([key, value]) => (
-                  <label key={key} className="field">
+                  <label
+                    key={key}
+                    className={
+                      typeof value === "boolean"
+                        ? "settings-switch-row text-sm"
+                        : "field"
+                    }
+                  >
                     {t(
                       [
                         `settings.gst.${key}`,
@@ -317,28 +324,28 @@ export default function IntegrationSettings({
                         defaultValue: key.replaceAll("_", " "),
                       },
                     )}
-                    <input
-                      type={
-                        typeof value === "boolean"
-                          ? "checkbox"
-                          : typeof value === "number"
-                            ? "number"
-                            : "text"
-                      }
-                      checked={typeof value === "boolean" ? value : undefined}
-                      value={typeof value !== "boolean" ? value : undefined}
-                      onChange={(e) =>
-                        setGst({
-                          ...gstDraft,
-                          [key]:
-                            typeof value === "boolean"
-                              ? e.target.checked
-                              : typeof value === "number"
+                    {typeof value === "boolean" ? (
+                      <SettingsSwitch
+                        checked={value}
+                        onChange={(e) =>
+                          setGst({ ...gstDraft, [key]: e.target.checked })
+                        }
+                      />
+                    ) : (
+                      <input
+                        type={typeof value === "number" ? "number" : "text"}
+                        value={value}
+                        onChange={(e) =>
+                          setGst({
+                            ...gstDraft,
+                            [key]:
+                              typeof value === "number"
                                 ? e.target.valueAsNumber
                                 : e.target.value,
-                        })
-                      }
-                    />
+                          })
+                        }
+                      />
+                    )}
                   </label>
                 ))}
               </div>

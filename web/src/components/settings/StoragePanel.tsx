@@ -1,3 +1,4 @@
+import { SettingsSwitch } from "./SettingsSwitch";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { z } from "zod";
@@ -108,9 +109,8 @@ export function StoragePanel({ runtime }: { runtime?: RuntimeStatus }) {
             )
           : t("status.unknown")}
       </p>
-      <label className="flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
+      <label className="settings-switch-row text-sm">
+        <SettingsSwitch
           checked={raw}
           onChange={(e) => setRaw(e.target.checked)}
         />

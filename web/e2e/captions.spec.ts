@@ -137,6 +137,7 @@ test("searches once for a missing track and carries it from PC to Pro without a 
       body: '<h1></h1><p></p><section hidden><select></select><a id="sub"></a><a id="launch"></a><video></video><small></small><button></button><textarea></textarea><time></time></section>',
     }),
   );
+  await page.evaluate(() => localStorage.setItem("flow.player.private", "1"));
   await page.goto("/watch" + qr.hash);
   await page.addScriptTag({
     content: readFileSync("../server/web/api/watch.js", "utf8"),
