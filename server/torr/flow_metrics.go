@@ -276,7 +276,7 @@ func (t *Torrent) flowStart(fileID int, file *File, group string, req *http.Requ
 	}
 	if !internal && req.Method == http.MethodGet && settings.CurrentFlow().Enabled {
 		if cache := torrstor.Global().CacheByHash(t.StorageHash()); cache != nil {
-			cache.ClearWarmReserve()
+			cache.BeginReconnect()
 		}
 		t.mu.Lock()
 		t.warmIdleSince = time.Time{}
@@ -362,7 +362,7 @@ func (t *Torrent) FlowSessionID(fileID int, group string) string {
 	return ""
 }
 
-func (t *Torrent) flowReaderClosed(file *File, offset int64) {
+func (t *Torrent) flowReaderClosed(file *File, offset int64, probe bool) {
 	if t == nil || !settings.CurrentFlow().Enabled {
 		return
 	}
@@ -374,22 +374,11 @@ func (t *Torrent) flowReaderClosed(file *File, offset int64) {
 		}
 		t.mu.Unlock()
 		if started && file != nil && file.Length > 0 && cache.PieceLength > 0 {
-			position := file.Offset + offset
-			if position < file.Offset {
-				position = file.Offset
-			}
-			if position >= file.Offset+file.Length {
-				position = file.Offset + file.Length - 1
-			}
-			piece := int(position / cache.PieceLength)
-			fileFirst := int(file.Offset / cache.PieceLength)
-			fileLast := int((file.Offset + file.Length - 1) / cache.PieceLength)
 			budget := int64(32 << 20)
 			if s := settings.BTsets(); s != nil && s.CacheSize > 0 {
-				budget = min(budget, s.CacheSize/4)
+				budget = min(int64(128<<20), s.CacheSize/8)
 			}
-			ahead := int(max(int64(1), budget/cache.PieceLength))
-			cache.SetWarmReserve(max(fileFirst, piece-2), min(fileLast, piece+ahead), torrentExpireTimeout())
+			cache.RememberPlayback(file.Offset, file.Length, offset, budget, torrentExpireTimeout(), probe)
 		}
 	}
 }

@@ -454,6 +454,11 @@ func (bt *BTServer) handleAlert(a *lt.Alert) {
 		t.piecesDirtiedBad++
 		t.mu.Unlock()
 		t.integrity.Record(time.Now())
+		if cache := torrstor.Global().CacheByHash(t.StorageHash()); cache != nil {
+			// Further responsive reads could send corrupt video to the decoder
+			// before verification. Only this torrent's current cache is affected.
+			cache.AfterHashFailure()
+		}
 		t.historyEvent(flow.HistoryEvent{Type: "integrity_failure", Count: 1})
 	case "block_timeout", "block_timeout_alert":
 		t.requestTimeouts.Add(1)

@@ -39,7 +39,18 @@ def check(executable, root):
             assert sample["startup_target_bytes"] > 0
             with urlopen(Request(url, headers={"Range": "bytes=33554432-33555455"}), timeout=20) as response:
                 assert response.read() == swarm.data[33554432:33555456]
-            print("Verified signed link, HEAD, initial video bytes and seek")
+            # Simulate a decoder reopening the same movie twice, probing
+            # header + tail and rewinding to the preceding GOP. Compare
+            # actual media bytes, not just the HTTP result.
+            for attempt in range(2):
+                for start, size in [(0, 64*1024), (len(swarm.data)-128*1024, 128*1024),
+                                    (31*MIB+123, 2*MIB)]:
+                    end = start + size - 1
+                    with urlopen(Request(url, headers={"Range": f"bytes={start}-{end}"}), timeout=25) as response:
+                        assert response.status == 206
+                        assert response.headers["Content-Range"] == f"bytes {start}-{end}/{len(swarm.data)}"
+                        assert response.read() == swarm.data[start:end+1], (attempt, start)
+            print("Verified signed link, HEAD, initial bytes, seek and two decoder reopen sequences")
     finally:
         server.close()
 

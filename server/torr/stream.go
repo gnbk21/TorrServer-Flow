@@ -119,7 +119,11 @@ func (t *Torrent) Stream(fileID int, req *http.Request, resp http.ResponseWriter
 		lastOffset := reader.Offset()
 		t.CloseReader(reader)
 		if group != torrstor.ProbeReaderGroup && req.Method == http.MethodGet {
-			t.flowReaderClosed(file, lastOffset)
+			closedRange := flow.ParseRangeHint(req.Header.Get("Range"), file.Length)
+			purpose := flow.Classify(req.Method, false, closedRange, file.Length, 0, false)
+			probe := purpose == "HEAD_PROBE" || purpose == "TAIL_INDEX" || lastOffset <= closedRange.Start ||
+				(closedRange.Start < 16*flow.MiB && lastOffset <= 16*flow.MiB && file.Length > 32*flow.MiB)
+			t.flowReaderClosed(file, lastOffset, probe)
 		}
 	}()
 	// Tear the reader down the moment the client disconnects: a player seek

@@ -147,6 +147,12 @@ func (p *Piece) availableFrom(off int64) int64 {
 }
 
 func (p *Piece) availableFromLocked(off int64) int64 {
+	// The native disk may rewrite only the bad blocks. Do not expose a mix
+	// of the failed generation and the retry until the native success fence.
+	// Hash workers still see the original backing data via readAtLocked.
+	if p.hashRecovery {
+		return 0
+	}
 	plen := p.expectedSize()
 	if plen <= 0 || off < 0 || off >= plen {
 		return 0
