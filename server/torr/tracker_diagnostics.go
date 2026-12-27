@@ -13,17 +13,19 @@ import (
 )
 
 type FlowTrackerDiagnostic struct {
-	ID            string    `json:"id"`
-	Protocol      string    `json:"protocol"`
-	Host          string    `json:"host"`
-	Status        string    `json:"status"`
-	Peers         int       `json:"peers"`
-	Error         string    `json:"error,omitempty"`
-	ErrorCategory string    `json:"error_category,omitempty"`
-	ErrorCode     int       `json:"error_code,omitempty"`
-	Operation     int       `json:"operation,omitempty"`
-	FailureCount  int       `json:"failure_count,omitempty"`
-	LastAt        time.Time `json:"last_at"`
+	LastSuccess   *time.Time `json:"last_success,omitempty"`
+	Consecutive   int        `json:"consecutive_failures,omitempty"`
+	ID            string     `json:"id"`
+	Protocol      string     `json:"protocol"`
+	Host          string     `json:"host"`
+	Status        string     `json:"status"`
+	Peers         int        `json:"peers"`
+	Error         string     `json:"error,omitempty"`
+	ErrorCategory string     `json:"error_category,omitempty"`
+	ErrorCode     int        `json:"error_code,omitempty"`
+	Operation     int        `json:"operation,omitempty"`
+	FailureCount  int        `json:"failure_count,omitempty"`
+	LastAt        time.Time  `json:"last_at"`
 }
 
 // recordTrackerAlert retains only a bounded, credential-safe summary. Tracker
@@ -70,6 +72,14 @@ func (t *Torrent) recordTrackerAlert(a *lt.Alert) {
 			}
 		}
 		delete(t.trackers, oldest)
+	}
+	if d.Status == "OK" {
+		success := d.LastAt
+		d.LastSuccess = &success
+	} else {
+		prior := t.trackers[id]
+		d.LastSuccess = prior.LastSuccess
+		d.Consecutive = min(1000000, prior.Consecutive+1)
 	}
 	t.trackers[id] = d
 	t.trackerMu.Unlock()

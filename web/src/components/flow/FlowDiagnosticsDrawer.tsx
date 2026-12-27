@@ -1,4 +1,5 @@
 import "../../i18n/diagnostics";
+import { RangeHistory } from "./RangeHistory";
 import { redactDiagnostic } from "../../lib/redact";
 import { useTranslation } from "react-i18next";
 import { Modal } from "../common/Modal";
@@ -268,7 +269,10 @@ export function FlowDiagnosticsDrawer({
               </section>
             ))}
             {status.sessions?.map((s) => (
-              <section className="panel" key={s.group}>
+              <section
+                className="panel"
+                key={[status.hash, s.file_index, s.group].join("/")}
+              >
                 <h3>
                   {t("flow.session")} · {s.group} ·{" "}
                   {t("flow.fileIndex", { index: s.file_index })}
@@ -304,6 +308,14 @@ export function FlowDiagnosticsDrawer({
                   {Object.entries(s)
                     .filter(
                       ([k]) =>
+                        k !== "active_ranges" &&
+                        k !== "position_known" &&
+                        !(
+                          s.position_known === false &&
+                          (k === "playback_offset_bytes" ||
+                            k === "playback_offset_seconds" ||
+                            k === "demand_offset_bytes")
+                        ) &&
                         k !== "traces" &&
                         k !== "wait_explanation" &&
                         k !== "file_index" &&
@@ -336,6 +348,44 @@ export function FlowDiagnosticsDrawer({
                     })}
                   </p>
                 )}
+                <RangeHistory
+                  at={sampledAt}
+                  session={s}
+                  enabled={isOpen && fresh && !!s.active_readers}
+                />
+                {!!s.active_ranges?.length && (
+                  <details>
+                    <summary>
+                      {t("runway.ranges")} · {s.active_ranges.length}
+                    </summary>
+                    {s.active_ranges.map((r) => (
+                      <div
+                        className="panel my-2 break-words text-sm"
+                        key={r.id}
+                      >
+                        <p>
+                          #{r.id} · {r.class} · {r.offset.toLocaleString()} B
+                          {r.verified_ahead !== undefined && (
+                            <span>
+                              {" "}
+                              · ✓ ≥ {(r.verified_ahead / 1048576).toFixed(
+                                1,
+                              )}{" "}
+                              MiB
+                            </span>
+                          )}
+                        </p>
+                        {r.delivered > 0 && (
+                          <p>
+                            {new Date(r.last_write).toLocaleTimeString()} ·{" "}
+                            {t("runway.write")} {r.write_ms} / {r.peak_write_ms}{" "}
+                            ms
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </details>
+                )}
                 {s.traces && (
                   <details>
                     <summary>{t("flow.traces")}</summary>
@@ -348,10 +398,37 @@ export function FlowDiagnosticsDrawer({
             ))}
             <section>
               <h3>{t("flow.trackers")}</h3>
+              {status.trackers?.some((tr) => tr.status === "ERROR") && (
+                <p className="text-sm">{t("runway.discovery")}</p>
+              )}
+              {Array.from(
+                new Set(status.trackers?.map((tr) => tr.protocol)),
+              ).map((protocol) => (
+                <span key={protocol} className="mr-3 text-sm">
+                  {protocol} ·{" "}
+                  {status.trackers
+                    ?.filter(
+                      (tr) => tr.protocol === protocol && tr.status === "OK",
+                    )
+                    .reduce((count, tr) => count + tr.peers, 0)}{" "}
+                  {t("flow.peers")}
+                </span>
+              ))}
               {status.trackers?.map((tr) => (
                 <div key={tr.id} className="panel my-2 break-all">
                   {tr.protocol} · {tr.host} · {tr.status} · {tr.peers}{" "}
                   {t("flow.peers")}
+                  {tr.last_success && (
+                    <p>
+                      {t("runway.lastSuccess")} ·{" "}
+                      {new Date(tr.last_success).toLocaleString()}
+                    </p>
+                  )}
+                  {!!tr.consecutive_failures && (
+                    <p>
+                      {t("runway.failures")} · {tr.consecutive_failures}
+                    </p>
+                  )}
                   {tr.error && <p>{redactDiagnostic(tr.error)}</p>}
                   {tr.error_category && (
                     <p>

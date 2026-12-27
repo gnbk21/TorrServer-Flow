@@ -151,6 +151,22 @@ export const flowSessionSchema = z
     group: z.string(),
     file_index: z.number().int(),
     state: z.string(),
+    position_known: z.boolean().optional(),
+    active_ranges: z
+      .array(
+        z.object({
+          id: z.number(),
+          class: z.string(),
+          offset: z.number(),
+          delivered: z.number(),
+          last_write: z.string(),
+          write_ms: z.number(),
+          verified_ahead: z.number().nonnegative().optional(),
+          peak_write_ms: z.number(),
+        }),
+      )
+      .max(16)
+      .optional(),
     active_readers: z.number(),
     buffer_ahead_seconds: z.number(),
     buffer_ahead_bytes: z.number(),
@@ -208,6 +224,8 @@ export const flowSchema = z
             .optional(),
           error_code: z.number().int().optional(),
           operation: z.number().int().optional(),
+          last_success: z.string().optional(),
+          consecutive_failures: z.number().int().nonnegative().optional(),
           failure_count: z.number().int().nonnegative().optional(),
           last_at: z.string().datetime({ offset: true }),
         }),

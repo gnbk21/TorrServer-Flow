@@ -1631,6 +1631,16 @@
       "highBitrate4k": "Haut débit 4K"
     }
   },
+  "runway": {
+    "prefix": "Préparer les 512 premiers Mio",
+    "prefixOnly": "Début uniquement · les pairs restent nécessaires",
+    "adaptive": "Débit réduit · aperçu HLS",
+    "lastSuccess": "Dernier succès",
+    "failures": "Échecs consécutifs",
+    "ranges": "Plages actives",
+    "write": "Écriture HTTP · dernière / pic",
+    "discovery": "Les pairs connectés peuvent continuer à envoyer des données si les trackers échouent."
+  },
   "preparation": {
     "title": "Préparer cet épisode",
     "pause": "Suspendre la préparation",

@@ -64,6 +64,7 @@ export function PrepareEpisode({
             })}
           </p>
         )}
+        {job?.prefix_only && <p role="status">{t("runway.prefixOnly")}</p>}
         {job?.scheduling_reason && (
           <p role="status">
             {t(`preparation.scheduling.${job.scheduling_reason}`, {
@@ -103,6 +104,15 @@ export function PrepareEpisode({
           </>
         )}
         <div className="flex flex-wrap gap-2">
+          {!job && (
+            <Button
+              variant="outline"
+              disabled={busy || query.isPending || !!query.data?.error_code}
+              onClick={() => act("prefix")}
+            >
+              {t("runway.prefix")}
+            </Button>
+          )}
           {!job && (
             <Button
               disabled={busy || query.isPending || !!query.data?.error_code}

@@ -161,6 +161,17 @@ export interface FlowSession extends Observed {
   file_index: number;
   file_size: number;
   state: string;
+  position_known?: boolean;
+  active_ranges?: {
+    id: number;
+    class: string;
+    offset: number;
+    delivered: number;
+    last_write: string;
+    write_ms: number;
+    verified_ahead?: number;
+    peak_write_ms: number;
+  }[];
   active_readers: number;
   playback_offset_bytes: number;
   demand_offset_bytes?: number;
@@ -232,6 +243,8 @@ export interface FlowTrackerSummary {
   error_code?: number;
   operation?: number;
   failure_count?: number;
+  last_success?: string;
+  consecutive_failures?: number;
   id: string;
   protocol: string;
   host: string;

@@ -22,6 +22,8 @@ import (
 const maxPreparationJobs = 16
 
 type PreparationJob struct {
+	PrefixOnly       bool   `json:"prefix_only,omitempty"`
+	PrefixReady      bool   `json:"prefix_ready,omitempty"`
 	ID               string `json:"id"`
 	Hash             string `json:"hash"`
 	FileIndex        int    `json:"file_index"`
@@ -145,6 +147,7 @@ func loadPreparationManifest(name, defaultRoot string) (map[string]*preparationR
 		j.SchedulingReason = "QUEUED"
 		j.ContiguousBytes = 0
 		j.PlaybackReady = false
+		j.PrefixReady = false
 		if j.State == "ready" {
 			j.State = "downloading"
 		} // readiness must be reverified
@@ -333,6 +336,13 @@ func PreparationSnapshot() PreparationStatus {
 
 // Explicit actions return promptly. Downloads run on the engine lifecycle,
 // independently of a preload request, player connection or metadata timeout.
+// Reserve whole pieces up to 512 MiB, including the shared first piece.
+func preparationPrefix(size, offset, piece int64) (int64, bool) {
+	const capBytes = 512 << 20
+	length := max(piece, capBytes/piece*piece) - offset%piece
+	return min(size, length), size > length
+}
+
 func PrepareEpisode(hashText string, index int, action string) error {
 	hash, err := ParseLookupHash(hashText)
 	if err != nil || hash.IsZero() || index < 1 {
@@ -357,7 +367,10 @@ func PrepareEpisode(hashText string, index int, action string) error {
 	}
 	id := preparationID(hash, index)
 	j := p.jobs[id]
-	if action == "start" && j == nil {
+	if action == "prefix" && j != nil {
+		return errors.New("remove existing preparation first")
+	}
+	if (action == "start" || action == "prefix") && j == nil {
 		if len(p.jobs) >= maxPreparationJobs {
 			return errors.New("preparation job limit reached")
 		}
@@ -398,6 +411,9 @@ func PrepareEpisode(hashText string, index int, action string) error {
 			return errors.New("file not found")
 		}
 		j = &preparationRecord{PreparationJob: PreparationJob{ID: id, Hash: hash.HexString(), FileIndex: index, State: "downloading", Length: selected.Size}, Spec: spec, StorageRoot: p.root, Offset: selected.Offset, PieceLength: metadata.PieceLength, TotalSize: metadata.TotalSize}
+		if action == "prefix" {
+			j.Length, j.PrefixOnly = preparationPrefix(j.Length, j.Offset, j.PieceLength)
+		}
 		j.SchedulingReason = "QUEUED"
 		j.First = int(j.Offset / j.PieceLength)
 		j.Last = int((j.Offset + j.Length - 1) / j.PieceLength)
@@ -572,12 +588,15 @@ func (p *preparationManager) tick() {
 		}
 		verified, prefix := c.PreparationProgress(j.Offset, j.Length)
 		j.VerifiedBytes, j.ContiguousBytes = verified, prefix
-		wasReady := j.PlaybackReady
-		j.PlaybackReady = verified == j.Length && j.State != "error" // full file, container and arbitrary seeks
-		if j.PlaybackReady && !wasReady {
+		wasReady := j.PlaybackReady || j.PrefixReady
+		complete := verified == j.Length && j.State != "error"
+		j.PlaybackReady = complete && !j.PrefixOnly
+		j.PrefixReady = complete && j.PrefixOnly
+		if complete && !wasReady {
 			if err := c.FlushPreparation(j.First, j.Last); err != nil {
 				j.State = "error"
 				j.ErrorCode = "DISK_SYNC"
+				j.PrefixReady = false
 				j.PlaybackReady = false
 			} else {
 				if j.State == "downloading" {

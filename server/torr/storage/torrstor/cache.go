@@ -87,6 +87,7 @@ type Cache struct {
 	flowScarceAt       time.Time
 	flowQueueMs        int64
 	flowSuppliers      map[int]int
+	slowCandidates     map[int]bool
 	flowGroups         map[string]*flowGroup
 	flowPaused         bool // guarded by flowMu; intentional suspension is not supply loss
 	flowDownload       float64
@@ -1307,6 +1308,11 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 			}
 		}
 		sort.Ints(frontiers)
+		// No speculative work while a real reader is blocked. The native policy
+		// still enforces queue age, budget and duplicate count on the network thread.
+		if len(frontiers) == 0 && f.RateAwareDeadlines && !idleExpiry {
+			frontiers = c.recoveryCandidates(anchors, demandRates, urgentHorizons, aheadP, rs)
+		}
 		c.publishRecoveryFrontiers(frontiers, false)
 	}
 

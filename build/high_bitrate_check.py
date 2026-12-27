@@ -320,7 +320,7 @@ def run(executable, root, fixture, profile, case, rate, seconds, cache_mb, prelo
         *, reqq=512, strict=False, latency_ms=0, piece_mb=4, disk=False,
         capacity_aware=False, urgent_horizon=False, burst_hints=False, startup_mb=32, transport_kib=1024,
         capture_go=False, capture_native=None, perfetto_tools=None,
-        frontier_recovery=False, adaptive_peer_requests=False, verify_cold_seeks=False):
+        frontier_recovery=False, adaptive_peer_requests=False, verify_cold_seeks=False, rate_aware=False):
     report = {'profile': profile, 'case': case, 'cache_mb': cache_mb,
               'nominal_demand_mbps': rate*8/1_000_000,
               'piece_bytes': piece_mb*MIB, 'requested_seconds': seconds,
@@ -366,6 +366,7 @@ def run(executable, root, fixture, profile, case, rate, seconds, cache_mb, prelo
         'CacheSize': cache_mb*MIB, 'PreloadCache': 10,
         'UseDisk': disk, 'TorrentsSavePath': str((root/'cache').resolve()) if disk else '',
         'Flow': {'SwarmProfile': profile, 'BootstrapHeadMB': 4,
+                 **({'RateAwareDeadlines': True, 'AdaptiveReadAhead': True} if rate_aware else {}),
                  'ProbeGraceMs': 300, 'StartupBufferMinMB': startup_mb,
                  'StartupBufferMaxMB': startup_mb, 'StartupBufferSeconds': 2,
                  'WarmSessionTimeoutSec': 30, 'GlobalCacheBudgetMB': cache_mb,

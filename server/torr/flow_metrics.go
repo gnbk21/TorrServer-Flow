@@ -179,13 +179,14 @@ func (t *Torrent) startupStage(stage string) {
 }
 
 type ActiveRange struct {
-	ID          uint64    `json:"id"`
-	Class       string    `json:"class"`
-	Offset      int64     `json:"offset"`
-	Delivered   int64     `json:"delivered"`
-	LastWrite   time.Time `json:"last_write"`
-	WriteMs     int64     `json:"write_ms"`
-	PeakWriteMs int64     `json:"peak_write_ms"`
+	VerifiedAhead *int64    `json:"verified_ahead,omitempty"`
+	ID            uint64    `json:"id"`
+	Class         string    `json:"class"`
+	Offset        int64     `json:"offset"`
+	Delivered     int64     `json:"delivered"`
+	LastWrite     time.Time `json:"last_write"`
+	WriteMs       int64     `json:"write_ms"`
+	PeakWriteMs   int64     `json:"peak_write_ms"`
 }
 type FlowSessionStatus struct {
 	ActiveRanges            []ActiveRange         `json:"active_ranges,omitempty"`
@@ -631,6 +632,20 @@ func (t *Torrent) FlowStatusWithTraces(includeTraces bool) []FlowSessionStatus {
 		}
 		s.CacheUsed = cache.Filled()
 		s.CounterSnapshot = cache.FlowCounters()
+		// Only the detailed drawer needs per-response cache walks. Bound each scan
+		// even on tiny-piece torrents. An omitted value means unavailable.
+		if includeTraces {
+			for k := range s.ActiveRanges {
+				r := &s.ActiveRanges[k]
+				if r.Offset < 0 || r.Offset >= s.FileSize {
+					continue
+				}
+				a := offsets[i] + r.Offset
+				end := min(offsets[i]+s.FileSize, a+min(int64(64<<20), 256*cache.PieceLength))
+				verified := cache.VerifiedContiguousAvailable(a, end)
+				r.VerifiedAhead = &verified
+			}
+		}
 		if sets := settings.BTsets(); sets != nil {
 			s.CacheSize = sets.CacheSize
 		}

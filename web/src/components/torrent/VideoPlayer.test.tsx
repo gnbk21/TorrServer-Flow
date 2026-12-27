@@ -421,3 +421,31 @@ it("waits for playback events before reporting a screen change and recovers afte
     Reflect.deleteProperty(document, "pictureInPictureEnabled");
   }
 });
+
+it("uses a file-specific adaptive playlist for probed SDR media", async () => {
+  const hash = "a".repeat(40);
+  vi.mocked(api.get).mockResolvedValue({
+    known: true,
+    media: {
+      duration_seconds: 105,
+      tracks: [{ type: "video", codec: "h264", bit_depth: 8 }],
+    },
+  });
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <VideoPlayer {...props} hash={hash} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "runway.adaptive" }),
+    );
+    await waitFor(() =>
+      expect(engine.loadSource).toHaveBeenCalledWith(
+        "/flow/adaptive/" + hash + "/2/master.m3u8",
+      ),
+    );
+  } finally {
+    vi.mocked(api.get).mockResolvedValue("OK");
+  }
+});

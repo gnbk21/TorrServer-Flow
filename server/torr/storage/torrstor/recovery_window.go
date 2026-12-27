@@ -2,6 +2,7 @@ package torrstor
 
 import (
 	"server/flow"
+	"sort"
 	"time"
 )
 
@@ -61,5 +62,47 @@ func (c *Cache) recoveryPressure() map[string]flow.CounterSnapshot {
 		}
 		out[name] = flow.CounterSnapshot{RecentServerReadStalls: 2, RecentPieceWaitP95Ms: g.recovery.delayMs}
 	}
+	return out
+}
+
+// Consider only an imminent hole with verified data beyond it, two possible
+// suppliers and a late request. Limit speculative frontiers to two per torrent.
+func (c *Cache) recoveryCandidates(anchors map[string]int, rates map[string]float64, horizons map[string]int, ahead int, readers []*Reader) []int {
+	c.flowMu.Lock()
+	age := time.Since(c.flowScarceAt)
+	if len(c.slowCandidates) == 0 || age < 0 || age > 2*time.Second || c.flowPaused || c.flowReconnect.Load() {
+		c.flowMu.Unlock()
+		return nil
+	}
+	candidates := c.slowCandidates // immutable until replaced by a new sample
+	c.flowMu.Unlock()
+	var out []int
+	for _, r := range readers {
+		ph, ok := anchors[r.group]
+		rate := rates[r.group]
+		if !ok || rate <= 0 || ph < int(r.file.Offset/c.PieceLength) || ph > r.fileLastPiece() {
+			continue
+		}
+		end := min(ph+min(16, ahead), r.fileLastPiece(), c.NumPieces-1)
+		if n, bounded := horizons[r.group]; bounded {
+			end = min(end, ph+n-1)
+		}
+		for i := ph; i < end; i++ {
+			if float64(i-ph)*float64(c.PieceLength) > rate*4 {
+				break
+			}
+			if c.Have(i) {
+				continue
+			}
+			if candidates[i] && c.Have(i+1) && (len(out) == 0 || out[0] != i) {
+				out = append(out, i)
+			}
+			break
+		}
+		if len(out) == 2 {
+			break
+		}
+	}
+	sort.Ints(out)
 	return out
 }

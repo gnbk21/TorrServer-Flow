@@ -1661,6 +1661,16 @@
   "Loading": "Loading…",
   "Language": "Language",
   "AddTorrent": "Add torrent",
+  "runway": {
+    "prefix": "Prepare first 512 MiB",
+    "prefixOnly": "Opening only · later scenes still require peers",
+    "adaptive": "Lower bitrate · HLS preview",
+    "lastSuccess": "Last success",
+    "failures": "Consecutive failures",
+    "ranges": "Active ranges",
+    "write": "HTTP write · latest / peak",
+    "discovery": "Discovery and playback are separate. Connected peers can keep delivering when trackers fail."
+  },
   "preparation": {
     "title": "Prepare episode",
     "pause": "Pause preparation",

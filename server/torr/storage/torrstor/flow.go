@@ -69,6 +69,7 @@ func (c *Cache) SetScarceEvidence(snapshot lt.SparseSnapshot) {
 	}
 	c.flowMu.Lock()
 	defer c.flowMu.Unlock()
+	c.slowCandidates = nil
 	c.flowScarce = nil
 	c.flowSuppliers = nil
 	c.flowScarceAt = time.Time{}
@@ -85,6 +86,19 @@ func (c *Cache) SetScarceEvidence(snapshot lt.SparseSnapshot) {
 			}
 			if count == 1 && len(c.flowScarce) < 256 {
 				c.flowScarce[window.FirstPiece+i] = true
+			}
+		}
+	}
+	if !snapshot.UrgentTruncated && !snapshot.RequestAgeTruncated {
+		for _, u := range snapshot.Urgent {
+			if len(c.slowCandidates) >= 32 {
+				break
+			}
+			if c.flowSuppliers[u.Piece] >= 2 && u.OldestRequestAgeMs >= 1500 && u.Requested > 0 && u.DuplicateRequests == 0 && !u.Verified && u.ReceivingBlocks == 0 {
+				if c.slowCandidates == nil {
+					c.slowCandidates = map[int]bool{}
+				}
+				c.slowCandidates[u.Piece] = true
 			}
 		}
 	}
@@ -398,7 +412,10 @@ func (s *Storage) SetNetworkRecovering(recovering bool) {
 			continue
 		}
 		c.flowMu.Lock()
+		c.flowScarceAt = time.Time{}
+		c.slowCandidates = nil
 		for _, g := range c.flowGroups {
+			g.recovery = recoveryWindow{}
 			g.delivery.Reset()
 			g.urgentSmoother.Reset()
 			g.frontier.Reset()
@@ -416,7 +433,10 @@ func (s *Storage) InvalidateNetworkEvidence() {
 	defer s.mu.RUnlock()
 	for _, c := range s.caches {
 		c.flowMu.Lock()
+		c.flowScarceAt = time.Time{}
+		c.slowCandidates = nil
 		for _, g := range c.flowGroups {
+			g.recovery = recoveryWindow{}
 			g.delivery.Reset()
 			g.urgentSmoother.Reset()
 			g.frontier.Reset()

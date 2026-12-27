@@ -20,6 +20,8 @@ export const preparationSchema = z.object({
           length: z.number().positive(),
           verified_bytes: z.number().nonnegative(),
           contiguous_bytes: z.number().nonnegative(),
+          prefix_only: z.boolean().optional(),
+          prefix_ready: z.boolean().optional(),
           playback_ready: z.boolean(),
           error_code: z.string().optional(),
           scheduling_reason: z.string().optional(),
@@ -42,7 +44,7 @@ export const preparationSchema = z.object({
 });
 export type PreparationStatus = z.infer<typeof preparationSchema>;
 export type PreparationAction =
-  "start" | "pause" | "resume" | "cancel" | "remove";
+  "prefix" | "start" | "pause" | "resume" | "cancel" | "remove";
 export const preparationApi = {
   status: (signal?: AbortSignal) =>
     api

@@ -1631,6 +1631,16 @@
       "highBitrate4k": "高码率 4K"
     }
   },
+  "runway": {
+    "prefix": "预先下载前 512 MiB",
+    "prefixOnly": "仅开头 · 后续仍需节点",
+    "adaptive": "低码率 · HLS 预览",
+    "lastSuccess": "最近成功",
+    "failures": "连续失败",
+    "ranges": "活动范围",
+    "write": "HTTP 写入 · 最近 / 峰值",
+    "discovery": "即使 Tracker 失败，已连接的节点仍可传输数据。"
+  },
   "preparation": {
     "title": "准备剧集",
     "pause": "暂停准备",

@@ -249,7 +249,9 @@ export default function VideoPlayer({
   const [audio, setAudio] = useState<number>();
 
   const resumeTime = useRef(startSeconds);
-  const [mode, setMode] = useState<"direct" | "remux" | "gst">("direct");
+  const [mode, setMode] = useState<"direct" | "remux" | "gst" | "adaptive">(
+    "direct",
+  );
   const preflight = !!video && /^[a-f0-9]{40,64}$/i.test(hash);
   const gstAvailable = useQuery({
     queryKey: ["gst-settings"],
@@ -271,9 +273,15 @@ export default function VideoPlayer({
       api.get<{
         known: boolean;
         media?: {
+          duration_seconds?: number;
+          truncated?: boolean;
           tracks?: {
             type: string;
             codec: string;
+            hdr?: string;
+            bit_depth?: number;
+            width?: number;
+            height?: number;
             title?: string;
             language?: string;
           }[];
@@ -468,7 +476,14 @@ export default function VideoPlayer({
       let sourceStart = 0;
       let actual = mode;
       try {
-        if (mode === "remux") {
+        if (mode === "adaptive") {
+          source =
+            "/flow/adaptive/" +
+            encodeURIComponent(hash) +
+            "/" +
+            index +
+            "/master.m3u8";
+        } else if (mode === "remux") {
           const remux = await integrationsApi.getRemuxStatus(controller.signal);
           if (stopped) return;
           if (remux.available) {
@@ -608,6 +623,13 @@ export default function VideoPlayer({
         );
         hls.on(Hls.Events.ERROR, (_event, data) => {
           if (!data.fatal || stopped) return;
+          if (actual === "adaptive") {
+            if (video.readyState >= 1) resumeTime.current = video.currentTime;
+            setMode("direct");
+            setFailure(4);
+            setError(true);
+            return;
+          }
           if (
             data.details === Hls.ErrorDetails.MANIFEST_LOAD_ERROR &&
             data.response?.code === 502 &&
@@ -793,6 +815,32 @@ export default function VideoPlayer({
         >
           {t("torrent.compatibility.remuxMode")}
         </Button>
+        {preflight &&
+          ffmpeg.data?.available &&
+          !!media?.duration_seconds &&
+          !media.truncated &&
+          media.tracks?.some(
+            (v) =>
+              v.type === "video" &&
+              !v.hdr &&
+              (v.bit_depth ?? 0) <= 8 &&
+              (v.width ?? 0) <= 4096 &&
+              (v.height ?? 0) <= 2160,
+          ) && (
+            <Button
+              aria-pressed={active === "adaptive"}
+              variant={active === "adaptive" ? "primary" : "outline"}
+              onClick={() => {
+                if (video && video.readyState >= 1)
+                  resumeTime.current = origin.current + video.currentTime;
+                else if (error) resumeTime.current = lastTime.current;
+                setAudio(undefined);
+                setMode("adaptive");
+              }}
+            >
+              {t("runway.adaptive")}
+            </Button>
+          )}
         <Button
           disabled={
             gstAvailable.data?.built_in === false ||
@@ -889,6 +937,10 @@ export default function VideoPlayer({
             .catch(() => setPositionError(true));
         }}
         onError={() => {
+          if (mode === "adaptive") {
+            resumeTime.current = lastTime.current;
+            setMode("direct");
+          }
           setFailure(video?.error?.code || 0);
           setActive("");
           setError(true);

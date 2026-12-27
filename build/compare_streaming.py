@@ -39,9 +39,11 @@ def compare(args):
     with fixture.open('xb') as stream:
         for i in range(192):
             stream.write(hashlib.shake_256(i.to_bytes(4, 'big')).digest(MIB))
+    adaptive = getattr(args, 'adaptive', False)
+    profile = 'adaptive' if adaptive else 'legacy'
     builds = {'baseline': args.baseline.resolve(strict=True), 'candidate': args.candidate.resolve(strict=True)}
     report = {'schema_version': 1, 'passed': False, 'runs': [], 'calibrations_mbps': [],
-              'configuration': {'profile': 'legacy', 'case': args.case, 'mbps': args.mbps, 'seconds': args.seconds, 'cache_mib': 128, 'piece_mib': 4, 'preload': False},
+              'configuration': {'profile': profile, 'case': args.case, 'mbps': args.mbps, 'seconds': args.seconds, 'cache_mib': 128, 'piece_mib': 4, 'preload': False},
               'executable_sha256': {k: hashlib.sha256(v.read_bytes()).hexdigest() for k, v in builds.items()},
               'fixture_sha256': hashlib.sha256(fixture.read_bytes()).hexdigest(),
               'scope': 'Controlled HTTP byte delivery, repeated fixed configuration. Not player or public-swarm acceptance.'}
@@ -57,7 +59,9 @@ def compare(args):
                 raise RuntimeError('Controlled fixture cannot sustain matched demand')
             for name in (('baseline', 'candidate') if rotation % 2 == 0 else ('candidate', 'baseline')):
                 print(f'Rotation {rotation+1}: {name}', flush=True)
-                result = run(builds[name], args.output/f'{rotation}-{name}', fixture, 'legacy', args.case, rate, args.seconds, 128)
+                result = run(builds[name], args.output/f'{rotation}-{name}', fixture, profile, args.case, rate, args.seconds, 128,
+                             urgent_horizon=adaptive, frontier_recovery=adaptive, adaptive_peer_requests=adaptive,
+                             capacity_aware=adaptive, rate_aware=adaptive)
                 result.update(build=name, rotation=rotation)
                 report['runs'].append(result)
                 gc.collect()
@@ -81,6 +85,7 @@ if __name__ == '__main__':
     parser.add_argument('--seconds', type=int, choices=range(10, 61), default=12)
     parser.add_argument('--mbps', type=float, default=90)
     parser.add_argument('--case', choices=('healthy', 'stragglers'), default='stragglers', help='Stragglers additionally proves each cold seek required a new peer request')
+    parser.add_argument('--adaptive', action='store_true', help='Compare both executables using adaptive streaming and rate-aware deadlines')
     args = parser.parse_args()
     if not 1 <= args.mbps <= 500:
         parser.error('--mbps must be between 1 and 500')

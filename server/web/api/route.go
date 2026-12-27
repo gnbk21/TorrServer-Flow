@@ -123,6 +123,7 @@ func SetupRoute(route gin.IRouter) {
 	authorized.GET("/flow/incidents/:name", incidentRaw)
 	authorized.GET("/flow/storage", runtimeStorage)
 	authorized.GET("/flow/media/:hash/:index", cachedMediaInfo)
+	authorized.GET("/flow/adaptive/:hash/:index/:part", adaptiveVideo)
 	authorized.GET("/flow/search-status", searchStatus)
 	authorized.GET("/flow/recent", recent)
 	authorized.GET("/metrics", metrics)
