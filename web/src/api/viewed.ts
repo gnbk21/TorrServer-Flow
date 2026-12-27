@@ -32,8 +32,8 @@ export const viewedApi = {
     }),
   complete: (hash: string, fileIndex: number, completed: boolean) =>
     api.post(
-      "/viewed",
-      { action: "set", hash, file_index: fileIndex, completed },
+      "/flow/profile/completion",
+      { hash, indices: [fileIndex], completed },
       undefined,
       true,
     ),

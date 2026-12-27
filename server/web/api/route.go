@@ -17,7 +17,7 @@ func SetupRoute(route gin.IRouter) {
 	authorized := route.Group("/", auth.CheckAuth())
 
 	authorized.GET("/flow/profile", profile)
-	authorized.GET("/flow/v1/capabilities", flowCapabilities)
+	installContinuity(route, authorized)
 	authorized.GET("/flow/v1/captions/choice", captionChoice)
 	authorized.POST("/flow/v1/captions/choice", captionChoice)
 	authorized.POST("/flow/profile", profile)

@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import {
   presentation,
+  adjacentEpisode,
   resumeTarget,
   orderedVideos,
   artworkQuery,
@@ -39,6 +40,25 @@ it("uses the newest personal position and skips completed episodes", () => {
     ])?.id,
   ).toBe(1);
   expect(resumeTarget(files, [])?.id).toBe(2);
+});
+it("prefers a bookmark to a queued episode, and never wraps at the end", () => {
+  const seen = { file_index: 1, hash: "x", completed: true };
+  expect(resumeTarget(files, [seen])?.id).toBe(1);
+  expect(resumeTarget(files, [seen], [4])?.id).toBe(4);
+  expect(
+    resumeTarget(files, [seen, { file_index: 2, hash: "x", timecode: 52 }], [4])
+      ?.id,
+  ).toBe(2);
+});
+it("autoplays only an unambiguous adjacent episode in the same season", () => {
+  const eps = ["Show.S01E01-02.mkv", "Show.S01E03.mkv", "Show.S02E01.mkv"].map(
+    (path, id) => ({ path, id, length: 23 }),
+  );
+  expect(adjacentEpisode(eps, eps[0]!, 1)?.id).toBe(1);
+  expect(adjacentEpisode(eps, eps[1]!, 1)).toBeUndefined();
+  expect(
+    adjacentEpisode([...eps, { ...eps[1]!, id: 5 }], eps[0]!, 1),
+  ).toBeUndefined();
 });
 it("removes release markers before a consented title lookup", () => {
   expect(artworkQuery("[Fansub] NARUTO Shippuuden RAW HDTV")).toBe(

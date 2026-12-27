@@ -44,7 +44,11 @@ func flowLibrary(c *gin.Context) {
 			c.AbortWithStatus(500)
 			return
 		}
-		marks = p.Viewed
+		marks, err = personalViews(c, p.Viewed)
+		if err != nil {
+			failure(c, 503, "unavailable")
+			return
+		}
 	}
 	term := strings.ToLower(strings.TrimSpace(query))
 	extension, resolution := c.Query("extension"), c.Query("resolution")

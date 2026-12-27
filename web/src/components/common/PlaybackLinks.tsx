@@ -100,7 +100,7 @@ export function PlaybackLinks({
     Array.from(crypto.getRandomValues(new Uint32Array(3))).join("."),
   );
   const [request, setRequest] = useState(0);
-  const [renewable, setRenewable] = useState(false);
+  const [renewable, setRenewable] = useState(true);
   const [preparing, setPreparing] = useState(false);
   const [failed, setFailed] = useState(false);
   const network = useNetwork();

@@ -413,10 +413,17 @@ func attachCaption(c *gin.Context) {
 		c.AbortWithStatus(422)
 		return
 	}
-	var id [16]byte
-	if _, err := rand.Read(id[:]); err != nil {
+	resource := keepAttachedCaption(lifetime, token, claim.Expires, vtt)
+	if resource == "" {
 		c.AbortWithStatus(503)
 		return
+	}
+	c.JSON(200, gin.H{"path": resource})
+}
+func keepAttachedCaption(lifetime context.Context, token string, expires int64, vtt []byte) string {
+	var id [16]byte
+	if _, err := rand.Read(id[:]); err != nil {
+		return ""
 	}
 	resource := "/user-" + hex.EncodeToString(id[:]) + ".vtt"
 	trackMu.Lock()
@@ -430,13 +437,12 @@ func attachCaption(c *gin.Context) {
 	}
 	if len(tracksByResource) >= 128 || used+len(vtt) > 32<<20 {
 		trackMu.Unlock()
-		c.AbortWithStatus(503)
-		return
+		return ""
 	}
-	tracksByResource[resource] = temporaryTrack{token, claim.Expires, vtt}
+	tracksByResource[resource] = temporaryTrack{token, expires, vtt}
 	trackMu.Unlock()
 	context.AfterFunc(lifetime, func() { trackMu.Lock(); delete(tracksByResource, resource); trackMu.Unlock() })
-	c.JSON(200, gin.H{"path": "/flow/play/" + token + resource})
+	return "/flow/play/" + token + resource
 }
 func serveAttachedCaption(c *gin.Context) {
 	trackMu.Lock()

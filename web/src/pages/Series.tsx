@@ -15,6 +15,7 @@ import {
   orderedVideos,
   presentation,
   resumeTarget,
+  adjacentEpisode,
 } from "../lib/episodes";
 import { Button } from "../components/common/Button";
 import { PlaybackLinks } from "../components/common/PlaybackLinks";
@@ -54,8 +55,13 @@ function SeriesContent({ hash, tv }: { hash: string; tv: boolean }) {
     [viewed.data],
   );
   const target = useMemo(
-    () => resumeTarget(main, viewed.data ?? []),
-    [main, viewed.data],
+    () =>
+      resumeTarget(
+        main,
+        viewed.data ?? [],
+        shelf?.queue.filter((v) => v.hash === hash).map((v) => v.index),
+      ),
+    [main, viewed.data, shelf?.queue, hash],
   );
   const [file, setFile] = useState<number>();
   const [query, setQuery] = useState("");
@@ -82,7 +88,7 @@ function SeriesContent({ hash, tv }: { hash: string; tv: boolean }) {
   useEffect(() => () => nextRequest.current?.abort(), []);
   function adjacent(delta: number) {
     if (!current || kind !== "series" || !main.includes(current)) return;
-    const target = main[main.indexOf(current) + delta];
+    const target = adjacentEpisode(main, current, delta);
     if (!target) return;
     return async () => {
       if (nextRequest.current) return;

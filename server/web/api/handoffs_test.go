@@ -72,6 +72,20 @@ func TestSensitiveSettingsGuard(t *testing.T) {
 	}
 }
 
+func TestVideoGrantIntent(t *testing.T) {
+	yes, no := true, false
+	for _, kind := range []string{"phone", "player", "cast"} {
+		if !renewableVideo(kind, nil) || !renewableVideo(kind, &yes) || renewableVideo(kind, &no) {
+			t.Fatal(kind)
+		}
+	}
+	for _, kind := range []string{"share", "", "other"} {
+		if renewableVideo(kind, nil) || renewableVideo(kind, &yes) || renewableVideo(kind, &no) {
+			t.Fatal(kind)
+		}
+	}
+}
+
 func TestLeaseBoundaries(t *testing.T) {
 	r := handoffRegistry{items: map[string]*grantState{}}
 	now := time.Now()

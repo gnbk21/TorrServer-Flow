@@ -16,6 +16,7 @@ import { Button } from "../common/Button";
 import { subtitlesApi } from "../../api/subtitles";
 import { browserAdvice } from "../../lib/compatibility";
 import { api } from "../../api/client";
+import { observePlayback, validIdentity } from "../../api/continuity";
 import { viewedApi } from "../../api/viewed";
 import { useSettings } from "../../hooks/queries";
 
@@ -346,9 +347,25 @@ export default function VideoPlayer({
   const remember = !!series && series.remember !== false;
   const [subtitleError, setSubtitleError] = useState<unknown>();
   const [subtitleAttempt, setSubtitleAttempt] = useState(0);
+  const [conflict, setConflict] = useState(false);
+  const [reconnect, setReconnect] = useState(0);
   const [positionError, setPositionError] = useState(false);
   useEffect(() => {
     if (!video || !settings.data?.TrackTimecode) return;
+    if (validIdentity(hash))
+      return observePlayback(
+        video,
+        hash,
+        index,
+        () => origin.current,
+        () =>
+          queryClient.getQueryData<{ TrackTimecode?: boolean }>(["settings"])
+            ?.TrackTimecode !== false,
+        (error, stale) => {
+          setPositionError(error);
+          setConflict(stale);
+        },
+      );
     let pending = false,
       stopped = false;
     let queued:
@@ -430,7 +447,14 @@ export default function VideoPlayer({
       report(true);
       stopped = true;
     };
-  }, [video, hash, index, settings.data?.TrackTimecode, queryClient]);
+  }, [
+    video,
+    hash,
+    index,
+    settings.data?.TrackTimecode,
+    queryClient,
+    reconnect,
+  ]);
   useEffect(() => {
     setSubtitleError(undefined);
     setSubtitle(
@@ -932,6 +956,7 @@ export default function VideoPlayer({
         }}
         onEnded={() => {
           if (next && autoplay) setCountdown(8);
+          if (settings.data?.TrackTimecode && validIdentity(hash)) return;
           void viewedApi
             .complete(hash, index, true)
             .catch(() => setPositionError(true));
@@ -1082,7 +1107,19 @@ export default function VideoPlayer({
         </small>
       )}
       {navigationFailed && <p role="alert">{t("status.requestFailed")}</p>}
-      {positionError && <p role="status">{t("recent.positionFailed")}</p>}
+      {positionError && (
+        <p role="status">
+          {t(conflict ? "sync.conflict" : "recent.positionFailed")}
+          <Button
+            onClick={() => {
+              setReconnect((x) => x + 1);
+              setPositionError(false);
+            }}
+          >
+            {t(conflict ? "sync.takeover" : "WAF.Retry")}
+          </Button>
+        </p>
+      )}
       {audioTracks.length > 1 && (
         <label className="field">
           {t("GStreamer.AudioTrack")}

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ApiError, pollingDelay } from "../../api/client";
 import { recentApi } from "../../api/recent";
 import { torrentsApi } from "../../api/torrents";
+import { correct, validIdentity } from "../../api/continuity";
 import { viewedApi } from "../../api/viewed";
 import { useVisibilityGate } from "../../hooks/queries";
 import { formatDuration } from "../../lib/format";
@@ -48,7 +49,11 @@ export function RecentPlayback() {
     setError(undefined);
     try {
       await work();
-      await client.invalidateQueries({ queryKey: ["recent"] });
+      await Promise.all(
+        ["recent", "viewed", "library"].map((key) =>
+          client.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
       setConfirm(false);
     } catch (e) {
       setError(e);
@@ -182,6 +187,22 @@ export function RecentPlayback() {
               <details>
                 <summary>{t("Actions")}</summary>
                 <div className="actions">
+                  {validIdentity(row.hash) &&
+                    (["restart", "clear", "rewatch", "undo"] as const).map(
+                      (action) => (
+                        <Button
+                          key={action}
+                          disabled={busy || recent.data?.read_only}
+                          onClick={() =>
+                            void mutate(() =>
+                              correct(row.hash, row.file_index, action),
+                            )
+                          }
+                        >
+                          {t(("sync." + action) as "sync.restart")}
+                        </Button>
+                      ),
+                    )}
                   <Button
                     disabled={busy || recent.data?.read_only}
                     onClick={() =>

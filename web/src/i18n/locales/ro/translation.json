@@ -1625,6 +1625,24 @@
       "highBitrate4k": "Bitrate ridicat 4K"
     }
   },
+  "sync": {
+    "conflict": "Poziția a fost schimbată în altă sesiune.",
+    "takeover": "Continuă aici",
+    "devices": "Dispozitive Flow Player",
+    "warning": "Doar în rețele Wi-Fi de încredere. HTTP necriptat. Verifică cele 8 caractere pentru acces la bibliotecă, redare și progres până la 8 ore sau până la repornire.",
+    "pair": "Creează cod",
+    "import": "Importă marcajele din 1.7",
+    "imported": "Marcajele lipsă au fost importate",
+    "pending": "În așteptare",
+    "claimed": "Verifică ID",
+    "approved": "Conectat",
+    "approve": "Aprobă",
+    "revoke": "Revocă",
+    "restart": "De la început",
+    "clear": "Șterge poziția",
+    "rewatch": "Revezi",
+    "undo": "Anulează"
+  },
   "runway": {
     "prefix": "Pregătește primii 512 MiB",
     "prefixOnly": "Doar începutul · ulterior sunt necesari parteneri",

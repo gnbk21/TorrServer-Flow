@@ -74,7 +74,11 @@ export function orderedVideos(files: TorrentFile[]) {
     )
     .sort((a, b) => collator.compare(a.path, b.path));
 }
-export function resumeTarget(files: TorrentFile[], viewed: ViewedItem[]) {
+export function resumeTarget(
+  files: TorrentFile[],
+  viewed: ViewedItem[],
+  queue: number[] = [],
+) {
   const ids = new Set(files.map((v) => v.id));
   const history = viewed
     .filter(
@@ -87,18 +91,46 @@ export function resumeTarget(files: TorrentFile[], viewed: ViewedItem[]) {
           (Date.parse(a.position_updated_at || "") || 0) ||
         b.file_index - a.file_index,
     );
+  const active = history.find((v) => !v.completed);
+  if (active) return files.find((v) => v.id === active.file_index);
   const last = history[0];
-  if (!last) return files[0];
-  const index = files.findIndex((v) => v.id === last.file_index);
-  if (!last.completed) return files[index];
   const completed = new Set(
     history.filter((v) => v.completed).map((v) => v.file_index),
   );
+  const queued = queue.find((id) => ids.has(id) && !completed.has(id));
+  if (queued !== undefined) return files.find((v) => v.id === queued);
+  if (!last) return files[0];
+  const index = files.findIndex((v) => v.id === last.file_index);
+  // At the end, keep Restart on the title just watched. Never wrap.
   return (
-    files.slice(index + 1).find((v) => !completed.has(v.id)) ??
-    files.find((v) => !completed.has(v.id)) ??
-    files[0]
+    files.slice(index + 1).find((v) => !completed.has(v.id)) ?? files[index]
   );
+}
+export function adjacentEpisode(
+  files: TorrentFile[],
+  current: TorrentFile,
+  delta: number,
+) {
+  const from = mediaEpisode(current.path);
+  if (from.episode == null || Math.abs(delta) !== 1) return;
+  const next = files[files.indexOf(current) + delta];
+  if (!next) return;
+  const to = mediaEpisode(next.path);
+  if (to.episode == null || to.season !== from.season) return;
+  if (
+    delta > 0
+      ? to.episode !== (from.endEpisode ?? from.episode) + 1
+      : from.episode !== (to.endEpisode ?? to.episode) + 1
+  )
+    return;
+  const matches = files.filter((f) => {
+    const ep = mediaEpisode(f.path);
+    return (
+      ep.season === to.season &&
+      (ep.episode === to.episode || ep.episode === from.episode)
+    );
+  });
+  return matches.length === 2 ? next : undefined;
 }
 export function artworkQuery(name: string) {
   return name

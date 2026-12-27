@@ -19,6 +19,7 @@ func recent(c *gin.Context) {
 		profileMu.Unlock()
 		if err == nil {
 			rows = personal.Recent
+			personal.Viewed, err = personalViews(c, personal.Viewed)
 		}
 	} else {
 		rows, err = config.ListRecent()
@@ -59,6 +60,9 @@ func recent(c *gin.Context) {
 	viewedByHash := map[string][]*config.Viewed{}
 	if personal != nil {
 		for _, v := range personal.Viewed {
+			if v == nil {
+				continue
+			}
 			viewedByHash[v.Hash] = append(viewedByHash[v.Hash], v)
 		}
 	} else {

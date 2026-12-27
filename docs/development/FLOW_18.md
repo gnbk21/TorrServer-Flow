@@ -4,15 +4,14 @@
 
 **First proof.** Pause a film on a paired phone at 42:17. Close the app, restart the server, then open the same profile on a PC. Resume must reopen the same file at 2,537,000 ms. Seek back to 37:00 and confirm the new position. Restore Wi-Fi on the phone. The PC must still show 2,220,000 ms until actual playback advances. Repeat with two episodes in one torrent and two profiles behind one address.
 
-## Status and next patch
+## Local preview status
 
-- [x] Draft the [first API slice](continuity/openapi.json) and [11-event sequence](continuity/pause-rewind.json). Implement [isolated decision rules](../../server/continuity/policy.go) and wire fixture tests into verification.
-- [ ] **Next patch** — implement a per-profile store and session registry. First exercise them with a temporary directory and fake clock. Prove restart, stale writer, atomic failure, disabled tracking, manual correction and simultaneous requests before registering HTTP handlers.
-- [ ] Expose the authenticated endpoints behind an explicit capability. Connect two browser tabs in independent contexts. Prove the first scenario before enrolling Android.
-- [ ] Run the [streaming reliability tests](#streaming-reliability) against 1.7.0 and qualify piece prioritization, adaptive prefetching and tracker health for 1.8.0.
-- [ ] Complete device authorization, native reporting, library and release gates below.
+- [x] Isolated policy, atomic per-profile store, single-use device approval, scoped grants, revocation, paginated routes and legacy bookmark projection.
+- [x] Reproduce restart at 42:17, rewind to 37:00, reject a stale update. Two real Chrome contexts exercised the HTTP contract with a simulated device and two authenticated profiles. No Android hardware was used.
+- [x] Extend player, phone and Cast grants on successful video delivery only. Fixed shares, explicit opt-out, inactivity, revocation and the absolute 24-hour ceiling still apply.
+- [ ] Qualify the native preview on physical devices. Complete protected persistent pairing, session continuity across engine changes, offline persistence and the remaining library and release checks below.
 
-The current server only implements the capabilities operation in this draft. Existing caption and handoff routes remain available outside this slice. The pure policy has no persistence, routes or player hooks. Keep the runtime version and advertised features unchanged until their paths work.
+Use [the contract](continuity/openapi.json), [event examples](continuity/pause-rewind.json), [the integration harness](../../build/continuity_check.py) and [the playback deadline regression](../../build/active_lease_check.py). Both Python checks accept a path to a Windows server executable and own their loopback fixtures. The first requires Chrome or Playwright Chromium and installed web dependencies. The deadline test uses a 30-second clock and also supports --baseline with the unpatched server.
 
 ## Delivery order
 
@@ -84,4 +83,4 @@ go -C server test -count=1 ./continuity
 go -C server vet ./continuity
 ```
 
-The Node checks validate JSON schemas and fixture references. The Go tests replay decisions in memory. Neither establishes storage, HTTP, device or release readiness.
+The Node checks validate JSON schemas and fixture references. The Go tests exercise the policy and temporary profile storage. Run the integration harness for HTTP and restart coverage. Physical playback and release qualification are separate gates.

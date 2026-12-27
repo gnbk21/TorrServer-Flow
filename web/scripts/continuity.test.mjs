@@ -37,13 +37,13 @@ test('files are one-based and clients cannot assert authority or send unconfirme
   ]) assert.equal(schema('Event')({ ...valid, ...extra }), false)
 })
 
-test('the first slice is explicitly draft and references resolved schemas', () => {
+test('the preview contract has distinct operations and references resolved schemas', () => {
   const ids = new Set()
   for (const [path, operations] of Object.entries(spec.paths)) {
     for (const op of Object.values(operations)) {
       assert.equal(ids.has(op.operationId), false)
       ids.add(op.operationId)
-      assert.equal(op['x-stage'], path === '/capabilities' ? 'existing' : 'proposed')
+      assert.equal(op['x-stage'], path === '/capabilities' ? 'existing' : 'preview')
       for (const msg of [op.requestBody, ...Object.values(op.responses)]) {
         if (msg?.content) assert.ok(ajv.getSchema(root + msg.content['application/json'].schema.$ref))
       }

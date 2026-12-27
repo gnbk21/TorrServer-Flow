@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
+import { PairedDevices } from "./PairedDevices";
 import { Modal } from "../common/Modal";
 import { Button } from "../common/Button";
 import { useQr } from "../../hooks/useQr";
@@ -182,6 +183,7 @@ export function PhonePairingModal({
             </div>
           </>
         )}
+        {isOpen && <PairedDevices />}
         <p className="text-sm text-slate-400">{t("pairing.authHint")}</p>
         {(manual && manual.startsWith(safe + "/")) ||
         (manual && manual === safe) ? (

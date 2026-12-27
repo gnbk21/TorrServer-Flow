@@ -40,7 +40,7 @@ export const flowApi = {
     signal?: AbortSignal,
     subtitleIndex?: number,
     kind: "phone" | "share" | "player" | "cast" = "player",
-    renewable = false,
+    renewable = kind !== "share",
   ) => {
     const data = await api.post<
       object,
@@ -58,7 +58,7 @@ export const flowApi = {
         hash,
         index,
         kind,
-        ...(renewable ? { renewable: true } : {}),
+        renewable: kind !== "share" && renewable,
         ...(subtitleIndex ? { subtitle_file_index: subtitleIndex } : {}),
       },
       signal,

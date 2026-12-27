@@ -62,7 +62,13 @@ export function SubtitlePicker({
     setBusy(true);
     setError(undefined);
     try {
-      const link = await flowApi.playbackLink(hash, index, undefined, value);
+      const link = await flowApi.playbackLink(
+        hash,
+        index,
+        undefined,
+        value,
+        "share",
+      );
       if (!link.subtitle_path) throw new Error("Subtitle link is unavailable");
       const url = externalMediaURL(
         new URL(link.subtitle_path, window.location.origin).href,

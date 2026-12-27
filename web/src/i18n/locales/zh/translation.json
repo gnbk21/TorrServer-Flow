@@ -1631,6 +1631,24 @@
       "highBitrate4k": "高码率 4K"
     }
   },
+  "sync": {
+    "conflict": "另一会话已更改播放位置。",
+    "takeover": "在此接管",
+    "devices": "Flow Player 设备",
+    "warning": "仅在可信 Wi-Fi 下使用。HTTP 未加密。请核对 8 位设备 ID，再授权媒体库、播放和进度访问，最长 8 小时，服务器重启后失效。",
+    "pair": "生成配对码",
+    "import": "导入我的 1.7 书签",
+    "imported": "已导入缺少的书签",
+    "pending": "等待中",
+    "claimed": "核对 ID",
+    "approved": "已连接",
+    "approve": "批准",
+    "revoke": "撤销授权",
+    "restart": "从头开始",
+    "clear": "清除进度",
+    "rewatch": "重看",
+    "undo": "撤销"
+  },
   "runway": {
     "prefix": "预先下载前 512 MiB",
     "prefixOnly": "仅开头 · 后续仍需节点",

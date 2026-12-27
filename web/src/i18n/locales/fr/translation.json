@@ -1631,6 +1631,24 @@
       "highBitrate4k": "Haut débit 4K"
     }
   },
+  "sync": {
+    "conflict": "Position modifiée dans une autre session.",
+    "takeover": "Reprendre ici",
+    "devices": "Appareils Flow Player",
+    "warning": "Wi-Fi de confiance uniquement. HTTP sans chiffrement. Vérifiez les 8 caractères avant d’autoriser la bibliothèque, la lecture et le suivi pendant 8 h au maximum ou jusqu’au redémarrage.",
+    "pair": "Créer un code",
+    "import": "Importer mes signets 1.7",
+    "imported": "Signets manquants importés",
+    "pending": "En attente",
+    "claimed": "Vérifier l’ID",
+    "approved": "Connecté",
+    "approve": "Autoriser",
+    "revoke": "Révoquer",
+    "restart": "Recommencer",
+    "clear": "Effacer la position",
+    "rewatch": "Revoir",
+    "undo": "Annuler"
+  },
   "runway": {
     "prefix": "Préparer les 512 premiers Mio",
     "prefixOnly": "Début uniquement · les pairs restent nécessaires",

@@ -145,7 +145,7 @@ func playbackLink(c *gin.Context) {
 		return
 	}
 	var req struct {
-		Renewable     bool   `json:"renewable,omitempty"`
+		Renewable     *bool  `json:"renewable,omitempty"`
 		Kind          string `json:"kind"`
 		Hash          string `json:"hash"`
 		Index         int    `json:"index"`
@@ -184,6 +184,26 @@ func playbackLink(c *gin.Context) {
 		return
 	}
 	expires := issued.Add(time.Duration(ttl) * time.Second)
+	var caption []byte
+	if c.GetString("deviceID") != "" {
+		if !playableFile(name) {
+			failure(c, 400, "invalid_request")
+			return
+		}
+		req.Kind = "player"
+		if req.SubtitleIndex == 0 {
+			var saved int
+			saved, caption = deviceCaption(c, tor.Hash().HexString()+":"+strconv.Itoa(req.Index))
+			if c.IsAborted() {
+				return
+			}
+			if saved > 0 {
+				if _, available := tor.SelectedSubtitle(req.Index, saved); available {
+					req.SubtitleIndex = saved
+				}
+			}
+		}
+	}
 	if req.SubtitleIndex < 0 {
 		c.Status(400)
 		return
@@ -205,16 +225,17 @@ func playbackLink(c *gin.Context) {
 		return
 	}
 	c.Header("Cache-Control", "no-store")
+	renewable := renewableVideo(req.Kind, req.Renewable)
 	switch req.Kind {
 	case "phone", "cast", "share", "player":
 	default:
 		req.Kind = "player"
 	}
-	if links.issue(owner, handoff{ID: id, Name: name, Kind: req.Kind, Created: issued, Renewable: req.Renewable, Expires: expires}) != nil {
+	if links.issue(owner, handoff{client: c.GetString("deviceID"), ID: id, Name: name, Kind: req.Kind, Created: issued, Renewable: renewable, Expires: expires}) != nil {
 		c.AbortWithStatus(429)
 		return
 	}
-	result := gin.H{"id": id, "schema_version": 1, "path": "/flow/play/" + url.PathEscape(token), "expires_at": expires.UTC(), "revoked_on_restart": true}
+	result := gin.H{"id": id, "renewable": renewable, "schema_version": 1, "path": "/flow/play/" + url.PathEscape(token), "expires_at": expires.UTC(), "revoked_on_restart": true}
 	if req.Kind == "cast" {
 		header := http.Header{}
 		mimetype.SetStreamHeaders(header, name)
@@ -227,9 +248,19 @@ func playbackLink(c *gin.Context) {
 		result["path"] = base + strings.ToLower(path.Ext(tor.SubtitleVideoPath(req.Index)))
 		result["subtitle_path"] = base + "." + candidate.Format
 	}
+	if len(caption) > 0 {
+		lifetime, ok := links.use(flow.PlaybackClaim{Viewer: owner, Grant: id}, false)
+		if ok {
+			if sub := keepAttachedCaption(lifetime, token, issued.Add(24*time.Hour).Unix(), caption); sub != "" {
+				result["subtitle_path"] = sub
+			}
+		}
+	}
 	c.JSON(200, result)
 }
 func capabilityPlayback(c *gin.Context) {
+	c.Header("Cache-Control", "private, no-store")
+	c.Header("Referrer-Policy", "no-referrer")
 	if playbackSignerError != nil {
 		abortWithErrorCode(c, 503, "PLAYBACK_SIGNER_UNAVAILABLE", playbackSignerError)
 		return
@@ -242,7 +273,7 @@ func capabilityPlayback(c *gin.Context) {
 	if c.Query("lease") == "1" {
 		info, ok := links.status(claim.Viewer, claim.Grant)
 		if !ok {
-			c.AbortWithStatus(http.StatusGone)
+			c.AbortWithStatusJSON(http.StatusGone, gin.H{"code": "PLAYBACK_LINK_GONE"})
 			return
 		}
 		c.Header("Cache-Control", "private, no-store")
@@ -251,7 +282,7 @@ func capabilityPlayback(c *gin.Context) {
 	}
 	lifetime, ok := links.use(claim, true)
 	if !ok {
-		c.AbortWithStatus(http.StatusGone)
+		c.AbortWithStatusJSON(http.StatusGone, gin.H{"code": "PLAYBACK_LINK_GONE"})
 		return
 	}
 	ctx, cancel := context.WithCancel(c.Request.Context())

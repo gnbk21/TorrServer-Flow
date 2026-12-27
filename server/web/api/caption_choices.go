@@ -27,7 +27,7 @@ var choiceID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 func flowCapabilities(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
-	c.JSON(200, gin.H{"version": 1, "features": []string{"caption_choices", "file_handoff", "caption_attachment"}, "paired_devices": false})
+	c.JSON(200, gin.H{"version": 1, "features": []string{"caption_choices", "file_handoff", "caption_attachment", "sessions", "progress", "library"}, "paired_devices": true})
 }
 
 func captionChoice(c *gin.Context) {

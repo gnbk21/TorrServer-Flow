@@ -12,7 +12,20 @@ import (
 	"time"
 )
 
+// Older dashboards omitted false when launching a player. Renew only
+// identified playback requests by default. A copied URL, unknown intent
+// or explicit opt-out must retain the original fixed lifetime.
+func renewableVideo(kind string, requested *bool) bool {
+	switch kind {
+	case "player", "phone", "cast":
+		return requested == nil || *requested
+	default:
+		return false
+	}
+}
+
 type handoff struct {
+	client    string
 	Device    string     `json:"device,omitempty"`
 	ID        string     `json:"id"`
 	Name      string     `json:"name"`

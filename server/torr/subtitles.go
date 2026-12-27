@@ -113,6 +113,10 @@ func (t *Torrent) embeddedSubtitleCandidates(videoID int, videoPath string) []fl
 	}
 	return discovered
 }
+
+// LibraryFiles returns immutable copies without starting peer discovery.
+func (t *Torrent) LibraryFiles() []flow.EpisodeFile { return t.subtitleFiles() }
+
 func (t *Torrent) subtitleFiles() []flow.EpisodeFile {
 	files := []flow.EpisodeFile{}
 	if t == nil {

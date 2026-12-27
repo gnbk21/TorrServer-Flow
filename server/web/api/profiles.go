@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	ct "server/continuity"
 	"server/diagnostics"
 	"server/flow"
 	sets "server/settings"
@@ -229,6 +230,21 @@ func profileViewed(c *gin.Context, req viewedReqJS) {
 			}
 		}
 		if req.Action == "list" {
+			merged, e := personalViews(c, filtered)
+			if e != nil {
+				failure(c, 503, "unavailable")
+				return false
+			}
+			if req.Hash != "" {
+				filtered = merged[:0]
+				for _, v := range merged {
+					if v.Hash == req.Hash {
+						filtered = append(filtered, v)
+					}
+				}
+			} else {
+				filtered = merged
+			}
 			c.JSON(200, filtered)
 			return false
 		}
@@ -257,6 +273,10 @@ func profileViewed(c *gin.Context, req viewedReqJS) {
 
 func profileHistory(c *gin.Context, hash string, index int, clear bool) {
 	withProfile(c, true, func(p *userProfile) bool {
+		if err := journal(c).ForgetHistory(ct.File{Hash: hash, Index: index}, clear); err != nil {
+			failure(c, 503, "unavailable")
+			return false
+		}
 		keep := p.Recent[:0]
 		for _, v := range p.Recent {
 			if !clear && (v.Hash != hash || v.FileIndex != index) {
@@ -361,6 +381,22 @@ func profileCompletion(c *gin.Context) {
 		delete(valid, i)
 	}
 	withProfile(c, true, func(p *userProfile) bool {
+		if tracked() {
+			files := make([]ct.File, 0, len(q.Indices))
+			for _, id := range q.Indices {
+				files = append(files, ct.File{Hash: hash, Index: id})
+			}
+			action := "unwatched"
+			if *q.Completed {
+				action = "watched"
+			}
+			if _, d := journal(c).Edit(files, action, -1, sets.CurrentFlow().RecentPlaybackHistory); d != ct.Apply {
+				failure(c, 503, "unavailable")
+				return false
+			}
+			c.Status(200)
+			return false
+		}
 		markSelection(p, hash, q.Indices, *q.Completed, time.Now().UTC())
 		return true
 	})
