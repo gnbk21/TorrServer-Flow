@@ -178,7 +178,18 @@ func (t *Torrent) startupStage(stage string) {
 	}
 }
 
+type ActiveRange struct {
+	ID          uint64    `json:"id"`
+	Class       string    `json:"class"`
+	Offset      int64     `json:"offset"`
+	Delivered   int64     `json:"delivered"`
+	LastWrite   time.Time `json:"last_write"`
+	WriteMs     int64     `json:"write_ms"`
+	PeakWriteMs int64     `json:"peak_write_ms"`
+}
 type FlowSessionStatus struct {
+	ActiveRanges            []ActiveRange         `json:"active_ranges,omitempty"`
+	PositionKnown           bool                  `json:"position_known"`
 	Supply                  flow.BufferSupply     `json:"supply"`
 	Blocker                 BufferBlocker         `json:"blocker"`
 	BufferSampleAgeMs       *int64                `json:"buffer_sample_age_ms,omitempty"`
@@ -241,6 +252,8 @@ type flowSession struct {
 	fileOffset       int64
 	demandOffset     int64 // Actual response position, including a blocked seek.
 	lastSeen         time.Time
+	ranges           map[uint64]*ActiveRange
+	overflow         bool
 	lastPlaybackSeq  uint64
 	lastDeliveredSeq uint64
 	lastSeekSeq      uint64
@@ -324,6 +337,15 @@ func (t *Torrent) flowStart(fileID int, file *File, group string, req *http.Requ
 	seq := s.RangeRequestCount
 	if !internal && req.Method == http.MethodGet && purpose != "HEAD_PROBE" && purpose != "TAIL_INDEX" {
 		s.lastPlaybackSeq = seq
+		s.PositionKnown = false
+		if s.ranges == nil {
+			s.ranges = make(map[uint64]*ActiveRange)
+		}
+		if len(s.ranges) < 16 {
+			s.ranges[seq] = &ActiveRange{ID: seq, Class: classification, Offset: hint.Start}
+		} else {
+			s.overflow = true
+		}
 	}
 	s.LastClassification = classification
 	s.lastSeen = time.Now()
@@ -378,7 +400,13 @@ func (t *Torrent) flowBodyStart(fileID int, group string, seq uint64, offset int
 	}
 	t.flowMu.Lock()
 	defer t.flowMu.Unlock()
-	if s := t.flowSessions[fmt.Sprintf("%d/%s", fileID, group)]; s != nil && seq == s.lastPlaybackSeq {
+	if s := t.flowSessions[fmt.Sprintf("%d/%s", fileID, group)]; s != nil {
+		if r := s.ranges[seq]; r != nil {
+			r.Offset = offset
+		}
+		if seq != s.lastPlaybackSeq {
+			return
+		}
 		s.demandOffset = max(int64(0), min(offset, s.FileSize))
 		s.lastSeen = time.Now()
 	}
@@ -386,13 +414,33 @@ func (t *Torrent) flowBodyStart(fileID int, group string, seq uint64, offset int
 
 // flowProgress follows delivered bytes throughout an open HTTP response. This
 // is the server delivery position, not the player's decoded presentation time.
-func (t *Torrent) flowProgress(fileID int, group string, seq uint64, offset int64) {
+func (t *Torrent) flowProgress(fileID int, group string, seq uint64, offset int64, write ...time.Duration) {
 	if t == nil || seq == 0 {
 		return
 	}
 	t.flowMu.Lock()
 	defer t.flowMu.Unlock()
-	if s := t.flowSessions[fmt.Sprintf("%d/%s", fileID, group)]; s != nil && seq == s.lastPlaybackSeq {
+	if s := t.flowSessions[fmt.Sprintf("%d/%s", fileID, group)]; s != nil {
+		if r := s.ranges[seq]; r != nil {
+			r.Delivered += max(int64(0), offset-r.Offset)
+			r.Offset = offset
+			r.LastWrite = time.Now()
+			if len(write) > 0 {
+				r.WriteMs = write[0].Milliseconds()
+				r.PeakWriteMs = max(r.PeakWriteMs, r.WriteMs)
+			}
+			// An older connection may still be serving media. Promote only on a fresh
+			// write after all competing media requests retire, never on a close or probe.
+			if s.lastPlaybackSeq == 0 && !s.overflow && len(s.ranges) == 1 {
+				s.lastPlaybackSeq = seq
+				s.lastDeliveredSeq = seq
+				s.State = "PLAYING"
+			}
+		}
+		if seq != s.lastPlaybackSeq {
+			return
+		}
+		s.PositionKnown = true
 		s.PlaybackOffsetBytes = max(int64(0), min(offset, s.FileSize))
 		s.demandOffset = s.PlaybackOffsetBytes
 		s.lastSeen = time.Now()
@@ -412,6 +460,11 @@ func (t *Torrent) flowEnd(fileID int, group string, seq uint64, tr FlowRangeTrac
 	if s == nil {
 		return
 	}
+	delete(s.ranges, seq)
+	if seq == s.lastPlaybackSeq {
+		s.lastPlaybackSeq = 0
+		s.PositionKnown = false
+	}
 	if tr.Cancelled {
 		s.RangeCancelCount++
 	}
@@ -428,6 +481,7 @@ func (t *Torrent) flowEnd(fileID int, group string, seq uint64, tr FlowRangeTrac
 			s.ActiveReaders--
 		}
 		if s.ActiveReaders == 0 {
+			s.overflow = false
 			s.State = "WARM_IDLE"
 		} else if s.lastDeliveredSeq == s.lastPlaybackSeq {
 			s.State = "PLAYING"
@@ -504,6 +558,9 @@ func (t *Torrent) FlowStatusWithTraces(includeTraces bool) []FlowSessionStatus {
 	var demands []int64
 	for _, s := range t.flowSessions {
 		copy := s.FlowSessionStatus
+		for _, r := range s.ranges {
+			copy.ActiveRanges = append(copy.ActiveRanges, *r)
+		}
 		copy.DemandOffsetBytes = s.demandOffset
 		copy.Traces = nil
 		if includeTraces {

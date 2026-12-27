@@ -582,6 +582,9 @@ func (r *Reader) ensurePieceLocked(piece int, pieceOff int64) error {
 		r.cache.flowCounters.Wait(time.Since(waitStarted))
 	}
 	if parent.Err() == nil && time.Since(waitStarted) >= 500*time.Millisecond {
+		if ready && !r.internal && r.group != ProbeReaderGroup && settings.CurrentFlow().AdaptiveUrgentHorizon && r.canRefreshDeadline(ctx, piece) {
+			r.cache.recordSlowRead(r.group, r.file.Index, time.Since(waitStarted))
+		}
 		diagnostics.Incidents.Capture("SERVER_READ_STALL")
 	}
 	if !ready {

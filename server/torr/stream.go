@@ -158,7 +158,7 @@ func (t *Torrent) Stream(fileID int, req *http.Request, resp http.ResponseWriter
 			}
 		}
 		recorder.OnProgress = func(offset int64) {
-			t.flowProgress(fileID, group, flowSeq, offset)
+			t.flowProgress(fileID, group, flowSeq, offset, recorder.LastWrite)
 		}
 		resp = recorder
 		defer func() {

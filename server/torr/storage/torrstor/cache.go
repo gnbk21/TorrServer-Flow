@@ -1206,6 +1206,10 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 	demandRates := c.demandRates()
 	rateAware := settings.CurrentFlow().RateAwareDeadlines
 	scarce, variable := c.scarceDemand()
+	var waits map[string]flow.CounterSnapshot
+	if rateAware && len(demandRates) > 0 {
+		waits = c.recoveryPressure()
+	}
 	behindP, aheadP := c.readerWindowPieces()
 	urgentHorizons := c.urgentHorizons(demandRates, aheadP+1)
 
@@ -1333,7 +1337,7 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 			refetch[i] = struct{}{}
 		}
 	}
-	for _, i := range c.nextEpisodeDemand(len(blocked) > 0) {
+	for _, i := range c.nextEpisodeDemand(len(blocked) > 0 || len(waits) > 0) {
 		raise(i, 1)
 		if !c.Have(i) && h.HasPiece(i) {
 			refetch[i] = struct{}{}
@@ -1357,6 +1361,7 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 			hi = c.NumPieces - 1
 		}
 		scarceUsed := false
+		gap := -1
 		for i := lo; i <= hi; i++ {
 			if i < ph { // behind: fill it (no hole) but lowest priority, no deadline
 				raise(i, streamBehindPriority)
@@ -1365,7 +1370,13 @@ func (c *Cache) reconcileStreamPriorities(windowExpiry uint64) {
 			prio, dlMs := windowPriority(i - ph)
 			if due, qualified := flow.DemandDeadline(i-ph, plen, demandRates[r.group]); qualified {
 				if rateAware {
+					if gap < 0 && !c.Have(i) {
+						gap = i - ph
+					}
 					dlMs = due
+					if gap >= 0 {
+						dlMs = flow.GapDeadline(due, i-ph, gap, plen, demandRates[r.group], waits[r.group], variable)
+					}
 				}
 				if !scarceUsed {
 					advanced := flow.ScarceDeadline(i-ph, dlMs, scarce[i], variable, true)

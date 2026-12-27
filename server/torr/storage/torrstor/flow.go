@@ -10,6 +10,7 @@ import (
 )
 
 type flowGroup struct {
+	recovery       recoveryWindow
 	fileIndex      int
 	estimate       flow.Estimate
 	tracker        flow.ConsumptionTracker
@@ -157,6 +158,11 @@ func (c *Cache) urgentHorizons(rates map[string]float64, forward int) map[string
 	for group, rate := range rates {
 		if g := c.flowGroups[group]; g != nil {
 			want := flow.UrgentHorizon(rate, c.PieceLength, forward, c.flowQueueMs)
+			if extra := g.recovery.extra(now); extra > 0 && !g.full && !c.flowPaused {
+				// Increase urgency only inside the existing window. Keep ordinary
+				// requests alive and let WindowSmoother taper the share on recovery.
+				want = max(want, flow.UrgentHorizon(rate, c.PieceLength, forward, int64(1000*(extra+1))))
+			}
 			out[group] = g.urgentSmoother.Apply(want, forward, now)
 		}
 	}
@@ -275,6 +281,7 @@ func (c *Cache) SetFlowDownloadRate(rate float64, paused bool) {
 		for _, g := range c.flowGroups {
 			g.delivery.Reset()
 			g.urgentSmoother.Reset()
+			g.recovery = recoveryWindow{}
 			g.frontier.Reset()
 			g.frontierRate = nil
 			g.smoother.Reset()
@@ -510,6 +517,7 @@ func (c *Cache) ResetFlowWindow(group string, fileIndex int) {
 	if g := c.flowGroups[group]; g != nil && g.fileIndex == fileIndex {
 		g.smoother.Reset()
 		g.tracker.Reset()
+		g.recovery = recoveryWindow{seek: time.Now()}
 		g.delivery.Reset()
 		g.urgentSmoother.Reset()
 		g.frontier.Reset()

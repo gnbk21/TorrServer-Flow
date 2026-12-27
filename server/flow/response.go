@@ -24,6 +24,7 @@ type ResponseRecorder struct {
 	// OnProgress receives the file offset after successful body writes. It is
 	// deliberately unavailable for errors and multipart framing.
 	OnProgress func(int64)
+	LastWrite  time.Duration
 }
 
 func NewResponseRecorder(w http.ResponseWriter) *ResponseRecorder {
@@ -46,7 +47,9 @@ func (w *ResponseRecorder) Write(p []byte) (int, error) {
 	if w.Status == 0 {
 		w.WriteHeader(http.StatusOK)
 	}
+	started := time.Now()
 	n, err := w.ResponseWriter.Write(p)
+	w.LastWrite = time.Since(started)
 	if n > 0 && w.Bytes == 0 {
 		w.TTFB = time.Since(w.start)
 		if w.OnFirstByte != nil {
