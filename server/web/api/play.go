@@ -1,9 +1,13 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"net/http"
+	"path"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -84,7 +88,8 @@ func play(c *gin.Context) {
 
 	// find file
 	index := -1
-	if len(tor.Files()) == 1 {
+	files := tor.Files()
+	if len(files) == 1 {
 		index = 1
 	} else {
 		ind, err := strconv.Atoi(indexStr)
@@ -102,5 +107,28 @@ func play(c *gin.Context) {
 		return
 	}
 
+	// Phone capabilities also enter here. Join the existing per-torrent
+	// preload rather than racing the first body read against a cold cache.
+	if shouldPreloadOnPlay(c.Request) && !torr.IsInternalProbe(c.Request) && sets.CurrentFlow().AdaptiveStartup && sets.CurrentFlow().Enabled && largeVideo(files, index) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 5*time.Second)
+		torr.PreloadOnPlay(ctx, tor, index)
+		cancel()
+		if c.Request.Context().Err() != nil {
+			return
+		}
+	}
 	tor.Stream(index, profileStream(c), c.Writer)
+}
+
+func largeVideo(files []*torr.File, id int) bool {
+	for _, file := range files {
+		if file != nil && file.Index+1 == id && file.Length >= 32<<20 {
+			switch strings.ToLower(path.Ext(file.Path)) {
+			case ".mkv", ".mp4", ".avi", ".mov", ".webm", ".m2ts", ".ts", ".mpeg", ".mpg", ".m4v", ".wmv", ".vob":
+				return true
+			}
+			return false
+		}
+	}
+	return false
 }
