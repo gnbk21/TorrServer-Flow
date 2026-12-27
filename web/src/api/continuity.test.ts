@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { observePlayback } from "./continuity";
+import { interruptedEnd, observePlayback } from "./continuity";
 import { api, ApiError } from "./client";
 const hash = "a".repeat(40);
 afterEach(() => {
@@ -9,13 +9,11 @@ afterEach(() => {
 });
 function mount(conflict = false) {
   vi.useFakeTimers();
-  const post = vi
-    .spyOn(api, "post")
-    .mockResolvedValue({
-      session_id: "first",
-      expires_at_ms: Date.now() + 1800000,
-      progress: { revision: 17 },
-    });
+  const post = vi.spyOn(api, "post").mockResolvedValue({
+    session_id: "first",
+    expires_at_ms: Date.now() + 1800000,
+    progress: { revision: 17 },
+  });
   const reports: Array<Record<string, unknown>> = [];
   vi.stubGlobal("fetch", async (_: string, init: RequestInit) => {
     reports.push(JSON.parse(init.body as string));
@@ -75,5 +73,20 @@ it("never reacquires a stale session in the background", async () => {
   expect(
     post.mock.calls.filter(([path]) => path === "/flow/v1/sessions"),
   ).toHaveLength(1);
+  close();
+});
+
+it("retains a resumable bookmark after premature EOF", async () => {
+  const { video, close, reports, emit } = mount();
+  video.dataset.mode = "direct";
+  video.currentTime = 5;
+  emit("playing");
+  emit("ended");
+  await vi.advanceTimersByTimeAsync(1);
+  expect(reports.map((r) => r.event)).toEqual(["playing", "pause"]);
+  expect(interruptedEnd(video, 94)).toBe(false);
+  video.dataset.mode = "remux";
+  expect(interruptedEnd(video, 45, 300)).toBe(true);
+  expect(interruptedEnd(video, 294, 300)).toBe(false);
   close();
 });

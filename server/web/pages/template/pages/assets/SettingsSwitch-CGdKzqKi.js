@@ -1,0 +1,1 @@
+import{Et as e}from"./index-B_eGD2Lw.js";var t=e();function n(e){return(0,t.jsxs)(`span`,{className:`settings-switch`,children:[(0,t.jsx)(`input`,{...e,type:`checkbox`,role:`switch`}),(0,t.jsx)(`span`,{"aria-hidden":`true`})]})}export{n as t};

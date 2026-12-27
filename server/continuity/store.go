@@ -205,7 +205,10 @@ func (s *Store) Report(device string, event Event, tracking, history bool) (Book
 	if event.DurationMS > 0 {
 		r.Duration = event.DurationMS
 	}
-	completed := event.Kind == "ended" || InCompletionWindow(r.Position, r.Duration, v.forward)
+	// A transport EOF is also reported as "ended" by some clients.
+	// Keep the bookmark on a truncated response with a known runtime.
+	ended := event.Kind == "ended" && (r.Duration == 0 || r.Duration-r.Position <= min(int64(10000), r.Duration/4))
+	completed := ended || InCompletionWindow(r.Position, r.Duration, v.forward)
 	changed := !r.Watched && completed
 	r.Watched = r.Watched || completed
 	r.Last = event

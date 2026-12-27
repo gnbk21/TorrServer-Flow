@@ -9,6 +9,26 @@ type Session = {
 };
 type Sample = { event: string; position_ms: number; duration_ms: number };
 
+// A truncated range can make the browser emit ended. Use the original
+// timeline when available, since a remux can reset its own duration.
+export function interruptedEnd(
+  video: HTMLVideoElement,
+  origin: number,
+  runtime?: number,
+) {
+  const duration =
+    runtime && runtime > 0
+      ? runtime
+      : video.dataset.mode === "direct"
+        ? video.duration
+        : 0;
+  return (
+    Number.isFinite(duration) &&
+    duration > 0 &&
+    duration - (origin + video.currentTime) > Math.min(10, duration / 4)
+  );
+}
+
 export async function correct(hash: string, index: number, action: string) {
   const current = await api.get<{ revision: number }>(
     root + "progress?hash=" + encodeURIComponent(hash) + "&index=" + index,
@@ -30,6 +50,7 @@ export function observePlayback(
   origin: () => number,
   enabled: () => boolean,
   feedback: (failed: boolean, conflict: boolean) => void,
+  runtime: () => number | undefined = () => undefined,
 ) {
   let session: Session | undefined,
     closed = false,
@@ -147,6 +168,11 @@ export function observePlayback(
       return;
     }
     if (event.type === "pause" && (video.ended || buffering)) return;
+    if (event.type === "ended" && interruptedEnd(video, origin(), runtime())) {
+      sample("pause");
+      started = false;
+      return;
+    }
     sample(event.type);
   };
   const events = ["playing", "pause", "waiting", "emptied", "seeked", "ended"];

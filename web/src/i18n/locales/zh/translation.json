@@ -1632,6 +1632,7 @@
     }
   },
   "sync": {
+    "empty": "暂无已配对设备或待处理的请求。",
     "conflict": "另一会话已更改播放位置。",
     "takeover": "在此接管",
     "devices": "Flow Player 设备",

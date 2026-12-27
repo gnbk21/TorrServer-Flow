@@ -1632,6 +1632,7 @@
     }
   },
   "sync": {
+    "empty": "Aucun appareil associé ni aucune demande en attente.",
     "conflict": "Position modifiée dans une autre session.",
     "takeover": "Reprendre ici",
     "devices": "Appareils Flow Player",

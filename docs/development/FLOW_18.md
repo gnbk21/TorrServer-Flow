@@ -1,6 +1,6 @@
 # Flow 1.8.0 · Library and continuity
 
-**Development plan.** Baseline [MatriX.152.Flow-v1.7.0](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.152.Flow-v1.7.0) at `c0c12da2`. Target stable Server 1.8.0 alongside a separately signed Flow Player 0.2.x GitHub preview. Keep 1.7 clients usable throughout.
+**Development plan.** Baseline [MatriX.152.Flow-v1.7.0](https://github.com/gnbk21/TorrServer-Flow/releases/tag/MatriX.152.Flow-v1.7.0) at `c0c12da2`. Server 1.8.0 ships independently. Flow Player remains private pending separate qualification and signing. See the [release scope](../../RELEASE_1_8_0_NOTES.md). Keep 1.7 clients usable throughout.
 
 **First proof.** Pause a film on a paired phone at 42:17. Close the app, restart the server, then open the same profile on a PC. Resume must reopen the same file at 2,537,000 ms. Seek back to 37:00 and confirm the new position. Restore Wi-Fi on the phone. The PC must still show 2,220,000 ms until actual playback advances. Repeat with two episodes in one torrent and two profiles behind one address.
 

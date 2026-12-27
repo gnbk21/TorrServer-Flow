@@ -16,7 +16,11 @@ import { Button } from "../common/Button";
 import { subtitlesApi } from "../../api/subtitles";
 import { browserAdvice } from "../../lib/compatibility";
 import { api } from "../../api/client";
-import { observePlayback, validIdentity } from "../../api/continuity";
+import {
+  interruptedEnd,
+  observePlayback,
+  validIdentity,
+} from "../../api/continuity";
 import { viewedApi } from "../../api/viewed";
 import { useSettings } from "../../hooks/queries";
 
@@ -294,6 +298,7 @@ export default function VideoPlayer({
     staleTime: 10000,
   });
   const media = cached.data?.media;
+  const runtime = useEffectEvent(() => media?.duration_seconds);
   const videoCodec = media?.tracks?.find((v) => v.type === "video")?.codec;
   const canPlay = (mime: string) => video?.canPlayType(mime) || "";
   const advice = browserAdvice(media?.container, videoCodec, canPlay);
@@ -365,6 +370,7 @@ export default function VideoPlayer({
           setPositionError(error);
           setConflict(stale);
         },
+        () => runtime(),
       );
     let pending = false,
       stopped = false;
@@ -954,7 +960,20 @@ export default function VideoPlayer({
                 : undefined,
           );
         }}
-        onEnded={() => {
+        onEnded={(e) => {
+          if (
+            interruptedEnd(
+              e.currentTarget,
+              origin.current,
+              media?.duration_seconds,
+            )
+          ) {
+            lastTime.current = origin.current + e.currentTarget.currentTime;
+            setCountdown(undefined);
+            setActive("");
+            setError(true);
+            return;
+          }
           if (next && autoplay) setCountdown(8);
           if (settings.data?.TrackTimecode && validIdentity(hash)) return;
           void viewedApi

@@ -137,3 +137,24 @@ func TestWritersRaceAndCompletion(t *testing.T) {
 		t.Fatal(d)
 	}
 }
+
+func TestPrematureEOFStaysResumable(t *testing.T) {
+	s := New(filepath.Join(t.TempDir(), "state"))
+	f := File{"movie", 1}
+	session, _ := s.Open(f, "web")
+	for i, step := range []struct {
+		kind          string
+		pos, duration int64
+		watched       bool
+	}{
+		{"playing", 1000, 600000, false},
+		{"ended", 55000, 0, false},
+		{"playing", 55000, 600000, false},
+		{"ended", 599500, 600000, true},
+	} {
+		b, d := s.Report("web", Event{session.ID, int64(i + 1), int64(i), step.kind, step.pos, step.duration}, true, true)
+		if d != Apply || b.Watched != step.watched || b.Position != step.pos {
+			t.Fatalf("step %d: %+v %s", i, b, d)
+		}
+	}
+}

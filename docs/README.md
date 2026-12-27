@@ -4,6 +4,7 @@ Current user guides stay at the repository root. Historical plans and measuremen
 
 ## In development
 
+- [Flow Server 1.8.0 release and upgrade guide](../RELEASE_1_8_0_NOTES.md)
 - [Flow 1.8.0 library, continuity and Player 0.2 preview plan](development/FLOW_18.md)
 
 ## Current guides
