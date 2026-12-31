@@ -857,19 +857,48 @@
       "field_limitations": "See remaining_field_validation and RELEASE_1_8_0_NOTES.md.",
       "personal_configuration_uploaded": false,
       "owner_installation_replaced": false
+    },
+    {
+      "date": "2026-12-31",
+      "scope": "Source qualification on PR #10. Require exact-commit CodeQL, tagged builds, draft verification and packaged runtime validation before publication.",
+      "tag": "MatriX.152.Flow-v1.9.0",
+      "source_commit": "959957c8a5f833a18813a033faf93d8afd2cf08b",
+      "status": "passed",
+      "pr_merge_commit": "d703173bae9f5def48b34f8d188b8028ce905507",
+      "shared_tree": "f8d3f1d5695c335fdda0440e3e780dadbcf41f3f",
+      "ci_runs": {
+        "Flow branch checks": 52931876828,
+        "Flow CodeQL": 52931876824,
+        "build": 52931876926,
+        "build-macos": 52931876897,
+        "optional-flow-player": 52931876846
+      },
+      "successful_checks": 56,
+      "checks": [
+        "Release PR workflows covering cross-platform builds, browser, native, streaming and inventory checks.",
+        "Windows candidate passed isolated profile continuity, offline replay, stale edits, transfer, revocation, upgrade and rollback fixtures."
+      ],
+      "code_scanning": {
+        "scope": "PR #10",
+        "results": "No open PR alerts. Recheck the base branch findings against the acceptance commit."
+      },
+      "field_acceptance_passed": false,
+      "field_limitations": "See remaining_field_validation and RELEASE_1_9_0_NOTES.md.",
+      "personal_configuration_uploaded": false,
+      "owner_installation_replaced": false
     }
   ],
   "remaining": [],
   "publication_policy": {
     "owner_authorized": true,
-    "authorization": "Publish stable Server 1.8.0 after automated and package checks, disclose unverified physical tests, and keep Player private.",
+    "authorization": "Publish stable Server 1.9.0 after automated and package checks, disclose unverified physical tests, and release Player 0.3.0 as a public GitHub preview.",
     "policy": "Stage stable artifacts for verification before making them public.",
     "field_checks_are_not_passed": true,
     "tagged_gate_required": "ts_release.yml rebuilds and verifies the exact tagged source before publication.",
-    "requested_release": "MatriX.152.Flow-v1.8.0",
-    "latest_owner_request": "Release Flow Server 1.8.0. Keep the Android preview private.",
+    "requested_release": "MatriX.152.Flow-v1.9.0",
+    "latest_owner_request": "Release Flow Server 1.9.0. Publish Player 0.3.0 as a preview.",
     "further_two_hour_tests": "Unverified and deferred by owner decision on 2026-12-13.",
-    "stage_before_publish": "MatriX.152.Flow-v1.8.0"
+    "stage_before_publish": "MatriX.152.Flow-v1.9.0"
   },
   "remaining_field_validation": [
     "Representative real-phone playback matrix on Android/Lampa/Just Player",
@@ -879,19 +908,19 @@
     "Physical Cast and Android TV receivers, simultaneous receivers and reconnection",
     "Live artwork and subtitle providers and manual dialogue timing"
   ],
-  "release_target": "MatriX.152.Flow-v1.8.0",
-  "published_tag": "MatriX.152.Flow-v1.7.0",
-  "published_source_commit": "c0c12da2117e5c7defa74d2c20dd55e94a83f5cf",
+  "release_target": "MatriX.152.Flow-v1.9.0",
+  "published_tag": "MatriX.152.Flow-v1.8.0",
+  "published_source_commit": "0b21b46611f3485cc6d69e9aa93b257d94689329",
   "release_qualification": {
-    "tag": "MatriX.152.Flow-v1.8.0",
-    "source_commit": "fb238f507403faff0204b8b8df22f47f148973b0",
-    "scope": "Source qualification on PR #9. Require exact-commit CodeQL, tagged builds, draft verification and packaged runtime validation before publication.",
+    "tag": "MatriX.152.Flow-v1.9.0",
+    "source_commit": "959957c8a5f833a18813a033faf93d8afd2cf08b",
+    "scope": "Source qualification on PR #10. Require exact-commit CodeQL, tagged builds, draft verification and packaged runtime validation before publication.",
     "ci_runs": {
-      "Flow branch checks": 52186808288,
-      "Flow CodeQL": 52186808269,
-      "build": 52186808292,
-      "build-macos": 52186808281,
-      "optional-flow-player": 52186808275
+      "Flow branch checks": 52931876828,
+      "Flow CodeQL": 52931876824,
+      "build": 52931876926,
+      "build-macos": 52931876897,
+      "optional-flow-player": 52931876846
     }
   },
   "stable_approval_scope": "Publication authorized subject to source qualification, tagged automation and draft package verification. Physical field acceptance remains separate.",
