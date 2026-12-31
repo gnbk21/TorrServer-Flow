@@ -101,3 +101,15 @@ func GetPlayableFiles(st state.TorrentStatus) []*state.TorrentFileStat {
 	}
 	return files
 }
+
+// IsExternalTrack recognizes sidecars without creating standalone playlist entries (YouROK/TorrServer #1025).
+func IsExternalTrack(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".srt", ".ass", ".ssa", ".vtt", ".sub", ".idx", ".mka", ".dts", ".eac3", ".ec3", ".mks", ".smi", ".sup", ".ttml", ".dtshd", ".mlp", ".mp2", ".thd", ".truehd":
+		return true
+	case ".m3u", ".pls": // Playlists are not audio sidecars.
+		return false
+	default:
+		return GetMimeType(path) == "audio/*"
+	}
+}

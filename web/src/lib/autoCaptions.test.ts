@@ -236,3 +236,10 @@ it("uses a configured fallback and sends no parent folder or media URL", async (
     id: "track1",
   });
 });
+
+it("scores caption text independently of tags and malformed previous cues", () => {
+  const words = "the you and what that this your with not are have they there where going was when would";
+  expect(likelyEnglish("WEBVTT\n<" + words + ">")).toBe(false);
+  expect(likelyEnglish("WEBVTT\n<i\n" + words)).toBe(true);
+  expect(conflictsWithEnglish("WEBVTT\n<noise\nПример строки на другом языке")).toBe(true);
+});

@@ -36,6 +36,7 @@ import { Modal } from "./Modal";
 const playerKey = "flow.player.v1";
 const apps = {
   pro: "Just Player Pro",
+  companion: "Flow Player",
   just: "Just Player",
   flow: "Flow Player (legacy)",
   preview: "Flow Player · Private",

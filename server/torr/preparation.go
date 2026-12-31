@@ -618,9 +618,17 @@ func (p *preparationManager) tick() {
 
 // Query an existing ancestor; a new preparation directory has no files yet.
 func preparationFree(root string) (uint64, bool) {
+	if !filepath.IsAbs(root) || filepath.Clean(root) != root {
+		return 0, false
+	}
 	for {
-		if _, err := os.Stat(root); err == nil {
-			return diagnostics.DiskFree(root)
+		folder, err := os.OpenRoot(root)
+		if err == nil {
+			defer folder.Close()
+			return diagnostics.DiskFree(folder.Name())
+		}
+		if !os.IsNotExist(err) {
+			return 0, false
 		}
 		parent := filepath.Dir(root)
 		if parent == root {

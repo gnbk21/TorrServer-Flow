@@ -8,9 +8,9 @@ test("overview remembers hidden panels and stops loading their data", async ({
   await upgradeFixture(page, 1);
   await page.goto("/");
   await page.getByText("Customize overview").click();
-  const added = page.getByRole("checkbox", { name: "Recently added" });
+  const added = page.getByRole("switch", { name: "Recently added" });
   await added.uncheck();
-  await page.getByRole("checkbox", { name: "Network", exact: false }).uncheck();
+  await page.getByRole("switch", { name: "Network", exact: false }).uncheck();
   const requested: string[] = [];
   page.on("request", (req) => requested.push(new URL(req.url()).pathname));
   await page.reload();
@@ -18,7 +18,7 @@ test("overview remembers hidden panels and stops loading their data", async ({
   await expect(added).not.toBeChecked();
   await expect(page.locator(".recent-strip")).toHaveCount(0);
   await expect(
-    page.getByRole("checkbox", { name: "Network", exact: false }),
+    page.getByRole("switch", { name: "Network", exact: false }),
   ).not.toBeChecked();
   expect(requested).not.toContain("/flow/library");
   await added.check();

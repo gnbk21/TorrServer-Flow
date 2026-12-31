@@ -12,6 +12,16 @@ it("enables only a caption attached to this Pro video, using the media origin", 
       path + suffix,
     );
     const sub = encodeURIComponent(url + suffix);
+    const companion = buildAndroidIntent(
+      url,
+      "companion",
+      21.5,
+      undefined,
+      path + suffix,
+    );
+    expect(companion).toContain("package=io.github.gnbk21.flowplayer;");
+    expect(companion).toContain("i.position=21500;");
+    expect(companion).toContain("S.subs.enable=" + sub + ";");
     const preview = buildAndroidIntent(
       url,
       "preview",

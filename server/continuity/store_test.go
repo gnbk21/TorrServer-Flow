@@ -147,7 +147,9 @@ func TestPrematureEOFStaysResumable(t *testing.T) {
 		pos, duration int64
 		watched       bool
 	}{
-		{"playing", 1000, 600000, false},
+		{"playing", 1000, 0, false},
+		{"ended", 5000, 0, false},
+		{"playing", 10000, 600000, false},
 		{"ended", 55000, 0, false},
 		{"playing", 55000, 600000, false},
 		{"ended", 599500, 600000, true},

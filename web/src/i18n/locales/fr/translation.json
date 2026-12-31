@@ -783,6 +783,8 @@
       "MANAGEMENT_HOST_DENIED": "Nom d’hôte de gestion refusé :"
     },
     "tvTitle": "Configuration Smart TV / Lampa / VLC",
+    "copyExtension": "Copier le lien de l’extension",
+    "lampaPlugin": "Ajoutez cette URL aux extensions Lampa. Ouvrez Flow et saisissez le code. Pour déconnecter, supprimez cette extension et révoquez son accès ici. Réseau de confiance uniquement.",
     "lampaSteps": "Lampa : Paramètres -> TorrServer -> Lien principal -> {{url}}",
     "vlcSteps": "VLC / Kodi : Ouvrir un flux réseau -> {{url}}"
   },
@@ -1632,6 +1634,15 @@
     }
   },
   "sync": {
+    "offline": "Autoriser la sauvegarde hors ligne. La révocation ne supprime pas les copies enregistrées.",
+    "remember": "Mémoriser cet appareil 30 jours via HTTPS",
+    "transfer": "Autoriser le transfert de lecture",
+    "control": "Autoriser les commandes avec accord du récepteur",
+    "addMedia": "Autoriser les liens magnet et les fichiers torrent dans la bibliothèque partagée",
+    "editLibrary": "Autoriser la modification de mes favoris et de ma file de lecture",
+    "castSecure": "Ouvrez Flow en HTTPS pour utiliser Google Cast.",
+    "castPause": "Pause",
+    "castPlay": "Lire",
     "empty": "Aucun appareil associé ni aucune demande en attente.",
     "conflict": "Position modifiée dans une autre session.",
     "takeover": "Reprendre ici",

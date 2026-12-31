@@ -33,6 +33,8 @@ import (
 
 type args struct {
 	Port            string   `arg:"-p" help:"web server port (default 8090)"`
+	MDNSHostname    string   `arg:"--mdns-hostname" help:"Advertised local hostname without .local"`
+	MDNSInterfaces  []string `arg:"--mdns-interface,separate" help:"Limit mDNS advertisements to this interface (repeatable)"`
 	IPs             []string `arg:"-i,--ip,separate" help:"web server bind addr (repeatable; default empty binds all interfaces)"`
 	Ssl             bool     `help:"enables https"`
 	SslPort         string   `help:"web server ssl port, If not set, will be set to default 8091 or taken from db(if stored previously). Accepted if --ssl enabled."`
@@ -184,8 +186,9 @@ func main() {
 	}
 
 	settings.Args = &settings.ExecArgs{
-		Port:        params.Port,
-		IPs:         params.IPs,
+		Port:         params.Port,
+		IPs:          params.IPs,
+		MDNSHostname: params.MDNSHostname, MDNSInterfaces: params.MDNSInterfaces,
 		Ssl:         params.Ssl,
 		SslPort:     params.SslPort,
 		SslCert:     params.SslCert,

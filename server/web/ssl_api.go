@@ -100,14 +100,8 @@ func sslCertDownload(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "no certificate configured"})
 		return
 	}
-	f, err := os.Open(certFile)
+	data, err := sslcerts.ReadCertificateFile(certFile)
 	if err != nil {
-		c.AbortWithStatus(http.StatusNotFound)
-		return
-	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, sslcerts.MaxPEMSize+1))
-	if err != nil || len(data) > sslcerts.MaxPEMSize {
 		c.AbortWithStatus(http.StatusNotFound)
 		return
 	}

@@ -25,6 +25,7 @@ func SetupRoute(route gin.IRouter) {
 	authorized.POST("/flow/captions/:action", captions)
 	route.GET("/watch", phonePage)
 	route.GET("/watch.js", phoneScript)
+	route.GET("/lampa.js", lampaPlugin)
 	authorized.GET("/shutdown", shutdown)
 	authorized.GET("/shutdown/*reason", shutdown)
 

@@ -22,7 +22,7 @@ export function safeStreamUrl(value: string): URL {
 }
 export function buildAndroidIntent(
   streamUrl: string,
-  player: "just" | "preview" | "pro" | "flow" | "vlc" = "just",
+  player: "just" | "companion" | "preview" | "pro" | "flow" | "vlc" = "just",
   startSeconds?: number,
   recovery?: string,
   subtitlePath?: string,
@@ -30,7 +30,7 @@ export function buildAndroidIntent(
   const url = safeStreamUrl(streamUrl);
   const data = url.href.slice(url.protocol.length + 2).replace(/;/g, "%3B");
   const position =
-    (player === "just" || player === "flow") &&
+    (player === "just" || player === "flow" || player === "companion") &&
     startSeconds !== undefined &&
     Number.isFinite(startSeconds) &&
     startSeconds > 0 &&
@@ -39,6 +39,7 @@ export function buildAndroidIntent(
       : "";
   const packages = {
     pro: "app.justplayerpro.android",
+    companion: "io.github.gnbk21.flowplayer",
     preview: "io.github.gnbk21.flowplayer.debug",
     flow: "com.brouken.player.flow",
     just: "com.brouken.player",
@@ -50,7 +51,7 @@ export function buildAndroidIntent(
     /^\/flow\/play\/([\w-]+\.[\w-]{43})(?:\/media\.[a-z0-9]{1,8})?$/,
   )?.[1];
   const sub =
-    (player === "pro" || player === "preview") &&
+    (player === "pro" || player === "preview" || player === "companion") &&
     base &&
     subtitlePath?.startsWith("/flow/play/" + base + "/") &&
     /^\/flow\/play\/[\w.-]+\/(?:media\.(?:srt|vtt|ass|ssa)|user-[0-9a-f]{32}\.vtt)$/.test(

@@ -1034,12 +1034,16 @@ func (t *Torrent) NewReaderGroup(file *File, group string) Reader {
 		log.TLogln("torr.NewReader: no cache for", t.Hash().HexString())
 		return nil
 	}
-	return torrstor.NewReader(cache, handle, torrstor.FileInfo{
+	r := torrstor.NewReader(cache, handle, torrstor.FileInfo{
 		Index:  file.Index,
 		Path:   file.Path,
 		Offset: file.Offset,
 		Length: file.Length,
 	}, group)
+	if r == nil {
+		return nil
+	} // Avoid returning a typed nil in the Reader interface.
+	return r
 }
 
 // CloseReader releases a previously handed-out reader and pushes the

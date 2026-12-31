@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { flowApi } from "../../api/flow";
 import { Button } from "./Button";
@@ -10,6 +10,8 @@ type CastRequest = {
 type CastSession = {
   getMediaSession?: () => {
     playerState?: string;
+    pause?: (request: null, ok: () => void, fail: () => void) => void;
+    play?: (request: null, ok: () => void, fail: () => void) => void;
     idleReason?: string;
     media?: { contentId?: string };
   } | null;
@@ -53,6 +55,13 @@ type CastWindow = Window & {
 };
 const host = window as CastWindow;
 let sdk: Promise<Sender> | undefined;
+export function castState(session: CastSession | null, target: string) {
+  const media = session?.getMediaSession?.();
+  if (!target || media?.media?.contentId !== target) return "";
+  return media.playerState === "PLAYING" || media.playerState === "PAUSED"
+    ? media.playerState
+    : "";
+}
 function connect() {
   if (sdk) return sdk;
   sdk = new Promise<Sender>((resolve, reject) => {
@@ -111,7 +120,21 @@ export default function CastButton({
   const [sender, setSender] = useState<Sender>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const [sent, setSent] = useState(false);
+  const [state, setState] = useState("");
+  const sent = !!state;
+  const [controllable, setControllable] = useState(false);
+  const generation = useRef(0);
+  useEffect(() => {
+    generation.current++;
+    setTarget("");
+    setBusy(false);
+    setError(false);
+    setState("");
+    setControllable(false);
+    return () => {
+      generation.current++;
+    };
+  }, [hash, index, base, track]);
   const [receiver, setReceiver] = useState("");
   const [target, setTarget] = useState("");
   useEffect(() => {
@@ -120,21 +143,14 @@ export default function CastButton({
       const session = sender?.getCurrentSession();
       const media = session?.getMediaSession?.();
       setReceiver(session?.getCastDevice?.()?.friendlyName || "");
-      if (!session) {
-        setSent(false);
-        return;
-      }
-      if (!session.getMediaSession) return;
-      if (media?.idleReason === "ERROR") {
+      if (
+        target &&
+        media?.media?.contentId === target &&
+        media.idleReason === "ERROR"
+      )
         setError(true);
-        setSent(false);
-        return;
-      }
-      if (!media || media.playerState === "IDLE") {
-        setSent(false);
-        return;
-      }
-      if (media.media?.contentId) setSent(media.media.contentId === target);
+      setState(castState(session ?? null, target));
+      setControllable(!!(media?.play && media.pause));
     }
     observe();
     sender.addEventListener?.("sessionstatechanged", observe);
@@ -145,19 +161,25 @@ export default function CastButton({
     };
   }, [sender, target]);
   async function run() {
+    const attempt = ++generation.current;
+    const current = () => generation.current === attempt;
     setBusy(true);
     setError(false);
     try {
       if (!sender) {
-        setSender(await connect());
+        const connected = await connect();
+        if (current()) setSender(connected);
         return;
       }
       if (sent) {
+        if (!castState(sender.getCurrentSession(), target)) throw new Error();
         sender.endCurrentSession(true);
-        setSent(false);
+        setTarget("");
+        setState("");
         return;
       }
       await sender.requestSession();
+      if (!current()) return;
       const session = sender.getCurrentSession(),
         media = host.chrome?.cast?.media;
       if (!session || !media) throw new Error();
@@ -169,6 +191,7 @@ export default function CastButton({
         "cast",
         true,
       );
+      if (!current() || sender.getCurrentSession() !== session) return;
       const url = new URL(grant.path, base);
       let mime =
         grant.media_type ||
@@ -198,18 +221,72 @@ export default function CastButton({
       req.autoplay = true;
       if (info.tracks) req.activeTrackIds = [1];
       req.currentTime = remux ? 0 : start || 0;
-      await session.loadMedia(req);
-      setTarget(url.href);
-      setSent(true);
+      // A LOAD acknowledgement can precede creation of the media session.
+      // Only this attempt and this exact media URL may own receiver controls.
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          session.loadMedia(req),
+          new Promise<never>((_, reject) => {
+            deadline = setTimeout(() => reject(new Error()), 15000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(deadline);
+      }
+      for (let n = 0; n < 60 && current(); n++) {
+        if (sender.getCurrentSession() !== session) throw new Error();
+        const mediaState = castState(session, url.href);
+        if (mediaState) {
+          setTarget(url.href);
+          setState(mediaState);
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+      if (current()) throw new Error();
     } catch {
-      setError(true);
+      if (current()) setError(true);
     } finally {
-      setBusy(false);
+      if (current()) setBusy(false);
     }
   }
   return (
     <>
-      <Button variant="outline" disabled={busy} onClick={() => void run()}>
+      {sent && controllable && (
+        <Button
+          variant="outline"
+          disabled={busy}
+          onClick={() => {
+            const session = sender?.getCurrentSession();
+            if (!session || castState(session, target) !== state) return;
+            const media = session.getMediaSession?.();
+            const op = state === "PLAYING" ? media?.pause : media?.play;
+            const attempt = generation.current;
+            op?.call(
+              media,
+              null,
+              () => {
+                if (attempt === generation.current)
+                  setState(castState(session, target));
+              },
+              () => {
+                if (attempt === generation.current) setError(true);
+              },
+            );
+          }}
+        >
+          {state === "PLAYING" ? t("sync.castPause") : t("sync.castPlay")}
+        </Button>
+      )}
+      {window.isSecureContext === false && (
+        <small>{t("sync.castSecure")}</small>
+      )}
+      <Button
+        variant="outline"
+        disabled={busy || window.isSecureContext === false}
+        onClick={() => void run()}
+      >
         {sent
           ? t("studio.stopCast")
           : sender

@@ -777,6 +777,8 @@
       "MANAGEMENT_HOST_DENIED": "Numele gazdei de administrare a fost refuzat:"
     },
     "tvTitle": "Configurare rapidă Smart TV / Lampa / VLC",
+    "copyExtension": "Copiază adresa extensiei",
+    "lampaPlugin": "Adăugați URL-ul în extensiile Lampa. Deschideți Flow și introduceți codul. Pentru deconectare ștergeți extensia și revocați accesul aici. Folosiți doar o rețea de încredere.",
     "lampaSteps": "Lampa: Setări -> TorrServer -> Link principal -> {{url}}",
     "vlcSteps": "VLC / Kodi: Deschide flux de rețea -> {{url}}"
   },
@@ -1626,6 +1628,15 @@
     }
   },
   "sync": {
+    "offline": "Permite salvarea offline. Revocarea accesului nu șterge copiile salvate.",
+    "remember": "Reține dispozitivul 30 de zile prin HTTPS",
+    "transfer": "Permite transferul redării",
+    "control": "Permite controlul cu acordul receptorului",
+    "addMedia": "Permite adăugarea de linkuri magnet și fișiere torrent în biblioteca comună",
+    "editLibrary": "Permite modificarea favoritelor și a cozii mele",
+    "castSecure": "Deschide Flow prin HTTPS pentru Google Cast.",
+    "castPause": "Pauză",
+    "castPlay": "Redare",
     "empty": "Nu există dispozitive asociate sau solicitări în așteptare.",
     "conflict": "Poziția a fost schimbată în altă sesiune.",
     "takeover": "Continuă aici",

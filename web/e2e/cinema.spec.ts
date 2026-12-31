@@ -188,7 +188,7 @@ test("Cast sender waits for consent and loads an expiring link at the saved posi
     return r.fulfill({
       contentType: "application/javascript",
       // Headless Chromium may omit the Chrome namespace that the real sender creates.
-      body: 'window.chrome ??= {};window.chrome.cast={AutoJoinPolicy:{ORIGIN_SCOPED:"origin"},media:{DEFAULT_MEDIA_RECEIVER_APP_ID:"default",MediaInfo:class{constructor(url){this.url=url}},LoadRequest:class{constructor(info){this.info=info}},GenericMediaMetadata:class{}}};window.cast={framework:{CastContext:{getInstance:()=>({setOptions(){},requestSession:async()=>{},getCurrentSession:()=>({loadMedia:async r=>document.body.dataset.receiver=JSON.stringify(r)})})}}};window.__onGCastApiAvailable(true)',
+      body: 'window.chrome ??= {};window.chrome.cast={AutoJoinPolicy:{ORIGIN_SCOPED:"origin"},media:{DEFAULT_MEDIA_RECEIVER_APP_ID:"default",MediaInfo:class{constructor(url){this.url=url}},LoadRequest:class{constructor(info){this.info=info}},GenericMediaMetadata:class{}}};window.cast={framework:{CastContext:{getInstance:()=>({setOptions(){},requestSession:async()=>{},getCurrentSession:()=>window.flowSession??={loadMedia:async r=>{document.body.dataset.receiver=JSON.stringify(r);setTimeout(()=>window.activeMedia={playerState:"PLAYING",media:{contentId:r.info.url}},400)},getMediaSession:()=>window.activeMedia}})}}};window.__onGCastApiAvailable(true)',
     });
   });
   await page.goto("/#/series/" + hash);

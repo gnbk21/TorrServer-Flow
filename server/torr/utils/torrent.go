@@ -240,9 +240,12 @@ func fetchTrackersFromURL(url string, local []string) ([]string, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("status %d", resp.StatusCode)
 	}
-	buf, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
+	buf, err := io.ReadAll(io.LimitReader(resp.Body, (4<<20)+1))
 	if err != nil {
 		return nil, err
+	}
+	if len(buf) > 4<<20 {
+		return nil, fmt.Errorf("tracker list exceeds size limit")
 	}
 	remote := parseTrackerLines(string(buf))
 	if len(remote) == 0 {

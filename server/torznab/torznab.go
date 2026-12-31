@@ -283,7 +283,7 @@ func searchOneRequest(ctx context.Context, host, key, query, label, cat string, 
 	}
 
 	req.Header.Set("User-Agent", "TorrServer-Flow-Torznab/"+version.Version)
-	client, err := netpolicy.FetchClient(req.URL.String(), true, httpTimeout)
+	client, err := netpolicy.ProviderClient(req.URL.String(), httpTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -431,7 +431,7 @@ func fetchCaps(ctx context.Context, host, key string) (*Caps, error) {
 	}
 
 	req.Header.Set("User-Agent", "TorrServer-Flow-Torznab/"+version.Version)
-	client, err := netpolicy.FetchClient(req.URL.String(), true, httpTimeout)
+	client, err := netpolicy.ProviderClient(req.URL.String(), httpTimeout)
 	if err != nil {
 		return nil, err
 	}

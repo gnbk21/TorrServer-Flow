@@ -645,7 +645,7 @@ p.panel[role="status"] {
   min-height: 44px;
   cursor: pointer;
 }
-.widget-list input,
+.widget-list input:not([role="switch"]),
 .player-option input {
   flex: none;
   width: 1.2rem;
@@ -801,4 +801,79 @@ p.panel[role="status"] {
 }
 .cinema-hero .watch-progress::-moz-progress-bar {
   background: #b9c4ff;
+}
+
+.shelf-heading,
+.shelf-heading a {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  min-width: 0;
+}
+.shelf-heading {
+  justify-content: space-between;
+}
+.shelf-heading h2 {
+  font-size: 1.25rem;
+  font-weight: 750;
+}
+.shelf-heading a {
+  min-height: 44px;
+  font-weight: 650;
+  padding-inline: 0.75rem;
+  border-radius: 2rem;
+  background-color: var(--flow-surface);
+}
+.shelf-heading a:hover {
+  background-color: var(--flow-primary-container);
+  color: var(--flow-on-container);
+}
+span[data-cover] {
+  --cover-angle: 145deg;
+  background-image: linear-gradient(
+    var(--cover-angle),
+    var(--flow-primary-container),
+    color-mix(
+      in srgb,
+      var(--flow-on-container) 14%,
+      var(--flow-primary-container)
+    )
+  );
+  color: var(--flow-on-container);
+  overflow: hidden;
+}
+span[data-cover="1"] {
+  --cover-angle: 220deg;
+}
+span[data-cover="2"] {
+  --cover-angle: 45deg;
+}
+span[data-cover="3"] {
+  --cover-angle: 315deg;
+}
+span[data-cover] svg {
+  max-width: 3rem;
+  max-height: 3rem;
+  justify-self: center;
+  align-self: center;
+}
+@media (max-width: 620px) {
+  .overview .recent-strip {
+    grid-template-columns: none;
+    grid-auto-columns: min(82%, 19rem);
+    grid-auto-flow: column;
+    gap: 0.7rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    scroll-padding-inline: 0.3rem;
+    padding: 0.3rem 0.3rem 0.6rem;
+    scrollbar-width: thin;
+  }
+  .overview .shelf-link {
+    scroll-snap-align: start;
+    min-width: 0;
+    gap: 0.8rem;
+  }
 }

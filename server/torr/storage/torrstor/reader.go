@@ -153,8 +153,9 @@ type Reader struct {
 	// preload must not be mistaken for a player and trip the hand-off gate.
 	internal bool
 
-	mu     sync.Mutex // serialises Read/Seek bodies and scheduleWindow's window diff
-	closed bool
+	mu           sync.Mutex // serialises Read/Seek bodies and scheduleWindow's window diff
+	closed       bool
+	verifiedOnly bool
 
 	// ctx, when set, aborts a Read parked in WaitForPiece as soon as the
 	// streaming client goes away (SetContext wires the HTTP request context).
@@ -323,6 +324,9 @@ func (r *Reader) reprioritizeLoop() {
 		case <-r.stopTicker:
 			return
 		case <-t.C:
+			if r.cache.auxiliaryClosed.Load() {
+				return
+			}
 			r.mu.Lock()
 			if !r.closed {
 				r.scheduleWindow()
@@ -337,7 +341,7 @@ func (r *Reader) reprioritizeLoop() {
 func (r *Reader) Read(p []byte) (int, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.closed {
+	if r.closed || r.cache.auxiliaryClosed.Load() {
 		return 0, io.EOF
 	}
 	r.lastRead.Store(time.Now().Unix()) // mark active for the playhead maths
@@ -395,7 +399,19 @@ func (r *Reader) Read(p []byte) (int, error) {
 		if end > want {
 			end = want
 		}
-		n, err := r.cache.readStreamPiece(piece, pieceOff, p[written:int(end)])
+		if r.verifiedOnly && !r.cache.Have(piece) {
+			ctx := r.ctx
+			if ctx == nil {
+				ctx = context.Background()
+			}
+			wait, cancel := context.WithTimeout(ctx, ReaderTimeout)
+			ready := r.cache.WaitForPiece(wait, piece)
+			cancel()
+			if !ready {
+				return written, errors.New("verified piece unavailable")
+			}
+		}
+		n, err := r.cache.readResidentPiece(piece, pieceOff, p[written:int(end)], r.verifiedOnly)
 		if n == 0 && (err == nil || err == io.EOF || err == errOutOfPiece) {
 			if written > 0 {
 				break
@@ -482,7 +498,10 @@ func (r *Reader) ensurePieceLocked(piece int, pieceOff int64) error {
 		if r.cache.waitForBytes(ctx, piece, pieceOff, nil) {
 			return nil
 		}
-		return ctx.Err()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		return io.ErrClosedPipe
 	}
 
 	nowMs := time.Now().UnixMilli()
@@ -671,7 +690,7 @@ func (r *Reader) Close() error {
 			cache := r.cache
 			expiry := cache.windowExpiry.Add(1)
 			time.AfterFunc(windowLingerDelay, func() {
-				if cache.windowExpiry.Load() == expiry {
+				if !cache.auxiliaryClosed.Load() && cache.windowExpiry.Load() == expiry {
 					cache.reconcileStreamPriorities(expiry)
 				}
 			})
@@ -679,6 +698,9 @@ func (r *Reader) Close() error {
 	}
 	return nil
 }
+
+// RequireVerified prevents exporting responsive, unverified blocks to retained media.
+func (r *Reader) RequireVerified() { r.mu.Lock(); r.verifiedOnly = true; r.mu.Unlock() }
 
 // SetContext attaches a cancellation context (typically the HTTP request's) so
 // a Read parked waiting for a piece unblocks the moment the client disconnects.
@@ -725,7 +747,7 @@ func (r *Reader) TrackBufferedConsumption() {
 func (r *Reader) ConsumeBuffered(n int) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if n <= 0 || r.closed {
+	if n <= 0 || r.closed || r.cache.auxiliaryClosed.Load() {
 		return
 	}
 	r.lastRead.Store(time.Now().Unix())

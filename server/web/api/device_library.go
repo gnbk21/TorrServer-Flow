@@ -9,6 +9,7 @@ import (
 	ct "server/continuity"
 	"server/flow"
 	"server/torr"
+	"strconv"
 	"strings"
 )
 
@@ -75,24 +76,34 @@ func nextFile(c *gin.Context) {
 // Only the approved device playback route can inherit the owner's saved
 // track. Public file links do not confer access to other profile choices.
 func deviceCaption(c *gin.Context, key string) (int, []byte) {
+	id, data, _ := deviceCaptionSnapshot(c, key)
+	return id, data
+}
+
+// Read the selected track and its matching marker under the same profile lock.
+func deviceCaptionSnapshot(c *gin.Context, key string) (int, []byte, cueOffset) {
+	var timing cueOffset
 	var id int
 	var data []byte
 	withProfile(c, false, func(p *userProfile) bool {
 		var shelf struct {
-			Subtitles map[string]int `json:"subtitles"`
+			Subtitles map[string]int       `json:"subtitles"`
+			Timing    map[string]cueOffset `json:"timing"`
 		}
 		if json.Unmarshal(p.Library, &shelf) == nil {
 			if v, exists := shelf.Subtitles[key]; exists {
 				id = max(0, v)
+				timing = shelf.Timing[key+":"+strconv.Itoa(id)+":0"]
 				return false
 			}
 		}
 		if v, found := p.CaptionChoices[key]; found && choiceID.MatchString(v.ID) && v.Size > 0 && v.Size <= 4<<20 {
 			if b, e := os.ReadFile(profilePath(c) + ".caption-" + v.ID); e == nil && len(b) == v.Size && flow.ValidateSubtitleContext(c.Request.Context(), b, ".vtt") == nil {
 				data = b
+				timing = shelf.Timing[savedTimingKey(key, v.ID, b)]
 			}
 		}
 		return false
 	})
-	return id, data
+	return id, data, timing
 }

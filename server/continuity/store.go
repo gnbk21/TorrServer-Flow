@@ -207,7 +207,7 @@ func (s *Store) Report(device string, event Event, tracking, history bool) (Book
 	}
 	// A transport EOF is also reported as "ended" by some clients.
 	// Keep the bookmark on a truncated response with a known runtime.
-	ended := event.Kind == "ended" && (r.Duration == 0 || r.Duration-r.Position <= min(int64(10000), r.Duration/4))
+	ended := event.Kind == "ended" && r.Duration > 0 && r.Position <= r.Duration && r.Duration-r.Position <= min(int64(2000), r.Duration/20)
 	completed := ended || InCompletionWindow(r.Position, r.Duration, v.forward)
 	changed := !r.Watched && completed
 	r.Watched = r.Watched || completed

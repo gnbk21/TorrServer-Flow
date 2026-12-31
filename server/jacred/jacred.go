@@ -156,7 +156,7 @@ func SearchDetailed(ctx context.Context, query string) ([]*models.TorrentDetails
 		return nil, err
 	}
 
-	client, err := netpolicy.FetchClient(req.URL.String(), true, httpTimeout)
+	client, err := netpolicy.ProviderClient(req.URL.String(), httpTimeout)
 	if err != nil {
 		return nil, err
 	}
@@ -253,7 +253,7 @@ func Test(ctx context.Context, host, key string) error {
 		return err
 	}
 
-	client, err := netpolicy.FetchClient(req.URL.String(), true, httpTimeout)
+	client, err := netpolicy.ProviderClient(req.URL.String(), httpTimeout)
 	if err != nil {
 		return err
 	}

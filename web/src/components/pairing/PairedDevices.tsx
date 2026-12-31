@@ -1,3 +1,4 @@
+import { SettingsSwitch } from "../settings/SettingsSwitch";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -10,11 +11,23 @@ type Device = {
   state: "pending" | "claimed" | "approved";
   last: string;
   expires: string;
+  edit_library?: boolean;
+  offline?: boolean;
+  add_media?: boolean;
+  can_remember?: boolean;
+  trusted?: boolean;
+  remember_until?: string;
+  transfer?: boolean;
+  control?: boolean;
 };
 const path = "/flow/v1/devices";
 export function PairedDevices() {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [extra, setExtra] = useState<Record<string, Partial<Record<"remember" | "transfer" | "control", boolean>>>>({});
+  const [add, setAdd] = useState<Record<string, boolean>>({});
+  const [offline, setOffline] = useState<Record<string, boolean>>({});
+  const [grants, setGrants] = useState<Record<string, boolean>>({});
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<unknown>();
   const [message, setMessage] = useState("");
@@ -47,7 +60,16 @@ export function PairedDevices() {
       }
       const response = await api.post<unknown, { code: string; id: string }>(
         path,
-        { action, id },
+        {
+          action,
+          id,
+          ...(action === "approve" && id ? extra[id] : {}),
+          ...(action === "approve" && id && add[id] ? { add_media: true } : {}),
+          ...(action === "approve" && id && offline[id] ? { offline: true } : {}),
+          ...(action === "approve" && id && grants[id]
+            ? { edit_library: true }
+            : {}),
+        },
         undefined,
         true,
       );
@@ -66,6 +88,8 @@ export function PairedDevices() {
       className="rounded-2xl border border-current/20 p-4"
       onToggle={(e) => {
         setOpen(e.currentTarget.open);
+        setGrants({});
+        setExtra({});
         if (!e.currentTarget.open) {
           setCode(undefined);
           setFailure(undefined);
@@ -130,6 +154,72 @@ export function PairedDevices() {
                   {new Date(d.last).toLocaleString()} →{" "}
                   {new Date(d.expires).toLocaleString()}
                 </span>
+                {d.state === "claimed" && (["remember", "transfer", "control"] as const).map((grant) =>
+                  grant === "remember" && (!d.can_remember || location.protocol !== "https:") ? null : (
+                    <label key={grant} className="flex items-center gap-3">
+                      <SettingsSwitch
+                        disabled={busy}
+                        checked={!!extra[d.id]?.[grant]}
+                        onChange={(event) => {
+                          const on = event.target.checked;
+                          setExtra(prev => ({...prev, [d.id]: {...prev[d.id], [grant]:on}}));
+                        }}
+                      />
+                      {t(("sync." + grant) as "sync.remember")}
+                    </label>
+                  )
+                )}
+                {d.trusted && d.remember_until && <small>{t("sync.remember")} · {new Date(d.remember_until).toLocaleString()}</small>}
+                {d.transfer && <small>{t("sync.transfer")}</small>}
+                {d.control && <small>{t("sync.control")}</small>}
+                {d.state === "claimed" && (
+                  <label className="flex items-center gap-3">
+                    <SettingsSwitch
+                      disabled={busy}
+                      checked={!!grants[d.id]}
+                      onChange={(event) => {
+                        const on = event.target.checked;
+                        setGrants((prev) => ({ ...prev, [d.id]: on }));
+                      }}
+                    />
+                    {t("sync.editLibrary")}
+                  </label>
+                )}
+                {d.state === "approved" && d.edit_library && (
+                  <small>{t("sync.editLibrary")}</small>
+                )}
+                {d.state === "claimed" && (
+                  <label className="flex items-center gap-3">
+                    <SettingsSwitch
+                      disabled={busy}
+                      checked={!!offline[d.id]}
+                      onChange={(event) => {
+                        const on = event.target.checked;
+                        setOffline((prev) => ({ ...prev, [d.id]: on }));
+                      }}
+                    />
+                    {t("sync.offline")}
+                  </label>
+                )}
+                {d.state === "approved" && d.offline && (
+                  <small>{t("sync.offline")}</small>
+                )}
+                {d.state === "claimed" && (
+                  <label className="flex items-center gap-3">
+                    <SettingsSwitch
+                      disabled={busy}
+                      checked={!!add[d.id]}
+                      onChange={(event) => {
+                        const on = event.target.checked;
+                        setAdd((prev) => ({ ...prev, [d.id]: on }));
+                      }}
+                    />
+                    {t("sync.addMedia")}
+                  </label>
+                )}
+                {d.state === "approved" && d.add_media && (
+                  <small>{t("sync.addMedia")}</small>
+                )}
                 <div className="actions">
                   {d.state === "claimed" && (
                     <Button

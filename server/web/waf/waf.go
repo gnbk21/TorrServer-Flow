@@ -21,7 +21,7 @@ func WAF() gin.HandlerFunc {
 		snap := GetSnapshot()
 
 		// Built-in + configured referer denylist is checked before the IP ACL.
-		if host, blocked := isBlockedReferer(c.GetHeader("Referer"), c.GetHeader("Origin"), snap.Referers); blocked {
+		if host, blocked := blockedByHeaders(c.Request.Header, snap.Referers); blocked {
 			log.WebLogln("Block referer:", host)
 			ban(c)
 			return
@@ -58,6 +58,17 @@ func WAF() gin.HandlerFunc {
 	}
 }
 
+// X-Lampa-Origin is additional denial evidence only (YouROK/TorrServer #1018).
+func blockedByHeaders(h http.Header, denied []string) (string, bool) {
+	for _, key := range []string{"Referer", "Origin", "X-Lampa-Origin"} {
+		for _, v := range h.Values(key) {
+			if host, blocked := isBlockedReferer(v, "", denied); blocked {
+				return host, true
+			}
+		}
+	}
+	return "", false
+}
 func ban(c *gin.Context) {
 	c.String(http.StatusForbidden, "Banned")
 	c.Abort()

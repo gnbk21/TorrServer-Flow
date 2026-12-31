@@ -37,3 +37,24 @@ func FetchClient(endpoint string, configured bool, timeout time.Duration) (*http
 func sameOrigin(a, b *url.URL) bool {
 	return strings.EqualFold(a.Scheme, b.Scheme) && strings.EqualFold(a.Host, b.Host)
 }
+
+// ProviderClient binds a configured API credential to one origin. Even a
+// public-to-public redirect is refused if it would change that authority.
+func ProviderClient(endpoint string, timeout time.Duration) (*http.Client, error) {
+	client, err := FetchClient(endpoint, true, timeout)
+	if err != nil {
+		return nil, err
+	}
+	original, err := url.Parse(endpoint)
+	if err != nil {
+		return nil, ErrDestination
+	}
+	guard := client.CheckRedirect
+	client.CheckRedirect = func(next *http.Request, via []*http.Request) error {
+		if !sameOrigin(original, next.URL) {
+			return ErrDestination
+		}
+		return guard(next, via)
+	}
+	return client, nil
+}

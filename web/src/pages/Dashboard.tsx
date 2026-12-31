@@ -1,6 +1,7 @@
+import { SettingsSwitch } from "../components/settings/SettingsSwitch";
 import { Artwork } from "../components/common/Artwork";
 import { Install } from "../components/common/Install";
-import { Tv, History, SlidersHorizontal } from "lucide-react";
+import { Tv, History, SlidersHorizontal, ArrowRight } from "lucide-react";
 import { networkStatus } from "../lib/network";
 import { useLibraryPage } from "../hooks/queries";
 import { Link as ShelfLink } from "react-router-dom";
@@ -143,8 +144,7 @@ export default function Dashboard() {
           <div className="widget-list">
             {Object.entries(widgets).map(([key, label]) => (
               <label key={key}>
-                <input
-                  type="checkbox"
+                <SettingsSwitch
                   checked={!hidden.includes(key)}
                   onChange={() => toggle(key)}
                 />
@@ -347,9 +347,17 @@ export default function Dashboard() {
       )}
       {show("added") && !!latest.data?.items.length && (
         <section className="space-y-3">
-          <h2>{t("studio.added")}</h2>
+          <div className="shelf-heading">
+            <h2>{t("studio.added")}</h2>
+            <ShelfLink
+              to="/torrents"
+              aria-label={t("nav.torrents") + " · " + t("studio.added")}
+            >
+              {t("nav.torrents")} <ArrowRight size={17} aria-hidden />
+            </ShelfLink>
+          </div>
           <div className="recent-strip">
-            {latest.data.items.map((item) => (
+            {latest.data.items.slice(0, 6).map((item) => (
               <ShelfLink
                 className="shelf-link"
                 key={item.hash}

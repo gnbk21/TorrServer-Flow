@@ -783,6 +783,8 @@
       "MANAGEMENT_HOST_DENIED": "管理主机名被拒绝："
     },
     "tvTitle": "Smart TV / Lampa / VLC 快速设置",
+    "copyExtension": "复制扩展地址",
+    "lampaPlugin": "在 Lampa 扩展中添加此网址。打开 Flow 并输入设备码。如需断开，请删除扩展并在这里撤销访问权限。仅限可信网络。",
     "lampaSteps": "Lampa：设置 -> TorrServer -> 主链接 -> {{url}}",
     "vlcSteps": "VLC / Kodi：打开网络串流 -> {{url}}"
   },
@@ -1632,6 +1634,15 @@
     }
   },
   "sync": {
+    "offline": "允许离线保存视频。撤销权限不会删除已保存的副本。",
+    "remember": "通过 HTTPS 记住此设备 30 天",
+    "transfer": "允许接力播放",
+    "control": "允许在接收端同意后控制播放",
+    "addMedia": "允许向共享媒体库添加磁力链接和种子文件",
+    "editLibrary": "允许更改我的收藏和播放队列",
+    "castSecure": "请通过 HTTPS 打开 Flow 以使用 Google Cast。",
+    "castPause": "暂停",
+    "castPlay": "播放",
     "empty": "暂无已配对设备或待处理的请求。",
     "conflict": "另一会话已更改播放位置。",
     "takeover": "在此接管",

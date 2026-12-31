@@ -183,7 +183,7 @@ func searchTMDBPoster(cfg sets.TMDBConfig, query string, year int, lang string) 
 	params.Set("include_image_language", lang+",null,en")
 
 	endpoint := base + "?" + params.Encode()
-	client, err := netpolicy.FetchClient(endpoint, true, 10*time.Second)
+	client, err := netpolicy.ProviderClient(endpoint, 10*time.Second)
 	if err != nil {
 		return "", err
 	}

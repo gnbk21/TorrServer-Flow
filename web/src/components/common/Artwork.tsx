@@ -1,3 +1,4 @@
+import { Clapperboard, Layers, Tv } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
@@ -87,9 +88,9 @@ export function useArtwork(
     queryKey: ["series-art", kind, search, i18n.language],
     enabled: need,
     queryFn: async ({ signal }) => {
-      const {resolveArtwork}=await import("../../lib/resolveArtwork");
+      const { resolveArtwork } = await import("../../lib/resolveArtwork");
       signal.throwIfAborted();
-      return resolveArtwork(kind, search, i18n.language,signal);
+      return resolveArtwork(kind, search, i18n.language, signal);
     },
     retry: false,
     staleTime: 3600000,
@@ -148,13 +149,24 @@ export function Artwork({
     observer.observe(node);
     return () => observer.disconnect();
   }, [node, visible]);
-  const { poster, setFailed, art } = useArtwork(item, infer(item), visible);
-  if (!poster)
+  const kind = infer(item);
+  const { poster, setFailed, art } = useArtwork(item, kind, visible);
+  if (!poster) {
+    const Symbol =
+      kind === "series" ? Tv : kind === "movie" ? Clapperboard : Layers;
+    const variation =
+      (Number.parseInt(item.hash?.slice(-4) ?? "", 16) || 0) % 4;
     return (
-      <span ref={setNode} aria-hidden="true" className={className}>
-        {empty ? null : "▶"}
+      <span
+        ref={setNode}
+        aria-hidden="true"
+        className={className}
+        data-cover={empty ? undefined : variation}
+      >
+        {!empty && <Symbol size="45%" strokeWidth={1.65} />}
       </span>
     );
+  }
   return (
     <img
       src={poster}
@@ -166,9 +178,7 @@ export function Artwork({
       referrerPolicy="no-referrer"
       title={
         art
-          ? (art.credit.includes("tvmaze.com") ? "TVmaze" : "TMDB") +
-            " · " +
-            art.name
+          ? (kind === "series" ? "TVmaze" : "TMDB") + " · " + art.name
           : undefined
       }
     />

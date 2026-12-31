@@ -71,7 +71,7 @@ func corsConfig() cors.Config {
 	corsCfg.AllowPrivateNetwork = true
 	corsCfg.AllowMethods = []string{"GET", "POST", "PUT", "PATCH", "HEAD", "OPTIONS", "DELETE"}
 	corsCfg.AllowHeaders = []string{
-		"Origin", "Content-Length", "Content-Type", "X-Requested-With", "Accept", "Authorization", "If-Match",
+		"Origin", "Content-Length", "Content-Type", "X-Requested-With", "Accept", "Authorization", "If-Match", "X-Flow-Device",
 		// Range: cross-origin browser media players send a preflight for Range before byte-range playback.
 		"Range",
 		// MCP Streamable HTTP (browser-based agents)

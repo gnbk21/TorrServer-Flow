@@ -144,3 +144,15 @@ test("a failed QR keeps the manual address usable and separates loading from fai
     screen.getByText("http://192.168.1.2:8090", { selector: "p" }),
   ).toBeVisible();
 });
+
+test("Lampa extension only renders a second QR when expanded and copies its own URL", async () => {
+  mocks.qr.mockResolvedValue("<svg></svg>");
+  mocks.copy.mockResolvedValue(undefined);
+  render(view(true, new QueryClient()));
+  await waitFor(() => expect(mocks.qr).toHaveBeenCalledTimes(1));
+  fireEvent.click(screen.getByText("Flow · Lampa"));
+  await waitFor(() => expect(mocks.qr).toHaveBeenCalledTimes(2));
+  expect(mocks.qr.mock.calls[1]?.[0]).toBe(mocks.base + "/lampa.js");
+  fireEvent.click(screen.getByText("pairing.copyExtension"));
+  await waitFor(() => expect(mocks.copy).toHaveBeenCalledWith(mocks.base + "/lampa.js"));
+});

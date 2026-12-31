@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/grandcat/zeroconf"
 	"github.com/wlynxg/anet"
@@ -128,10 +129,17 @@ func sanitizeInstance(name string) string {
 }
 
 func mdnsHostname() string {
-	host, err := os.Hostname()
-	if err != nil || host == "" {
-		return "torrserver"
+	var host string
+	if settings.Args != nil {
+		host = strings.TrimSpace(settings.Args.MDNSHostname)
 	}
+	if host == "" {
+		host, _ = os.Hostname()
+	}
+	return cleanHostname(host)
+}
+func cleanHostname(host string) string {
+
 	host = stripLocalSuffix(host)
 	host = strings.Map(func(r rune) rune {
 		if unicode.IsLetter(r) || unicode.IsDigit(r) || r == '-' {
@@ -139,6 +147,10 @@ func mdnsHostname() string {
 		}
 		return '-'
 	}, host)
+	for len(host) > 63 {
+		_, n := utf8.DecodeLastRuneInString(host)
+		host = host[:len(host)-n]
+	}
 	host = strings.Trim(host, "-")
 	if host == "" {
 		return "torrserver"
@@ -155,6 +167,31 @@ func stripLocalSuffix(s string) string {
 	return strings.TrimSuffix(s, ".")
 }
 
+// MDNS interface selection follows YouROK/TorrServer #1017. Only advertise
+// addresses served by this listener, even on an explicitly selected adapter.
+func matchesListener(ip net.IP, binds []string) bool {
+	if len(binds) == 0 {
+		return true
+	}
+	for _, raw := range binds {
+		addr := net.ParseIP(strings.TrimSpace(raw))
+		if addr != nil && (addr.Equal(ip) || addr.IsUnspecified() && (addr.To4() == nil || ip.To4() != nil)) {
+			return true
+		}
+	}
+	return false
+}
+func selectedInterface(i net.Interface, names []string) bool {
+	if len(names) == 0 {
+		return usableIface(i)
+	}
+	for _, name := range names {
+		if strings.TrimSpace(name) == i.Name && i.Name != "" {
+			return i.Flags&net.FlagUp != 0 && i.Flags&net.FlagMulticast != 0 && i.Flags&net.FlagLoopback == 0
+		}
+	}
+	return false
+}
 func advertiseAddrs() ([]net.Interface, []string) {
 	ifaces, err := anet.Interfaces()
 	if err != nil {
@@ -166,16 +203,27 @@ func advertiseAddrs() ([]net.Interface, []string) {
 	var ips []string
 	seen := make(map[string]bool)
 
+	var names []string
+	if settings.Args != nil {
+		names = settings.Args.MDNSInterfaces
+	}
 	for _, i := range ifaces {
-		if !usableIface(i) {
+		if !selectedInterface(i, names) {
 			continue
 		}
 		v4, v6 := addrsForIface(i)
 		if len(v4) == 0 && len(v6) == 0 {
 			continue
 		}
-		out = append(out, i)
+		matched := false
 		for _, ip := range append(v4, v6...) {
+			if !matchesListener(ip, settings.IPs) {
+				continue
+			}
+			if !matched {
+				out = append(out, i)
+				matched = true
+			}
 			s := ip.String()
 			if seen[s] {
 				continue

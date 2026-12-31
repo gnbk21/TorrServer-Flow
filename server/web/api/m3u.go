@@ -260,7 +260,7 @@ func findFileNamesakes(files []*state.TorrentFileStat, file *state.TorrentFileSt
 	name := filepath.Base(strings.TrimSuffix(file.Path, filepath.Ext(file.Path)))
 	var namesakes []*state.TorrentFileStat
 	for _, f := range files {
-		if f == file || !isExternalTrack(f.Path) {
+		if f == file || !utils.IsExternalTrack(f.Path) {
 			continue
 		}
 		if containsMediaName(f.Path, name) {
@@ -297,17 +297,6 @@ func containsMediaName(path, name string) bool {
 		offset = start + width
 	}
 	return false
-}
-
-func isExternalTrack(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".srt", ".ass", ".ssa", ".vtt", ".sub", ".idx", ".mka", ".dts", ".eac3", ".ec3":
-		return true
-	case ".m3u", ".pls": // Playlists are not audio sidecars.
-		return false
-	default:
-		return utils.GetMimeType(path) == "audio/*"
-	}
 }
 
 func searchLastPlayed(tor *state.TorrentStatus) int {

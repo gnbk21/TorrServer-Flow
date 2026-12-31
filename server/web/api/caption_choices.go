@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"server/diagnostics"
 	"server/flow"
+	sets "server/settings"
 )
 
 // Keep large cue files out of the library JSON and private to one profile.
@@ -27,7 +28,32 @@ var choiceID = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 func flowCapabilities(c *gin.Context) {
 	c.Header("Cache-Control", "private, no-store")
-	c.JSON(200, gin.H{"version": 1, "features": []string{"caption_choices", "file_handoff", "caption_attachment", "sessions", "progress", "library"}, "paired_devices": true})
+	features := []string{"caption_choices", "file_handoff", "caption_attachment", "sessions", "progress", "library"}
+	if c.GetString("deviceID") != "" {
+		features = append(features, "device_shelf", "device_health", "device_lease", "device_timing", "device_art", "device_browse")
+		if c.GetBool("transfer") && tracked() && !sets.ReadOnly {
+			features = append(features, "device_transfer")
+			if c.GetBool("control") {
+				features = append(features, "device_control")
+			}
+		}
+		if c.GetBool("trusted") {
+			features = append(features, "device_reconnect")
+		}
+		if c.GetBool("addMedia") {
+			features = append(features, "device_add")
+		}
+		if c.GetBool("offline") {
+			features = append(features, "device_offline")
+		}
+		if c.GetBool("editLibrary") {
+			features = append(features, "device_shelf_edit", "device_queue_order")
+			if c.GetBool("offline") && tracked() {
+				features = append(features, "device_reconcile")
+			}
+		}
+	}
+	c.JSON(200, gin.H{"version": 1, "features": features, "paired_devices": true})
 }
 
 func captionChoice(c *gin.Context) {

@@ -14,12 +14,37 @@ func Open(root string, create bool) (*os.Root, error) {
 	if root == "" {
 		return nil, errors.New("empty cache root")
 	}
-	if create {
-		if err := os.MkdirAll(root, 0700); err != nil {
-			return nil, err
-		}
+	// A pre-existing root can be an intentional alias. When provisioning
+	// missing descendants, anchor them to the first existing directory.
+	absolute, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
 	}
-	return os.OpenRoot(root)
+	if !create {
+		return os.OpenRoot(absolute)
+	}
+	parent := absolute
+	for {
+		anchor, e := os.OpenRoot(parent)
+		if e == nil {
+			if parent == absolute {
+				return anchor, nil
+			}
+			defer anchor.Close()
+			relative, e := filepath.Rel(parent, absolute)
+			if e != nil || !filepath.IsLocal(relative) {
+				return nil, os.ErrInvalid
+			}
+			if e = anchor.MkdirAll(relative, 0700); e != nil {
+				return nil, e
+			}
+			return anchor.OpenRoot(relative)
+		}
+		if !os.IsNotExist(e) || filepath.Dir(parent) == parent {
+			return nil, e
+		}
+		parent = filepath.Dir(parent)
+	}
 }
 
 func OpenFile(root, name string, flags int) (*os.File, error) {

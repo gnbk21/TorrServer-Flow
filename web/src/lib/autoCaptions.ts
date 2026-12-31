@@ -134,21 +134,30 @@ function titleAlias(title: string) {
   return title.replace(/([a-z])uu(?=[a-z])/gi, "$1u");
 }
 function cut(label: string) {
-  return label
-    .toLowerCase()
-    .replace(/[._-]+/g, " ")
-    .match(
-      /\b(?:director'?s cut|extended(?: edition| cut)?|theatrical(?: cut)?|unrated|final cut|special edition|redux)\b/,
-    )?.[0]
-    .replace("'", "")
-    .replace(/^(extended|theatrical).*$/, "$1");
+  const hit = label.toLowerCase().split(/[._-]+/).join(" ").match(
+    /\b(director['’]?s cut|extended|theatrical|unrated|final cut|special edition|redux)\b/u,
+  )?.[1];
+  return hit?.startsWith("director") ? "directors cut" : hit;
+}
+
+// This sample is only for language scoring. Never pass it to an HTML sink.
+// Reset at newlines so malformed markup cannot swallow the rest of a cue file.
+function cueSample(text: string) {
+  let sample = "";
+  let tag = false;
+  for (const char of text.slice(0, 12000)) {
+    if (char === "<") tag = true;
+    else if (char === ">" || char === "\n" || char === "\r") {
+      tag = false;
+      sample += " ";
+    } else if (!tag) sample += char;
+  }
+  return sample;
 }
 export function likelyEnglish(text: string) {
   if (!text.startsWith("WEBVTT") || conflictsWithEnglish(text)) return false;
   const words =
-    text
-      .slice(0, 12000)
-      .replace(/<[^>]*>/g, "")
+    cueSample(text)
       .toLowerCase()
       .match(
         /\b(?:the|you|and|what|that|this|your|with|not|are|have|they|there|where|going|was|when|would|because|from|here|could|for|know|will|why|about)\b/g,
@@ -156,7 +165,7 @@ export function likelyEnglish(text: string) {
   return words.length >= 16 && new Set(words).size >= 8;
 }
 export function conflictsWithEnglish(vtt: string) {
-  const sample = vtt.slice(0, 12000).replace(/<[^>]*>/g, "");
+  const sample = cueSample(vtt);
   const letters = sample.match(/\p{L}/gu)?.length ?? 0;
   const other =
     sample.match(

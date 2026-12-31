@@ -64,12 +64,18 @@ export function PhonePairingModal({
   }, [client, isOpen, visible, https]);
   const example = new URL(mediaBase.data || window.location.origin);
   example.hostname = "192.168.1.2";
+  const plugin = safe ? safe.replace(/\/$/, "") + "/lampa.js" : "";
+  const [showPlugin, setShowPlugin] = useState(false);
+  const { qr: pluginQr } = useQr(isOpen && visible && showPlugin ? plugin : "");
   const { qr, pending: qrPending } = useQr(isOpen && visible ? safe : "");
   useEffect(() => {
     copySequence.current++;
     setManual("");
     setMessage("");
-    if (!isOpen) setSelection(undefined);
+    if (!isOpen) {
+      setSelection(undefined);
+      setShowPlugin(false);
+    }
   }, [safe, isOpen]);
   const copy = async (value: string) => {
     const id = ++copySequence.current;
@@ -175,6 +181,14 @@ export function PhonePairingModal({
               <p className="text-slate-300">
                 {t("pairing.lampaSteps", { url: safe })}
               </p>
+              <details className="rounded-2xl border border-current/20 p-3"
+                onToggle={event => setShowPlugin(event.currentTarget.open)}>
+                <summary>Flow · Lampa</summary>
+                <p className="my-3 text-sm">{t("pairing.lampaPlugin")}</p>
+                <code className="block select-all break-all">{plugin}</code>
+                <Button onClick={() => copy(plugin)}>{t("pairing.copyExtension")}</Button>
+                {pluginQr && <div className="mt-3 max-w-44" dangerouslySetInnerHTML={{__html: pluginQr}}/>}
+              </details>
               <p className="text-slate-300">
                 {t("pairing.vlcSteps", {
                   url: `${safe}/playlistall/all.m3u`,

@@ -485,6 +485,10 @@ func (c *Cache) signalPieceProgress(piece int) {
 // no one is waiting yet.
 func (c *Cache) subscribePiece(piece int) chan struct{} {
 	c.waitMu.Lock()
+	if c.auxiliaryClosed.Load() {
+		c.waitMu.Unlock()
+		return nil
+	}
 	ch, ok := c.waiters[piece]
 	if !ok {
 		ch = make(chan struct{})
@@ -504,6 +508,9 @@ func (c *Cache) WaitForPiece(ctx context.Context, piece int) bool {
 			return true
 		}
 		ch := c.subscribePiece(piece)
+		if ch == nil {
+			return false
+		}
 		// Recheck after subscribing — Have may have flipped while we were
 		// taking the lock.
 		if c.Have(piece) {
@@ -541,6 +548,9 @@ func (c *Cache) waitForBytes(ctx context.Context, piece int, off int64, reconcil
 			return true
 		}
 		ch := c.subscribePiece(piece)
+		if ch == nil {
+			return false
+		}
 		if c.readableAt(piece, off) > 0 { // recheck after subscribing (same race as above)
 			return true
 		}
@@ -705,13 +715,13 @@ func (c *Cache) ContiguousBuffers(start, end int64) (readable, verified int64) {
 // registerReader / unregisterReader track active streaming clients so
 // later LRU heuristics can preserve their working set.
 func (c *Cache) registerReader(r *Reader) bool {
-	if r.handle != nil {
-		c.handle.CompareAndSwap(nil, r.handle)
-	}
 	c.readersMu.Lock()
-	if c.preparationCleaning {
+	if c.preparationCleaning || c.auxiliaryClosed.Load() || c.readers == nil {
 		c.readersMu.Unlock()
 		return false
+	}
+	if r.handle != nil {
+		c.handle.CompareAndSwap(nil, r.handle)
 	}
 	c.readers[r] = struct{}{}
 	c.readersMu.Unlock()
@@ -1832,7 +1842,17 @@ const maxTailPinPieces = 6
 // close drops the in-memory state for every piece but leaves on-disk
 // files in place — they're the source of truth for the next resume.
 func (c *Cache) close() {
+	// Storage can still be reachable by hash until all its handles drain.
+	// Fence new readers first and wake parked ones without taking reader locks.
+	c.readersMu.Lock()
 	c.auxiliaryClosed.Store(true)
+	c.readersMu.Unlock()
+	c.waitMu.Lock()
+	for piece, ch := range c.waiters {
+		close(ch)
+		delete(c.waiters, piece)
+	}
+	c.waitMu.Unlock()
 	c.CancelAuxiliary()
 	c.clearReuse()
 	c.SetWarmupPlaybackRisk(false)
@@ -1907,7 +1927,7 @@ func (c *Cache) readPiece(piece int, offset int64, dst []byte) (int, error) {
 			return 0, errOutOfPiece
 		}
 		c.mu.Lock()
-		if p = c.pieces[piece]; p == nil {
+		if p = c.pieces[piece]; p == nil && c.pieces != nil && !c.auxiliaryClosed.Load() {
 			candidate := newPiece(c, piece)
 			if candidate.SizeBytes() > 0 {
 				c.pieces[piece] = candidate
@@ -1929,6 +1949,10 @@ func (c *Cache) writePiece(piece int, offset int64, src []byte) (int, error) {
 		return 0, errOutOfPiece
 	}
 	c.mu.Lock()
+	if c.pieces == nil || c.auxiliaryClosed.Load() {
+		c.mu.Unlock()
+		return 0, errOutOfPiece
+	}
 	p := c.pieces[piece]
 	if p == nil {
 		p = newPiece(c, piece)

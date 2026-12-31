@@ -214,18 +214,43 @@ func ownedCert(certFile string) bool {
 	return owned
 }
 
-func readLeaf(certFile string) *x509.Certificate {
-	info, err := os.Stat(certFile)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > MaxPEMSize {
-		return nil
-	}
-	file, err := os.Open(certFile)
+// ReadCertificateFile follows the configured certificate alias once (including
+// ACME-managed symlinks). Confine the open to that resolved parent, reject
+// non-regular objects and check the opened identity before reading any bytes.
+func ReadCertificateFile(name string) ([]byte, error) {
+	target, err := filepath.EvalSymlinks(name)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	defer file.Close()
-	data, err := io.ReadAll(io.LimitReader(file, MaxPEMSize+1))
+	parent, err := os.OpenRoot(filepath.Dir(target))
+	if err != nil {
+		return nil, err
+	}
+	defer parent.Close()
+	leaf := filepath.Base(target)
+	info, err := parent.Lstat(leaf)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > MaxPEMSize {
+		return nil, fs.ErrInvalid
+	}
+	f, err := parent.Open(leaf)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	opened, err := f.Stat()
+	if err != nil || !os.SameFile(info, opened) || !opened.Mode().IsRegular() {
+		return nil, fs.ErrInvalid
+	}
+	data, err := io.ReadAll(io.LimitReader(f, MaxPEMSize+1))
 	if err != nil || len(data) > MaxPEMSize {
+		return nil, fs.ErrInvalid
+	}
+	return data, nil
+}
+
+func readLeaf(certFile string) *x509.Certificate {
+	data, err := ReadCertificateFile(certFile)
+	if err != nil {
 		return nil
 	}
 	for {

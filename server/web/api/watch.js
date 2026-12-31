@@ -124,6 +124,7 @@
   }
   const players = {
     pro: "app.justplayerpro.android",
+    companion: "io.github.gnbk21.flowplayer",
     preview: "io.github.gnbk21.flowplayer.debug",
     just: "com.brouken.player",
     flow: "com.brouken.player.flow",
@@ -131,6 +132,7 @@
   };
   const labels = {
     pro: "Just Player Pro",
+    companion: "Flow Player",
     just: "Just Player",
     flow: "Flow Player (legacy)",
     preview: "Flow Player · Private",
@@ -168,10 +170,10 @@
         ";package=" +
         pkg +
         ";type=video/*;" +
-        (["pro", "preview"].includes(select.value) && proSubtitle
+        (["pro", "preview", "companion"].includes(select.value) && proSubtitle
           ? "S.subs=" + proSubtitle + ";S.subs.enable=" + proSubtitle + ";"
           : "") +
-        (position && ["just", "flow"].includes(select.value)
+        (position && ["just", "flow", "companion"].includes(select.value)
           ? "i.position=" + position + ";"
           : "") +
         "S.browser_fallback_url=" +

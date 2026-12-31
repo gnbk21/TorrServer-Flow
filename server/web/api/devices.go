@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/json"
@@ -21,8 +22,19 @@ import (
 )
 
 type device struct {
-	ID                string    `json:"id"`
-	Name              string    `json:"name"`
+	public            []byte
+	CanRemember       bool       `json:"can_remember,omitempty"`
+	Trusted           bool       `json:"trusted,omitempty"`
+	RememberUntil     *time.Time `json:"remember_until,omitempty"`
+	Transfer          bool       `json:"transfer,omitempty"`
+	Control           bool       `json:"control,omitempty"`
+	ID                string     `json:"id"`
+	Name              string     `json:"name"`
+	AddMedia          bool       `json:"add_media,omitempty"`
+	Offline           bool       `json:"offline,omitempty"`
+	lifetime          context.Context
+	cancel            context.CancelFunc
+	EditLibrary       bool      `json:"edit_library,omitempty"`
 	State             string    `json:"state"`
 	Expires           time.Time `json:"expires"`
 	Last              time.Time `json:"last"`
@@ -42,9 +54,13 @@ var instance = rand.Text()
 
 func removeDevice(d *device) {
 	delete(devices.all, d.ID)
+	if d.cancel != nil {
+		d.cancel()
+	}
 	d.lock.Lock()
 	defer d.lock.Unlock()
 	d.revoked = true
+	dropScreen(d.ID)
 	if s, ok := journals.Load(d.owner + ".continuity"); ok {
 		s.(*continuity.Store).Revoke(d.ID)
 	}
@@ -75,7 +91,13 @@ func manageDevices(c *gin.Context) {
 		return
 	}
 	owner := profilePath(c)
-	var q struct{ Action, ID string }
+	var q struct {
+		Action, ID                  string
+		Remember, Transfer, Control bool
+		EditLibrary                 bool `json:"edit_library"`
+		Offline                     bool `json:"offline"`
+		AddMedia                    bool `json:"add_media"`
+	}
 	if c.Request.Method == "POST" && !strict(c, &q) {
 		return
 	}
@@ -93,6 +115,20 @@ func manageDevices(c *gin.Context) {
 		}
 	}
 	if c.Request.Method == "GET" {
+		if sets.HttpAuth {
+			db, err := loadTrusted()
+			if err != nil {
+				failure(c, 503, "unavailable")
+				return
+			}
+			db.clean()
+			for _, r := range db.Keys {
+				if r.User == c.GetString(gin.AuthUserKey) && devices.all[r.ID] == nil {
+					expiry := r.Expires
+					list = append(list, &device{ID: r.ID, Name: r.Name, State: "approved", Trusted: true, RememberUntil: &expiry, Last: r.Expires.Add(-30 * 24 * time.Hour), Expires: r.Expires, Offline: r.Offline, EditLibrary: r.Edit, AddMedia: r.Add, Transfer: r.Transfer, Control: r.Control})
+				}
+			}
+		}
 		sort.Slice(list, func(i, j int) bool { return list[i].Last.After(list[j].Last) })
 		c.JSON(200, gin.H{"items": list, "scopes": []string{"library", "playback", "progress"}})
 		return
@@ -128,6 +164,25 @@ func manageDevices(c *gin.Context) {
 		return
 	}
 	d := devices.all[q.ID]
+	if q.Action == "revoke" && sets.HttpAuth {
+		db, err := loadTrusted()
+		if err != nil {
+			failure(c, 503, "unavailable")
+			return
+		}
+		if r, ok := db.Keys[q.ID]; ok && r.User == c.GetString(gin.AuthUserKey) {
+			delete(db.Keys, q.ID)
+			delete(challenges, q.ID)
+			if db.save() != nil {
+				failure(c, 503, "unavailable")
+				return
+			}
+			if d == nil {
+				c.Status(204)
+				return
+			}
+		}
+	}
 	if d == nil || d.owner != owner {
 		failure(c, 404, "not_found")
 		return
@@ -138,7 +193,22 @@ func manageDevices(c *gin.Context) {
 			failure(c, 409, "invalid_request")
 			return
 		}
+		d.Transfer = q.Transfer
+		d.Control = q.Control
+		d.EditLibrary = q.EditLibrary && !sets.ReadOnly
+		d.AddMedia = q.AddMedia && !sets.ReadOnly
+		d.Offline = q.Offline && !sets.ReadOnly
+		if q.Remember && (!d.CanRemember || !rememberDevice(c, d)) {
+			d.Transfer = false
+			d.Control = false
+			d.EditLibrary = false
+			d.AddMedia = false
+			d.Offline = false
+			failure(c, 403, "forbidden")
+			return
+		}
 		d.State = "approved"
+		d.lifetime, d.cancel = context.WithCancel(context.Background())
 		d.Expires = time.Now().Add(8 * time.Hour)
 		time.AfterFunc(time.Until(d.Expires), func() {
 			devices.Lock()
@@ -157,7 +227,10 @@ func manageDevices(c *gin.Context) {
 }
 func deviceClaim(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
-	var q struct{ Code, Name string }
+	var q struct {
+		Code, Name string
+		Public     []byte
+	}
 	if !strict(c, &q) {
 		return
 	}
@@ -186,6 +259,10 @@ func deviceClaim(c *gin.Context) {
 			d.secret = sha256.Sum256([]byte(token))
 			d.code = ""
 			d.Name = q.Name
+			if signedInDevice(c) && checkPublic(q.Public) != nil {
+				d.public = q.Public
+				d.CanRemember = true
+			}
 			d.State = "claimed"
 			d.Last = time.Now()
 			c.JSON(200, gin.H{"id": d.ID, "token": token, "instance": instance})
@@ -211,7 +288,7 @@ func deviceAuth(c *gin.Context) {
 	devices.Lock()
 	expireDevices()
 	d := devices.all[c.GetHeader("X-Flow-Device")]
-	if d == nil || d.secret != sha256.Sum256([]byte(strings.TrimPrefix(raw, "Bearer "))) || d.owner != deviceProfile(d) {
+	if d == nil || (d.Trusted && c.Request.TLS == nil) || d.secret != sha256.Sum256([]byte(strings.TrimPrefix(raw, "Bearer "))) || d.owner != deviceProfile(d) {
 		devices.Unlock()
 		failure(c, 401, "unauthorized")
 		return
@@ -222,11 +299,38 @@ func deviceAuth(c *gin.Context) {
 		return
 	}
 	d.Last = time.Now()
+	offline := d.Offline && !sets.ReadOnly
+	c.Set("offline", offline)
+	c.Set("trusted", d.Trusted)
+	c.Set("transfer", d.Transfer)
+	c.Set("control", d.Control)
+	c.Set("deviceName", d.Name)
+	c.Set("addMedia", d.AddMedia && !sets.ReadOnly)
+	// Long reads must not hold the approval registry or prevent revocation.
+	download := strings.HasSuffix(c.FullPath(), "/device/offline")
+	if download || strings.HasSuffix(c.FullPath(), "/device/art") {
+		if (download && !offline) || d.lifetime == nil {
+			devices.Unlock()
+			failure(c, 403, "forbidden")
+			return
+		}
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 60*time.Second)
+		stop := context.AfterFunc(d.lifetime, cancel)
+		devices.Unlock()
+		defer cancel()
+		defer stop()
+		c.Request = c.Request.WithContext(ctx)
+		c.Set(gin.AuthUserKey, d.user)
+		c.Set("deviceID", d.ID)
+		c.Next()
+		return
+	}
 	d.lock.RLock()
 	devices.Unlock()
 	defer d.lock.RUnlock()
 	c.Set(gin.AuthUserKey, d.user)
 	c.Set("deviceID", d.ID)
+	c.Set("editLibrary", d.EditLibrary && !sets.ReadOnly)
 	c.Next()
 }
 func deviceAccount(user string) ([32]byte, bool) {
@@ -263,14 +367,67 @@ func deviceFile(c *gin.Context) {
 		failure(c, 403, "forbidden")
 		return
 	}
-	if _, ok := links.use(claim, false); !ok {
+	g, ok := links.status(claim.Viewer, claim.Grant)
+	if !ok {
 		failure(c, 410, "expired")
 		return
 	}
-	c.JSON(200, gin.H{"hash": claim.Hash, "index": claim.Index, "tracking": tracked()})
+	// A signed URL opened on a paired phone may be someone else's guest invitation.
+	// Never associate that invitation with this device's watch history or lease.
+	paired := g.client != "" && g.client == c.GetString("deviceID")
+	data := gin.H{"hash": claim.Hash, "index": claim.Index, "associated": paired, "tracking": paired && tracked()}
+	if paired && g.Renewable {
+		data["lease_id"] = g.ID
+		data["lease_interval_ms"] = leaseInterval(g).Milliseconds()
+	}
+	c.JSON(200, data)
 }
 
 func deviceLibrary(c *gin.Context) {
+	rich := c.Query("detail") == "1" && c.GetString("deviceID") != ""
+	marks := map[string]continuity.Entry{}
+	var shelf struct {
+		Favorites   []string            `json:"favorites"`
+		Collections map[string][]string `json:"collections"`
+	}
+	favorites := map[string]bool{}
+	inGroup := map[string]bool{}
+	groups := []string{}
+	group := c.Query("group")
+	filter := c.Query("filter")
+	if rich {
+		if tracked() {
+			var err error
+			marks, _, err = journal(c).Snapshot()
+			if err != nil {
+				failure(c, 503, "unavailable")
+				return
+			}
+		}
+		if c.Query("hash") == "" {
+			withProfile(c, false, func(p *userProfile) bool {
+				if json.Unmarshal(p.Library, &shelf) != nil {
+					failure(c, 503, "unavailable")
+				}
+				return false
+			})
+			if c.IsAborted() {
+				return
+			}
+			for _, h := range shelf.Favorites {
+				favorites[h] = true
+			}
+			for name, hashes := range shelf.Collections {
+				groups = append(groups, name)
+				if group != "" && name == group {
+					for _, h := range hashes {
+						inGroup[h] = true
+					}
+				}
+			}
+			sort.Strings(groups)
+		}
+	}
 	if c.Query("hash") != "" {
 		hash, ok := flow.NormalizeLookupInfoHash(c.Query("hash"))
 		if !ok {
@@ -288,7 +445,18 @@ func deviceLibrary(c *gin.Context) {
 				continue
 			}
 			if strings.Contains(strings.ToLower(f.Path), strings.ToLower(c.Query("q"))) {
-				rows = append(rows, gin.H{"index": f.ID, "path": f.Path, "size": f.Length})
+				row := gin.H{"index": f.ID, "path": f.Path, "size": f.Length}
+				if rich {
+					m := marks[continuity.File{Hash: hash, Index: f.ID}.Key()]
+					if filter == "unwatched" && m.Watched || filter == "completed" && !m.Watched ||
+						filter == "started" && (m.Watched || m.Position <= 0) {
+						continue
+					}
+					row["position_ms"] = m.Position
+					row["duration_ms"] = m.Duration
+					row["watched"] = m.Watched
+				}
+				rows = append(rows, row)
 			}
 		}
 		paged(c, rows)
@@ -304,14 +472,33 @@ func deviceLibrary(c *gin.Context) {
 		if query != "" && !strings.Contains(strings.ToLower(v.Title), query) && !t.MatchesLibraryFile(query, "", "") {
 			continue
 		}
-		rows = append(rows, gin.H{"title": v.Title, "hash": v.Hash, "files": v.FileCount})
+		if rich && ((group != "" && !inGroup[v.Hash]) || (filter == "favorites" && !favorites[v.Hash])) {
+			continue
+		}
+		row := gin.H{"title": v.Title, "hash": v.Hash, "files": v.FileCount, "art": strings.HasPrefix(v.Poster, "https://")}
+		if rich {
+			row["favorite"] = favorites[v.Hash]
+			row["added"] = v.Timestamp
+		}
+		rows = append(rows, row)
 	}
 	sort.Slice(rows, func(i, j int) bool {
+		if rich && c.Query("sort") == "recent" && rows[i]["added"] != rows[j]["added"] {
+			return rows[i]["added"].(int64) > rows[j]["added"].(int64)
+		}
 		if rows[i]["title"] == rows[j]["title"] {
 			return rows[i]["hash"].(string) < rows[j]["hash"].(string)
 		}
 		return rows[i]["title"].(string) < rows[j]["title"].(string)
 	})
+	if rich {
+		start, end, ok := bounds(c, len(rows))
+		if !ok {
+			return
+		}
+		c.JSON(200, gin.H{"total": len(rows), "items": rows[start:end], "groups": groups})
+		return
+	}
 	paged(c, rows)
 }
 func installContinuity(route gin.IRouter, authorized *gin.RouterGroup) {
@@ -319,13 +506,26 @@ func installContinuity(route gin.IRouter, authorized *gin.RouterGroup) {
 	authorized.POST("/flow/v1/devices", manageDevices)
 	authorized.POST("/flow/v1/import", importPersonal)
 	route.POST("/flow/v1/claim", deviceClaim)
-	route.GET("/flow/v1/identity", func(c *gin.Context) { c.Header("Cache-Control", "no-store"); c.JSON(200, gin.H{"instance": instance}) })
+	route.GET("/flow/v1/identity", identity)
+	route.POST("/flow/v1/reconnect", reconnect)
 	g := route.Group("/flow/v1", deviceAuth)
 	g.GET("/capabilities", flowCapabilities)
 	g.GET("/library", deviceLibrary)
 	g.POST("/device/resolve", deviceFile)
 	g.POST("/device/play", playbackLink)
+	g.POST("/device/lease", companionLease)
+	g.POST("/device/receiver", receiverAction)
+	g.GET("/device/timing", deviceTiming)
+	g.POST("/device/timing", deviceTiming)
+	g.GET("/device/offline", companionOffline)
+	g.POST("/device/import", companionImport)
 	g.GET("/next", nextFile)
 	g.GET("/queue", deviceQueue)
+	g.GET("/device/shelf", companionShelf)
+	g.POST("/device/shelf", companionShelf)
+	g.GET("/device/health", companionHealth)
+	g.GET("/device/art", deviceArt)
+	g.GET("/device/reconcile", deviceReconcile)
+	g.POST("/device/reconcile", deviceReconcile)
 	progressRoutes(g)
 }
